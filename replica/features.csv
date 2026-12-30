@@ -12,51 +12,51 @@ Group mods as any k of n,target,must,yes,partial,States done; the picker is mile
 Show the state count and refuse above the cap with the reason,target,must,yes,no,
 Lowest item level the target needs,target,must,yes,no,From the mods' required levels
 A bench craft as part of the target,target,should,yes,no,
-Next step for the item in hand,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Route as ordered steps with what to do on each outcome,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Runner-up method with the gap,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Best route per method side by side,solver,should,yes,partial,Solved and in the event stream; on the screen at milestone 6
-This item against starting on a fresh base,solver,should,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Basic orbs,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Essences,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
-Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,partial,Solved; one and two mod locks wait on question 3; on the screen at milestone 6
+Next step for the item in hand,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Route as ordered steps with what to do on each outcome,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Runner-up method with the gap,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Best route per method side by side,solver,should,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+This item against starting on a fresh base,solver,should,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Basic orbs,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Essences,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,partial,Solved; one and two mod locks wait on question 3; on the screen for the set crafts; your own item is milestone 7
 Bench rerolls of three mods and one mod,solver,should,yes,no,Off until confirmed in game
-Abyss jewels,solver,must,yes,partial,Solved and in the event stream; on the screen at milestone 6
+Abyss jewels,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
 Fossils,solver,could,yes,no,Version 1.1
 Harvest,solver,could,yes,no,Version 1.2
 Eldritch implicits,solver,could,yes,no,
 Odds within 5% of Craft of Exile on every parity scenario,solver,must,yes,yes,15 of 15: ten gear three jewel two alteration
 Same inputs and seed give the same answer,solver,must,yes,yes,
 First answer inside 5 seconds for a three mod body armour,solver,should,yes,yes,0.13 to 0.21 s in the browser worker
-Chance of finishing with the currency you will spend,ssf,must,yes,partial,In the solve and its events; on screen at milestone 6
-Asks for counts of only the currencies in the route,ssf,must,yes,partial,No chance is given until everything a typical craft uses has a count; on screen at milestone 6
-Names what runs out first,ssf,must,yes,partial,From the simulated crafts; on screen at milestone 6
-Re-plans around a shortage,ssf,must,yes,partial,A route is solved for every stock level a craft runs into; on screen at milestone 6
+Chance of finishing with the currency you will spend,ssf,must,yes,partial,In the solve and its events; on screen for the set crafts; your own item is milestone 7
+Asks for counts of only the currencies in the route,ssf,must,yes,partial,No chance is given until everything a typical craft uses has a count; on screen for the set crafts; your own item is milestone 7
+Names what runs out first,ssf,must,yes,partial,From the simulated crafts; on screen for the set crafts; your own item is milestone 7
+Re-plans around a shortage,ssf,must,yes,partial,A route is solved for every stock level a craft runs into; on screen for the set crafts; your own item is milestone 7
 Spare bases counted as a currency,ssf,must,yes,partial,Counted for each base type; on screen at milestone 7
 Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,partial,Saved in the browser and read by the solve; on screen at milestone 7
 Turn off a currency or method you cannot get,ssf,must,yes,partial,Works in the solve; on screen at milestone 7
-Shortfall list of need have and short,ssf,must,yes,partial,Need and have are in the events; on screen at milestone 6
+Shortfall list of need have and short,ssf,must,yes,partial,Need and have are in the events; on screen for the set crafts; your own item is milestone 7
 Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,yes,Worst 2.21 points over 135 random crafts it was not tuned on; most start from an item in hand
 No trade selling or prices on screen,ssf,must,yes,no,
 Export and import the profile,ssf,could,yes,partial,Reads and writes the file; what it does not know is dropped; on screen at milestone 7
-Where each currency and essence comes from with its source cited,sourcing,must,yes,partial,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery listed as missing; on screen at milestone 6
-Where the base drops and the area level needed,sourcing,must,yes,partial,From base drop level and the target's item level; on screen at milestone 6
+Where each currency and essence comes from with its source cited,sourcing,must,yes,partial,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery listed as missing; on screen for the set crafts; your own item is milestone 7
+Where the base drops and the area level needed,sourcing,must,yes,partial,From base drop level and the target's item level; on screen for the set crafts; your own item is milestone 7
 Where each bench craft unlocks,sourcing,should,yes,partial,660 of 743 from the cited page; the rest say nothing; on screen at milestone 7
-Essence upgrade path,sourcing,should,yes,partial,From the tiers in the game data; on screen at milestone 6
-Unchecked sourcing notes marked as unchecked,sourcing,must,yes,partial,Every entry is unchecked until Cameron confirms it; on screen at milestone 6
-Swarm with one light for each possible item state,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Swarm lights follow the real solve sweep by sweep,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Simulated crafts shown as sparks along the route,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Crew panel with live status built from real events,theatre,must,yes,partial,Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the real stream is milestone 6
-Callouts for your item and the finished state,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Hover a light to see that item state and its best move,theatre,should,yes,partial,built and run from the sample stream; the real stream is milestone 6
-The answer shows as soon as it is known,theatre,must,yes,partial,The show never blocks it; built and run from the sample stream; the real stream is milestone 6
+Essence upgrade path,sourcing,should,yes,partial,From the tiers in the game data; on screen for the set crafts; your own item is milestone 7
+Unchecked sourcing notes marked as unchecked,sourcing,must,yes,partial,Every entry is unchecked until Cameron confirms it; on screen for the set crafts; your own item is milestone 7
+Swarm with one light for each possible item state,theatre,must,yes,yes,run from the real solve on the set crafts
+Swarm lights follow the real solve sweep by sweep,theatre,must,yes,yes,run from the real solve on the set crafts
+Simulated crafts shown as sparks along the route,theatre,must,yes,yes,run from the real solve on the set crafts
+Crew panel with live status built from real events,theatre,must,yes,yes,Boss builders simulators critic reviewer quartermaster; run from the real solve on the set crafts
+Callouts for your item and the finished state,theatre,must,yes,yes,run from the real solve on the set crafts
+Hover a light to see that item state and its best move,theatre,should,yes,yes,run from the real solve on the set crafts
+The answer shows as soon as it is known,theatre,must,yes,yes,The show never blocks it; run from the real solve on the set crafts
 Skip and replay controls,theatre,should,yes,yes,
 Still swarm when reduced motion is on,theatre,must,yes,yes,
-60 frames a second at 150000 lights at 1920x1080,theatre,should,yes,yes,144 measured on an RTX 4090; the MacBook is not measured
-Tape of simulated crafts,theatre,should,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Odds curve with your stash marked on it,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
-Reviewer flags shown when a check fails or a rule is unconfirmed,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
+60 frames a second at 150000 lights at 1920x1080,theatre,should,yes,yes,144 measured on an RTX 4090 with no frame over 17.5 ms; the MacBook is not measured
+Tape of simulated crafts,theatre,should,yes,yes,run from the real solve on the set crafts
+Odds curve with your stash marked on it,theatre,must,yes,yes,run from the real solve on the set crafts
+Reviewer flags shown when a check fails or a rule is unconfirmed,theatre,must,yes,yes,run from the real solve on the set crafts
 Tokens from replica/design with zero contrast failures,design,must,yes,yes,
 Three regions and a deck as in BRIEF.md,design,must,yes,yes,
 Designed empty loading and error states,design,must,yes,yes,
@@ -69,7 +69,7 @@ Data rebuilt from live 3.30 sources,data,must,yes,yes,RePoE of 28/12/2026
 One two and all mod locks told apart,data,must,yes,yes,By stat; see docs/data-audit-3.30.md
 Patch notes 3.30.0 to the latest hotfix read and logged,data,must,yes,yes,17 threads to the 3.30.0f hotfix
 Data audit page saying what was checked and how,data,must,yes,yes,docs/data-audit-3.30.md
-Data and price dates shown on screen,data,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
+Data and price dates shown on screen,data,must,yes,yes,run from the real solve on the set crafts
 One command rebuilds the data after a patch,data,must,yes,yes,npm run build-data
 Public GitHub repo with a required test check,platform,must,yes,yes,
 Live on GitHub Pages,platform,must,yes,yes,

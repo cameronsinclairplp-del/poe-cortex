@@ -100,6 +100,9 @@ const hasWebGL = (): boolean => {
   }
 };
 
+/** The most wanted mods an item can be missing: three prefixes and three suffixes. */
+const RINGS = 6;
+
 /** What the swarm shows, in words, for anyone who cannot see it. */
 function swarmText(v: View): string {
   switch (v.phase) {
@@ -202,7 +205,7 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
         put("origin", o === null ? null : sw.screenOf(o));
         put("finish", sw.finish === null ? null : sw.screenOf(sw.finish));
         put("hover", h === null ? null : sw.screenOf(h.id));
-        for (let m = 1; m <= sw.shells; m++) put(`ring${m}`, sw.ringLabel(m));
+        for (let m = 1; m <= RINGS; m++) put(`ring${m}`, m <= sw.shells ? sw.ringLabel(m) : null);
         if (now - told > 500) {
           told = now;
           const st = sw.stats();
@@ -296,7 +299,7 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
 
       {!useFlat && (
         <div class={s.marks} aria-hidden="true">
-          {[1, 2, 3, 4].map((m) => (
+          {Array.from({ length: RINGS }, (_, i) => i + 1).map((m) => (
             <span key={m} ref={mark(`ring${m}`)} class={s.ring}>
               {frame.r < 280 ? m : `${m} missing`}
             </span>
