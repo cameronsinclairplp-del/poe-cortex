@@ -12,7 +12,30 @@ Updated 31/12/2026.
 | 5 | Stash planner, profile, sourcing | **Done 30/12/2026**, tag `m5-stash-done`. The profile page is milestone 7 |
 | 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done` |
 | 7 | The whole screen, with your own item | **Done 31/12/2026**, tag `m7-inputs-done` |
-| 8 | Finish | **Next** |
+| 8 | Finish | **Done 31/12/2026**, tag `m8-finish-done`. The tag is only set once the live site has solved a craft with the network off |
+
+## Milestone 8
+
+**What was built:**
+
+- Cortex installs as an app and works offline. The first visit keeps 55 files, 3.2 MB: the page, the game data for every item class, the prices and the fonts. The design pages are not kept (`vite.config.ts`).
+- A newer build never reloads the page by itself. "Load the new version" appears in the top bar and waits for a click (`src/ui/useUpdate.ts`). It looks for one every six hours while the page is open.
+- The phone layout puts the answer first. With no item yet, the paste box comes first instead. Dialogs fill the screen, and on a touch screen every control is at least 36 pixels tall with 16 pixel text in the fields, so an iPhone does not zoom in.
+
+**Proved:**
+
+- 404 tests passed, parity included. Typecheck and build are clean.
+- In Chrome, with the build served under the live site's path: loaded once, the server stopped, the page reloaded, and a fresh Vaal Regalia solved in 0.1 seconds.
+- One script over the page, every dialog and every tab at 320, 375, 768, 1280, 1440 and 1920 wide: no sideways scroll, no text cut off by its box, no control without a name. Every line of text on the page and in the target and profile dialogs has at least 4.5 to 1 contrast.
+- Every must-have in `replica/features.csv` is `yes` but one, which is `partial` and waits on question 3.
+
+**Known limits:**
+
+- The app's own browser pane does not allow the offline worker, so offline has to be checked in a real browser.
+- The phone checks used an emulated screen, not a real phone.
+- The MacBook's frame rate has not been measured. Add `?fps` to the address to see it.
+
+**Checking that ran:** one focused check, as above.
 
 ## Milestone 7
 
