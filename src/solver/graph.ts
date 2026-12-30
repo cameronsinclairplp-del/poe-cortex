@@ -30,6 +30,15 @@ export interface Graph {
   tables: Table[];
 }
 
+/** What to change. A state is kept for every mix of the mods named, so each one named multiplies them. */
+function tooWide(model: Model): string {
+  const names = model.options.length;
+  const widest = model.target.reduce((a, t) => Math.max(a, "kOf" in t ? t.options.length : 1), 0);
+  return widest > 2
+    ? `The target names ${names} mods, ${widest} of them in one pick, and every mix of them is worked out. Take one or two out of that pick.`
+    : `The target names ${names} mods, and every mix of them is worked out. Ask for one fewer.`;
+}
+
 export function buildGraph(
   model: Model,
   starts: readonly number[],
@@ -44,7 +53,7 @@ export function buildGraph(
       i = codes.length;
       if (i >= limit) {
         throw new TargetError(
-          `This craft has more than ${limit.toLocaleString("en-AU")} item states, too many to solve here. Ask for fewer mods.`,
+          `This craft has more than ${limit.toLocaleString("en-AU")} item states, too many to solve here. ${tooWide(model)}`,
         );
       }
       index.set(code, i);

@@ -49,6 +49,14 @@ const CASES: Case[] = [
     name: "ring: three wanted mods", base: "Two-Stone Ring", ilvl: 80,
     target: [{ group: "IncreasedLife", minTier: 3 }, { group: "FireResistance", minTier: 3 }, { group: "ChaosResistance", minTier: 4 }],
   },
+  {
+    name: "wand: a mod only the bench gives", base: "Imbued Wand", ilvl: 84,
+    target: [{ group: "WeaponCasterDamagePrefix", type: "WeaponSpellDamage", minTier: 3 }, { group: "SupportedByTrigger", type: "TriggerSocketedSpellOnSkillUse", minTier: 1 }],
+  },
+  {
+    name: "boots: a bench mod in a group that also rolls", base: "Titan Greaves", ilvl: 84,
+    target: [{ group: "MovementVelocity", type: "MovementVelocityAndCannotBeChilled", minTier: 2 }, { group: "IncreasedLife", minTier: 3 }],
+  },
 ];
 
 // The unconfirmed moves: the tables and the engine must at least hold to the same reading of the rule.

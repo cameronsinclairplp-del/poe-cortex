@@ -1,30 +1,9 @@
 import { useId, useState } from "preact/hooks";
 import { count, cx } from "../cx.ts";
 import { Button } from "./controls.tsx";
-import { SlotPips, type Slot } from "./readouts.tsx";
+import type { ItemView, ModView, Side, TargetView } from "../views.ts";
+import { SlotPips } from "./readouts.tsx";
 import s from "./item.module.css";
-
-export type Side = "prefix" | "suffix";
-
-export interface ModView {
-  side: Side;
-  text: string;
-  tier: number | null;
-  standing: "wanted" | "junk" | "plain";
-  flags?: readonly ("crafted" | "fractured" | "locked")[];
-  /** Why no method here can roll it. */
-  outOfReach?: string;
-}
-
-export interface ItemView {
-  name: string;
-  base: string;
-  ilvl: number;
-  rarity: "Normal" | "Magic" | "Rare";
-  mods: readonly ModView[];
-  prefixes: readonly Slot[];
-  suffixes: readonly Slot[];
-}
 
 export interface PasteZoneProps {
   onPaste?: (text: string) => void;
@@ -105,17 +84,6 @@ export function ItemCard({ item }: { item: ItemView }) {
   );
 }
 
-export interface TargetView {
-  id: string;
-  /** One mod, or the ones that can stand in for each other. */
-  mods: readonly string[];
-  /** How many of `mods` are needed when there is more than one. */
-  need: number;
-  minTier: number;
-  met: boolean;
-  overCap?: string;
-}
-
 export function TargetPick({ pick, onRemove }: { pick: TargetView; onRemove?: (id: string) => void }) {
   const name = pick.mods.length > 1 ? `Any ${pick.need} of ${pick.mods.join(", ")}` : pick.mods[0]!;
   return (
@@ -127,8 +95,8 @@ export function TargetPick({ pick, onRemove }: { pick: TargetView; onRemove?: (i
         {pick.overCap && <span class={s.reason}>{pick.overCap}</span>}
       </span>
       <span class={s.lowest}>
-        <span class={s.num}>T{pick.minTier}</span>
-        {pick.minTier > 1 && " or better"}
+        {pick.minTier !== null && <span class={s.num}>T{pick.minTier}</span>}
+        {pick.minTier !== null && pick.minTier > 1 && " or better"}
       </span>
       {onRemove && (
         <button type="button" class={s.remove} aria-label={`Remove ${name}`} onClick={() => onRemove(pick.id)}>

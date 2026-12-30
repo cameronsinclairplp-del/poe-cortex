@@ -9,7 +9,7 @@ import type { SolveRequest } from "../solver/solve.ts";
 import { seedWeights } from "../solver/weights.ts";
 import type { SwarmStats } from "../swarm/swarm.ts";
 import { MainScreen } from "../ui/MainScreen.tsx";
-import type { ItemView, TargetView } from "../ui/parts/item.tsx";
+import type { ItemView, TargetView } from "../ui/views.ts";
 import { useSolve } from "../ui/useSolve.ts";
 import s from "./design.module.css";
 

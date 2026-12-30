@@ -1,5 +1,6 @@
 // The inputs that go with the sample stream. Mod wording and tiers are the 3.30 data's own.
-import type { ItemView, PickerMod, TargetView } from "../ui/parts/item.tsx";
+import type { PickerMod } from "../ui/parts/item.tsx";
+import type { ItemView, TargetView } from "../ui/views.ts";
 import type { StashView } from "../ui/parts/stash.tsx";
 import { SAMPLE_STASH } from "../stream/sample.ts";
 
