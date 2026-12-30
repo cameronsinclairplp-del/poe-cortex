@@ -36,7 +36,7 @@ Spare bases counted as a currency,ssf,must,yes,partial,Counted for each base typ
 Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,partial,Saved in the browser and read by the solve; on screen at milestone 7
 Turn off a currency or method you cannot get,ssf,must,yes,partial,Works in the solve; on screen at milestone 7
 Shortfall list of need have and short,ssf,must,yes,partial,Need and have are in the events; on screen at milestone 6
-Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,yes,Worst 1.99 points over 130 random stashes not used while building it
+Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,yes,Worst 2.21 points over 135 random crafts it was not tuned on; most start from an item in hand
 No trade selling or prices on screen,ssf,must,yes,no,
 Export and import the profile,ssf,could,yes,partial,Reads and writes the file; what it does not know is dropped; on screen at milestone 7
 Where each currency and essence comes from with its source cited,sourcing,must,yes,partial,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery listed as missing; on screen at milestone 6

@@ -110,6 +110,11 @@ describe("what ran out", () => {
 });
 
 describe("a stash too big to play out in full", () => {
+  it("tries a second set of weights however little it may work", () => {
+    const g = graph("Two-Stone Ring", 84, RING);
+    expect(planStash(g, costs, 0, { [Y]: 5, [S]: 8, [X]: 6, [C]: 2 }, { seed: 1, crafts: 2_000, work: 1 }).tried).toBe(2);
+  });
+
   it("stops at its limit, and says how many crafts it played", () => {
     const g = graph("Astral Plate", 86, [{ group: "IncreasedLife", side: "prefix", minTier: 1 }, { group: "FireResistance", minTier: 1 }, { group: "ColdResistance", minTier: 1 }]);
     const stash = { [T]: 100_000, [A]: 100_000, [U]: 100_000, [R]: 300, [X]: 20, [N]: 20, [S]: 300 };

@@ -399,7 +399,8 @@ export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stas
   // What you have little of is dear, whatever it trades for.
   const scale = names.map((n) => seedCosts.of(n) * stash[n]!).sort((a, b) => a - b)[names.length >> 1] ?? 1;
   for (const mix of [1, 0.5]) {
-    if (work >= limit) break;
+    // Always tried once, however big the craft: it finds twice the chance on some.
+    if (work >= limit && tried > 1) break;
     const t = attempt(new Map(names.map((n) => [n, seedCosts.of(n) ** (1 - mix) * (scale / stash[n]!) ** mix])));
     if (better(t, best)) best = t;
   }

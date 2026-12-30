@@ -217,4 +217,16 @@ describe("what the review of the planner found", () => {
     expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: rest })).answer!.freshBase).toBe("No spare base counted");
     expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: { ...stash, [SPARE_BASE]: 0 } })).answer!.freshBase).toBe("You have no spare base");
   });
+
+  it("never lets a weight or a price reach the screen", () => {
+    const file = loadPoolFileFor("Ghastly Eye Jewel");
+    const base = findBase(file, "Ghastly Eye Jewel");
+    const plain = seedWeights(prices, file, base, 84);
+    const text = (e: SolveEvent[]) => JSON.stringify(e.filter((x) => ["answer", "needs", "critic", "plan"].includes(x.kind)).map((x) => ({ ...x, t: 0 })));
+    const all = text(run("Ghastly Eye Jewel", 84, JEWEL, { stash }));
+    expect(all).not.toMatch(/weight|price|divine value|chaos value/i);
+    const odd = Object.values(plain).map(String).filter((w) => w.length >= 5);
+    expect(odd.length).toBeGreaterThan(5);
+    for (const w of odd) expect(all).not.toContain(w);
+  });
 });
