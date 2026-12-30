@@ -12,16 +12,19 @@
 //   Stage 2  Craft of Exile: |p - coe_p| / coe_p <= 0.05. coe_p is read off craftofexile.com by
 //            hand; null means PENDING and the test is skipped, not failed (CLAUDE.md rule 4).
 //
-// Each scenario's estimate runs once (beforeAll) and its it() blocks share the result. afterAll
+// Each scenario's estimate runs once, on its own thread (scenarioWorker.ts), and its it() blocks
+// share the result. afterAll
 // prints one summary table and writes the same rows to .cache/parity-last-run.json.
 
 import { mkdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
+import { Worker } from "node:worker_threads";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildPool, essenceForBase, findBase } from "../../src/engine/pool.ts";
-import { estimate, type Estimate } from "../../src/engine/roll.ts";
+import type { Estimate } from "../../src/engine/roll.ts";
 import { ROOT, loadPocResults, loadPoolFileFor, loadScenarios, pocResultFor, type PocResult, type Scenario } from "../helpers/data.ts";
+import type { ScenarioJob, ScenarioResult } from "./scenarioWorker.ts";
 
 /** The POC's default when a scenario has no `sims` of its own (poc/engine.mjs SIMS). */
 const DEFAULT_SIMS = 200_000;
@@ -67,16 +70,46 @@ interface Run {
   row: Row;
 }
 
-function runScenario(sc: Scenario): Run {
-  const file = loadPoolFileFor(sc.base);
-  const base = findBase(file, sc.base);
-  const poolInfo = buildPool(file, base, sc.ilvl);
-  const forcedIds = sc.method.kind === "essence" ? [essenceForBase(file, sc.method.essence, base)] : [];
-  const sims = sc.sims ?? DEFAULT_SIMS;
+function runInWorker(scenario: Scenario): Promise<ScenarioResult> {
+  const job: ScenarioJob = { scenario, file: loadPoolFileFor(scenario.base), sims: scenario.sims ?? DEFAULT_SIMS, seed: SEED };
+  return new Promise((done, fail) => {
+    const worker = new Worker(new URL("./scenarioWorker.ts", import.meta.url), { workerData: job });
+    worker.once("message", done);
+    worker.once("error", fail);
+    // After a message this is a no-op; without one, the thread died and the scenario must fail.
+    worker.once("exit", (code) => fail(new Error(`${scenario.id}: worker exited (${code}) with no result`)));
+  });
+}
 
-  const t0 = performance.now();
-  const result = estimate({ poolInfo, target: sc.target, forcedIds, sims, seed: SEED });
-  const seconds = (performance.now() - t0) / 1000;
+/** Starts the longest scenarios first, at most one thread per spare core. */
+function startAll(scenarios: readonly Scenario[]): Map<string, Promise<ScenarioResult>> {
+  const queue = [...scenarios].sort((a, b) => (b.sims ?? DEFAULT_SIMS) - (a.sims ?? DEFAULT_SIMS));
+  const started = new Map<string, Promise<ScenarioResult>>();
+  const waiting: (() => void)[] = [];
+  let free = Math.max(1, availableParallelism() - 1);
+  const take = async (): Promise<void> => {
+    if (free > 0) free--;
+    else await new Promise<void>((ok) => waiting.push(ok));
+  };
+  const give = (): void => {
+    const next = waiting.shift();
+    if (next) next();
+    else free++;
+  };
+  for (const sc of queue) {
+    const run = take().then(() => runInWorker(sc).finally(give));
+    run.catch(() => {}); // reported by the scenario's own beforeAll
+    started.set(sc.id, run);
+  }
+  return started;
+}
+
+const running = startAll(scenariosFile.scenarios);
+
+async function runScenario(sc: Scenario): Promise<Run> {
+  const started = running.get(sc.id);
+  if (!started) throw new Error(`${sc.id}: never started`);
+  const { result, seconds } = await started;
 
   const poc = pocResultFor(pocFile, sc.id);
   const dp = Math.abs(result.p - poc.poc_p);
@@ -109,8 +142,8 @@ for (const sc of scenariosFile.scenarios) {
       return run;
     };
 
-    beforeAll(() => {
-      run = runScenario(sc);
+    beforeAll(async () => {
+      run = await runScenario(sc);
     }, HOOK_TIMEOUT_MS);
 
     it(`stage 1: p within ${STAGE1_CI_MULTIPLE} x the POC's 95% CI of poc_p, same sims, same forced mods`, () => {
