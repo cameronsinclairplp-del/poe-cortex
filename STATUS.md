@@ -6,8 +6,9 @@ Updated 30/12/2026.
 | --- | --- | --- |
 | 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
-| 2 | Look check | **Built 30/12/2026, waiting for Cameron's yes.** Milestone 3 does not start before it |
-| 3 to 8 | | Not started |
+| 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
+| 3 | Exact solver | **Next** |
+| 4 to 8 | | Not started |
 
 ## Milestone 2
 
@@ -102,7 +103,7 @@ Full notes are in `docs/prior/STATUS.md`, under the same numbers. Milestone 3 go
 
 ## Questions for Cameron
 
-Question 2 is the look check, and it is open now. Milestone 3 waits for it.
+Question 2 answered 30/12/2026: yes to the look, with no changes asked for.
 
 Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. Question 6 needs nothing from Cameron: the readings are done.
 
