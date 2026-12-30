@@ -177,4 +177,38 @@ describe("player", () => {
     p.tick(16);
     expect(p.show.value.answer).toBeNull();
   });
+
+  /** What the show says after every frame, for a solve that took the times given. */
+  const showOf = (list: SolveEvent[]): string[] => {
+    const p = new Player();
+    for (const e of list) p.push(e);
+    const seen: string[] = [];
+    while (p.playing.value && seen.length < 2_000) { p.tick(16); seen.push(JSON.stringify([p.show.value.phase, p.show.value.states, p.show.value.sweep, p.show.value.crafts, p.show.value.crew])); }
+    return seen;
+  };
+
+  it("is the same show whether the computer was quick or slow", () => {
+    const slow = events.map((e, i) => ({ ...e, t: e.t * 9 + i * 3 }));
+    expect(showOf(slow)).toEqual(showOf(events));
+  });
+
+  it("gives the simulated crafts time to be seen when they all arrive at once", () => {
+    const end = events.at(-1)!.t;
+    const burst = events.map((e) => (e.kind === "simulate" ? { ...e, t: end } : e));
+    const done = showOf(burst).map((x) => (JSON.parse(x) as [string, number, number, { done: number }])[3].done);
+    expect(new Set(done).size).toBeGreaterThan(20);
+  });
+
+  it("does not leap when a solve longer than the show ends", () => {
+    const p = new Player();
+    // Half of it arrives, the show catches up and waits a minute, then the rest arrives at once.
+    const half = events.findIndex((e) => e.kind === "simulate");
+    for (const e of events.slice(0, half)) p.push(e);
+    for (let ms = 0; ms < 60_000; ms += 16) p.tick(16);
+    for (const e of events.slice(half)) p.push(e);
+    let ms = 0;
+    while (p.playing.value && ms < 60_000) { p.tick(16); ms += 16; }
+    expect(ms).toBeGreaterThan(1_500);
+    expect(ms).toBeLessThanOrEqual(PLAYBACK_MAX_MS + 32);
+  });
 });

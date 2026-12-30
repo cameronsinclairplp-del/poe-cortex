@@ -36,6 +36,8 @@ const NEVER = -1;
 const MAX_SPARKS = 256;
 const TRAIL = 7;
 const HOP_SECONDS = 0.34;
+/** How long a sweep's light takes to reach the next shell out. */
+const SHELL_SECONDS = 0.09;
 /** Frames slower than this for a second and a half, and fewer lights are drawn. */
 const SLOW_FRAME_MS = 24;
 
@@ -129,6 +131,7 @@ export class Swarm implements StreamListener {
   #maxMissing = 3;
   #hotDirty = false;
 
+  #waves: { at: number; ids: number[] }[] = [];
   readonly #sparks: Spark[] = [];
   readonly #sparkPoints: Points<BufferGeometry, ShaderMaterial>;
   #route: Line<BufferGeometry, LineBasicMaterial> | null = null;
@@ -193,9 +196,7 @@ export class Swarm implements StreamListener {
         break;
       case "sweep":
         if (e.changed.length > 0) {
-          const at = show ? this.#time : Math.max(0, this.#time - 100);
-          for (const id of e.changed) this.#hot[id] = at;
-          this.#hotDirty = true;
+          this.#lightUp(e.changed, show);
         }
         break;
       case "simulate":
@@ -211,7 +212,28 @@ export class Swarm implements StreamListener {
     }
   }
 
+  /** A sweep's changed states, lit from the core outward: a state's cost rests on those nearer to finished. */
+  #lightUp(changed: Uint32Array, live: boolean): void {
+    const shells = new Map<number, number[]>();
+    for (const id of changed) {
+      const missing = live ? this.#codes[id]! & 7 : 0;
+      const shell = shells.get(missing);
+      if (shell) shell.push(id);
+      else shells.set(missing, [id]);
+    }
+    for (const [missing, ids] of shells) this.#waves.push({ at: live ? this.#time + missing * SHELL_SECONDS : 0, ids });
+  }
+
+  #moveWaves(): void {
+    const due = this.#waves.filter((w) => w.at <= this.#time);
+    if (due.length === 0) return;
+    this.#waves = this.#waves.filter((w) => w.at > this.#time);
+    for (const w of due) for (const id of w.ids) this.#hot[id] = w.at === 0 ? Math.max(0, this.#time - 100) : this.#time;
+    this.#hotDirty = true;
+  }
+
   reset(): void {
+    this.#waves = [];
     this.#count = 0;
     this.#sparks.length = 0;
     this.#settling = false;
@@ -376,6 +398,7 @@ export class Swarm implements StreamListener {
     this.#spin *= Math.exp(-dt * 2.4);
     if (this.#settling) this.#uniforms.uSettled.value = Math.min(1, this.#uniforms.uSettled.value + dt / 1.2);
     if (this.#route) this.#route.material.opacity = Math.min(0.9, this.#route.material.opacity + (this.#still ? 1 : dt * 1.4));
+    this.#moveWaves();
     if (this.#hotDirty) {
       this.#states.geometry.getAttribute("aHot").needsUpdate = true;
       this.#hotDirty = false;
