@@ -1,0 +1,23 @@
+/* Page-wide defaults only. Everything else is a CSS module next to its component. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  font: var(--type-base);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

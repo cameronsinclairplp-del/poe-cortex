@@ -1,0 +1,35 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 60ch;
+}
+
+.name {
+  margin: 0 0 var(--space-5);
+  font: var(--type-display);
+}
+
+.line {
+  margin: 0 0 var(--space-3);
+  font: var(--type-lg);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.footer {
+  color: var(--text-faint);
+  font: var(--type-xs);
+}
