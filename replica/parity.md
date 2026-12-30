@@ -1,15 +1,15 @@
-Parity: 39.0 / 100
+Parity: 44.6 / 100
 
-features 39.0  (77 counted, must-haves 17 of 57 done)
+features 44.6  (77 counted, must-haves 18 of 57 done)
 
-Not shippable yet: 40 must-have features are not done.
+Not shippable yet: 39 must-have features are not done.
 
 By area, weakest first
 - input                          0.0  (8 features)
 - ssf                            0.0  (11 features)
 - sourcing                       0.0  (5 features)
 - target                        10.7  (5 features)
-- solver                        23.7  (16 features)
+- solver                        53.9  (16 features)
 - theatre                       60.0  (13 features)
 - platform                      75.0  (5 features)
 - data                          92.9  (7 features)
@@ -22,10 +22,6 @@ Missing, in build order
 - [must] input: Paste an item copied with Ctrl+Alt+C, no  (Parser carried from poe1-craft-advisor)
 - [must] input: Pick one rare item from the imported build, no
 - [must] input: Start from a fresh base at a chosen item level, no
-- [must] solver: Next step for the item in hand, no
-- [must] solver: Route as ordered steps with what to do on each outcome, no
-- [must] solver: Runner-up method with the gap, no
-- [must] solver: Same inputs and seed give the same answer, no
 - [must] sourcing: Unchecked sourcing notes marked as unchecked, no
 - [must] sourcing: Where each currency and essence comes from with its source cited, no  (Hand-checked; cite or leave out)
 - [must] sourcing: Where the base drops and the area level needed, no  (From base drop level and the target's item level)
@@ -43,10 +39,13 @@ Missing, in build order
 - [must] target: Show the state count and refuse above the cap with the reason, no
 - [must] target: Tick up to four must-have mods each with a lowest tier, no
 - [must] data: Data and price dates shown on screen, partial  (built and run from the sample stream; the real stream is milestone 6)
-- [must] solver: Abyss jewels, partial  (Cameron's build wears six; data parser and odds done; the solver is milestone 4)
-- [must] solver: Basic orbs, partial  (Moves and exact odds done; the solver is milestone 4)
-- [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, partial  (Full locks work; one and two mod locks wait on question 3)
-- [must] solver: Essences, partial  (Moves and exact odds done; the solver is milestone 4)
+- [must] solver: Abyss jewels, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [must] solver: Basic orbs, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, partial  (Solved; one and two mod locks wait on question 3; on the screen at milestone 6)
+- [must] solver: Essences, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [must] solver: Next step for the item in hand, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [must] solver: Route as ordered steps with what to do on each outcome, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [must] solver: Runner-up method with the gap, partial  (Solved and in the event stream; on the screen at milestone 6)
 - [must] target: Group mods as any k of n, partial  (States done; the picker is milestone 7)
 - [must] theatre: Callouts for your item and the finished state, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [must] theatre: Crew panel with live status built from real events, partial  (Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the real stream is milestone 6)
@@ -59,12 +58,11 @@ Missing, in build order
 - [should] input: Paste anywhere on the page to load an item, no
 - [should] platform: Installs as an app and works offline, no
 - [should] solver: Bench rerolls of three mods and one mod, no  (Off until confirmed in game)
-- [should] solver: Best route per method side by side, no  (One restricted solve per method)
-- [should] solver: First answer inside 5 seconds for a three mod body armour, no  (Measure and report)
-- [should] solver: This item against starting on a fresh base, no
 - [should] sourcing: Essence upgrade path, no
 - [should] sourcing: Where each bench craft unlocks, no
 - [should] target: A bench craft as part of the target, no
+- [should] solver: Best route per method side by side, partial  (Solved and in the event stream; on the screen at milestone 6)
+- [should] solver: This item against starting on a fresh base, partial  (Solved and in the event stream; on the screen at milestone 6)
 - [should] theatre: Hover a light to see that item state and its best move, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [should] theatre: Tape of simulated crafts, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [could] input: Import from a pobb.in link, no  (Fall back to pasting the code if the browser is refused)
