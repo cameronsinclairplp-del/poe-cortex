@@ -125,6 +125,8 @@ export type SolveEvent = { t: number } & (
   /** One pass of the solve. `change` is the biggest move in any state's value, `changed` who moved. */
   | { kind: "sweep"; role: "boss" | BuilderId; sweep: number; change: number; changed: Uint32Array }
   | { kind: "answer"; answer: Answer }
+  /** One more way of spending the stash, tried: its chance, and the best so far. */
+  | { kind: "search"; tried: number; chance: number; best: number }
   | { kind: "simulate"; done: number; total: number; finished: number; paths: CraftPath[] }
   /**
    * One method's own best route. `times` is what it takes against the best route: 2 is twice as much,

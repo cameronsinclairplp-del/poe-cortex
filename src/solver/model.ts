@@ -64,6 +64,10 @@ export interface ModelInput {
   start?: Held;
   /** Unconfirmed moves switched on. */
   allow?: readonly UnconfirmedId[];
+  /** Methods switched off. */
+  methodsOff?: readonly BuilderId[];
+  /** Bench mods not unlocked yet, by id. */
+  benchLocked?: readonly string[];
 }
 
 /** How a wanted mod stands. Below tier still holds its slot and blocks its group. */
@@ -220,7 +224,8 @@ export class Model {
       });
     }
 
-    const bench = benchOptions(file).filter((o) => o.mod.required_level <= ilvl && !isPartialLock(o.mod));
+    const lockedCrafts = new Set(input.benchLocked ?? []);
+    const bench = benchOptions(file).filter((o) => !lockedCrafts.has(o.mod.id) && o.mod.required_level <= ilvl && !isPartialLock(o.mod));
     this.#wantedCrafts = options.map((o) =>
       bench
         .filter((b) => !b.meta && b.mod.groups.length === 1 && b.mod.groups[0] === o.group && b.mod.side === o.side && this.#reaches(o, b.mod.type, craftedTier({ file, base }, b.mod)))
@@ -334,6 +339,12 @@ export class Model {
   /** Every move this state allows. A finished item has none: stop there. */
   moves(code: number): Move[] {
     if (this.finished(code)) return [];
+    const off = this.#input.methodsOff ?? [];
+    const all = this.#allMoves(code);
+    return off.length === 0 ? all : all.filter((m) => m.builder === "common" || !off.includes(m.builder));
+  }
+
+  #allMoves(code: number): Move[] {
     const s = this.#unpack(code);
     const out: Move[] = [];
     const orb = (kind: MoveKind, builder: Move["builder"], name: string, to: Outcomes | null, unconfirmed?: UnconfirmedId | null): void => {

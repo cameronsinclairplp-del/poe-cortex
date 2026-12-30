@@ -98,3 +98,50 @@ export function buildGraph(
     actTable: Int32Array.from(actTable),
   };
 }
+
+/** The graph read backwards. */
+export interface Back {
+  /** The tables that can lead to state i run from tableFrom[i] up to tableFrom[i + 1]. */
+  tableFrom: Int32Array;
+  table: Int32Array;
+  /** The moves with table t run from moveFrom[t] up to moveFrom[t + 1], as places in actMove. */
+  moveFrom: Int32Array;
+  move: Int32Array;
+  /** The state each of those places belongs to. */
+  stateOf: Int32Array;
+}
+
+const backs = new WeakMap<Graph, Back>();
+
+/** Worked out once for each graph. */
+export function backOf(g: Graph): Back {
+  let back = backs.get(g);
+  if (back) return back;
+  const n = g.codes.length;
+  const starts = (many: Int32Array): Int32Array => {
+    for (let i = 1; i < many.length; i++) many[i]! += many[i - 1]!;
+    return many;
+  };
+  const tableFrom = new Int32Array(n + 1);
+  for (const t of g.tables) for (const s of t.to) tableFrom[s + 1]!++;
+  starts(tableFrom);
+  const table = new Int32Array(tableFrom[n]!);
+  let next = tableFrom.slice();
+  g.tables.forEach((t, k) => {
+    for (const s of t.to) table[next[s]!++] = k;
+  });
+  const moveFrom = new Int32Array(g.tables.length + 1);
+  for (const t of g.actTable) moveFrom[t + 1]!++;
+  starts(moveFrom);
+  const move = new Int32Array(g.actTable.length);
+  const stateOf = new Int32Array(g.actTable.length);
+  next = moveFrom.slice();
+  for (let i = 0; i < n; i++) {
+    for (let a = g.actFrom[i]!; a < g.actFrom[i + 1]!; a++) {
+      stateOf[a] = i;
+      move[next[g.actTable[a]!]!++] = a;
+    }
+  }
+  backs.set(g, (back = { tableFrom, table, moveFrom, move, stateOf }));
+  return back;
+}

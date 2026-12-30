@@ -5,7 +5,7 @@
 // the current choices cost (chain.ts). The passes stop when no state has a better move, which is the same answer.
 
 import type { BuilderId } from "../stream/events.ts";
-import type { Graph, MoveKindRef } from "./graph.ts";
+import { backOf, type Graph, type MoveKindRef } from "./graph.ts";
 import { solveChain, type Chain } from "./chain.ts";
 import type { Variant } from "./model.ts";
 
@@ -30,9 +30,13 @@ export interface Solution {
   act: Int32Array;
   moveOf: (state: number) => Chosen | null;
   sweeps: number;
+  /** Roughly how much arithmetic the solve took. A count, so it is the same on every computer. */
+  work: number;
   /** The most any state could still gain by one different move, as a share of its value. */
   worstGap: number;
   readonly chain: Chain;
+  /** The same route, with these moves in the states where it stops. See `bestChance`. */
+  filled: (otherwise: Int32Array) => Solution;
 }
 
 export interface SolveOptions {
@@ -40,13 +44,15 @@ export interface SolveOptions {
   builder?: BuilderId;
   /** Leaves out what cannot be paid for. */
   can?: (v: Variant) => boolean;
-  /** The move to make where the route would stop, or -1. See `bestChance`. */
-  otherwise?: Int32Array;
   /**
    * What it costs to stop with the item unfinished. Without it only routes that are sure to finish
    * count. With it a gamble that can end nowhere is weighed like anything else.
    */
   giveUp?: number;
+  /** A route to start from, such as one solved with a little more in stock. Saves passes, and settles on the same costs. */
+  near?: Int32Array;
+  /** Stop after this many passes, with a good route and not the best. */
+  passes?: number;
   onSweep?: (sweep: number, change: number, changed: Uint32Array) => void;
 }
 
@@ -80,11 +86,13 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
   });
 
   const giveUp = options.giveUp ?? Infinity;
-  const act = firstRoute(g, kindCost);
+  // Once a shared reroll is gone the route around it is no guide. What is left of it only wanders.
+  const near = options.near?.some((a) => a >= 0 && g.tables[g.actTable[a]!]!.shared && kindCost[g.actMove[a]!] === Infinity) ? undefined : options.near;
+  const { act, safe } = firstRoute(g, kindCost, near);
   const live: number[] = [];
   for (let i = 0; i < n; i++) if (act[i]! >= 0 || (giveUp < Infinity && !g.finished[i])) live.push(i);
   // Unless giving up has a price, a move that could end where nothing is sure to finish is never taken.
-  const usable = g.tables.map((t) => giveUp < Infinity || t.to.every((s) => g.finished[s] === 1 || act[s]! >= 0));
+  const usable = giveUp < Infinity ? new Uint8Array(g.tables.length).fill(1) : safe;
 
   let value = new Float64Array(n).fill(Infinity);
   const expected = new Float64Array(g.tables.length);
@@ -99,12 +107,16 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
   };
 
   let sweeps = 0;
+  let work = 0;
   let worstGap = 0;
   let chain: Chain;
   for (;;) {
     chain = solveChain(g, act, kindCost, giveUp);
     const next = chain.value;
     sweeps++;
+    // A pass also reads every move, and reading one is slower than a step of arithmetic.
+    work += chain.work + 12 * g.actMove.length;
+    const last = sweeps === (options.passes ?? MAX_SWEEPS);
     let change = 0;
     const changed: number[] = [];
     for (let i = 0; i < n; i++) {
@@ -144,72 +156,111 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
       // Also counts a value that is not what its own move costs, so a bad solve cannot pass.
       worstGap = Math.max(worstGap, gap, Math.abs(now - worked) / (1 + Math.abs(now)));
       // Switching on rounding noise could go round for ever.
-      if (pick !== act[i] && gap > 1e-10) {
+      if (pick !== act[i] && gap > 1e-10 && !last) {
         act[i] = pick;
         switched++;
       }
     }
-    if (switched === 0 || sweeps === MAX_SWEEPS) break;
+    if (switched === 0) break;
   }
 
-  const settled = chain;
-  const { otherwise } = options;
-  const picked = otherwise ? act.map((a, i) => (a < 0 ? otherwise[i]! : a)) : act;
-  let full: Chain | null = picked === act ? settled : null;
-
-  return {
-    value, act: picked, sweeps, worstGap,
-    get chain() {
-      return (full ??= solveChain(g, picked, kindCost, giveUp));
-    },
-    moveOf: (i) => {
-      const a = picked[i]!;
-      if (a < 0) return null;
-      const k = g.actMove[a]!;
-      return { move: g.kinds[k]!, variant: kindVariant[k]!, cost: kindCost[k]!, table: g.actTable[a]! };
-    },
+  const route = (picked: Int32Array, chainOf: () => Chain): Solution => {
+    let known: Chain | null = null;
+    return {
+      value, act: picked, sweeps, work, worstGap,
+      get chain() {
+        return (known ??= chainOf());
+      },
+      moveOf: (i) => {
+        const a = picked[i]!;
+        if (a < 0) return null;
+        const k = g.actMove[a]!;
+        return { move: g.kinds[k]!, variant: kindVariant[k]!, cost: kindCost[k]!, table: g.actTable[a]! };
+      },
+      filled: (otherwise) => {
+        const all = picked.map((a, i) => (a < 0 ? otherwise[i]! : a));
+        return route(all, () => solveChain(g, all, kindCost, giveUp));
+      },
+    };
   };
+  const settled = chain;
+  return route(act, () => settled);
 }
 
 /**
  * Some route that is sure to finish, from every state that has one. Works back from the finished
  * states. If a move could end somewhere that cannot be sure to finish, it is dropped and the work
  * starts again without it.
+ *
+ * Moves of a `near` route are kept wherever they still lead on. Only when none of them does is
+ * another move brought in.
  */
-function firstRoute(g: Graph, kindCost: Float64Array): Int32Array {
+function firstRoute(g: Graph, kindCost: Float64Array, near?: Int32Array): { act: Int32Array; safe: Uint8Array } {
   const n = g.codes.length;
-  // A shared reroll keeps the equations few, so it goes first.
-  const rank = (a: number): number => (g.tables[g.actTable[a]!]!.shared ? 0 : 1e9) + g.actTable[a]!;
+  const back = backOf(g);
+  /**
+   * How good each table is to start with, highest first. A shared reroll keeps the equations few, so
+   * it goes first. After that, the best chance of getting closer: a route that wanders goes round in
+   * thousands of circles, and those are what the first pass is slow to work out.
+   */
+  const lead = new Float64Array(g.tables.length);
   let sure: Uint8Array = new Uint8Array(n).fill(1);
+  /** Tables that only lead to states that can be sure to finish. */
+  const safe = new Uint8Array(g.tables.length).fill(1);
   for (;;) {
     const act = new Int32Array(n).fill(-1);
     const reach = Uint8Array.from(g.finished);
-    const safe = g.tables.map((t) => t.to.every((s) => sure[s] === 1));
-    const hits = new Uint8Array(g.tables.length);
+    const hit = new Uint8Array(g.tables.length);
+    /** The best move so far for a state not reached yet. */
+    const other = new Int32Array(n).fill(-1);
     let waiting: number[] = [];
-    for (let i = 0; i < n; i++) if (!reach[i] && sure[i]) waiting.push(i);
-    for (;;) {
-      // Tables first, on what is reached so far, so each round is one move further from finished.
-      for (let t = 0; t < hits.length; t++) if (!hits[t] && safe[t] && g.tables[t]!.to.some((s) => reach[s] === 1)) hits[t] = 1;
-      const still: number[] = [];
-      const now: number[] = [];
-      for (const i of waiting) {
-        let pick = -1;
-        for (let a = g.actFrom[i]!; a < g.actFrom[i + 1]!; a++) {
-          if (kindCost[g.actMove[a]!] === Infinity || !hits[g.actTable[a]!]) continue;
-          if (pick < 0 || rank(a) < rank(pick)) pick = a;
-        }
-        if (pick < 0) still.push(i);
-        else {
-          act[i] = pick;
-          now.push(i);
+    let now: number[] = [];
+    for (let i = 0; i < n; i++) if (reach[i]) now.push(i);
+    while (now.length > 0) {
+      // Each round is one move further from finished.
+      const next: number[] = [];
+      for (const s of now) {
+        for (let x = back.tableFrom[s]!; x < back.tableFrom[s + 1]!; x++) {
+          const t = back.table[x]!;
+          if (hit[t] || !safe[t]) continue;
+          hit[t] = 1;
+          const { to, chance, shared } = g.tables[t]!;
+          lead[t] = shared ? 2 : 0;
+          if (!shared) for (let k = 0; k < to.length; k++) if (reach[to[k]!]) lead[t]! += chance[k]!;
+          for (let y = back.moveFrom[t]!; y < back.moveFrom[t + 1]!; y++) {
+            const a = back.move[y]!;
+            const i = back.stateOf[a]!;
+            if (reach[i] || !sure[i] || kindCost[g.actMove[a]!] === Infinity) continue;
+            if (near && near[i] === a) {
+              if (act[i]! < 0) next.push(i);
+              act[i] = a;
+            } else {
+              const was = other[i]!;
+              if (was < 0) waiting.push(i);
+              const by = was < 0 ? 1 : lead[t]! - lead[g.actTable[was]!]!;
+              if (by > 0 || (by === 0 && t < g.actTable[was]!)) other[i] = a;
+            }
+          }
         }
       }
-      for (const i of now) reach[i] = 1;
-      waiting = still;
-      if (now.length === 0) break;
+      if (!near || next.length === 0) {
+        for (const i of waiting) {
+          if (act[i]! >= 0) continue;
+          act[i] = other[i]!;
+          next.push(i);
+        }
+        waiting = [];
+      }
+      for (const i of next) reach[i] = 1;
+      now = next;
     }
-    if (reach.every((r, i) => r === sure[i])) return act;
+    let lost = false;
+    for (let i = 0; i < n; i++) {
+      if (reach[i] === sure[i]) continue;
+      lost = true;
+      for (let x = back.tableFrom[i]!; x < back.tableFrom[i + 1]!; x++) safe[back.table[x]!] = 0;
+    }
+    if (!lost) return { act, safe };
     sure = reach;
   }
 }
@@ -218,10 +269,10 @@ function firstRoute(g: Graph, kindCost: Float64Array): Int32Array {
  * The move with the best chance of ever finishing, from every state that has any chance at all. What
  * it spends does not count, only what it may use.
  */
-export function bestChance(g: Graph, can: (v: Variant) => boolean): Int32Array {
+export function bestChance(g: Graph, can: (v: Variant) => boolean, builder?: BuilderId): Int32Array {
   // Failing costs 1, so what is left to minimise is the chance of it. The sliver per move stops it
   // going round for nothing.
-  return solveGraph(g, { of: () => 0, click: 1e-8 }, { can, giveUp: 1 }).act;
+  return solveGraph(g, { of: () => 0, click: 1e-8 }, { can, giveUp: 1, ...(builder ? { builder } : {}) }).act;
 }
 
 /** How many times the route makes the move of each state, on average, starting from one of them. */

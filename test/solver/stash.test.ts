@@ -9,7 +9,7 @@ import type { Target } from "../../src/engine/types.ts";
 import { buildGraph, type Graph } from "../../src/solver/graph.ts";
 import { Model, SPARE_BASE } from "../../src/solver/model.ts";
 import type { Costs } from "../../src/solver/policy.ts";
-import { planStash, scoreRoute, type Stash } from "../../src/solver/stash.ts";
+import { planStash, playStash, type Stash } from "../../src/solver/stash.ts";
 import { loadPoolFileFor } from "../helpers/data.ts";
 import { exactBest } from "../helpers/exact.ts";
 
@@ -45,7 +45,7 @@ describe("the planner is within 3 points of the exact best", () => {
     const best = exactBest(g, stash);
     const t0 = performance.now();
     const plan = planStash(g, costs, 0, stash, { seed: 5, crafts: 20_000 });
-    process.stdout.write(`${label}: exact ${(best * 100).toFixed(2)}, plan ${(plan.score.chance * 100).toFixed(2)}, first try ${(scoreRoute(g, costs, 0, stash, { seed: 5, crafts: 20_000 }).chance * 100).toFixed(2)}, ${plan.tried} tries, ${g.codes.length} states, ${(performance.now() - t0).toFixed(0)} ms, blocked by ${plan.score.blockedBy[0]?.ingredient}\n`);
+    process.stdout.write(`${label}: exact ${(best * 100).toFixed(2)}, plan ${(plan.score.chance * 100).toFixed(2)}, first try ${(playStash(g, costs, 0, stash, { seed: 5, crafts: 20_000 }).score.chance * 100).toFixed(2)}, ${plan.tried} tries, ${g.codes.length} states, ${(performance.now() - t0).toFixed(0)} ms, blocked by ${plan.score.blockedBy[0]?.ingredient}\n`);
     expect(best).toBeGreaterThan(0.01);
     expect(plan.score.chance).toBeLessThan(best + 4 * plan.score.noise);
     expect(plan.score.chance).toBeGreaterThan(best - 0.03);

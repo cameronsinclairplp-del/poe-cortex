@@ -122,6 +122,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
       next.boss = { status: "done", line: `Route picked from ${plural(v.states, "state")}` };
       return { ...v, answer: e.answer, checking: true, crew: next };
     }
+    case "search":
+      return { ...v, phase: "solving", crew: crew("boss", "working", `Tried ${plural(e.tried, "way")} to spend your stash, best ${share(e.best)}`) };
     case "simulate": {
       const finishing = e.done > 0 ? e.finished / e.done : 0;
       const rows = e.paths.map((p): TapeRow => ({ craft: p.craft, steps: p.steps, ranOut: p.ranOut, lastState: p.states.at(-1) ?? 0 }));
@@ -159,8 +161,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
     }
     case "needs": {
       const short = e.needs.filter((n) => n.typical !== null && n.have !== null && n.have < n.typical).length;
-      const asked = e.needs.filter((n) => n.have === null).length;
-      const line = asked === e.needs.length ? `Needs your count of ${plural(asked, "ingredient")}` : short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
+      const asked = e.needs.filter((n) => n.typical !== null && n.have === null).length;
+      const line = asked > 0 ? `Needs your count of ${plural(asked, "ingredient")}` : short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
       return { ...v, needs: e.needs, curve: e.curve, curveOf: e.curveOf, crew: crew("quartermaster", "done", line) };
     }
     case "plan":

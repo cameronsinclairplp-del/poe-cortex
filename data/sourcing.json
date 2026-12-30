@@ -1,0 +1,289 @@
+{
+  "note": "Where things come from. Written by hand from the pages cited. `checked` is the date Cameron confirmed it in game, DD/MM/YYYY, and stays empty until then. No cite, no entry: what has no source is under `missing`.",
+  "read": "30/12/2026",
+  "currency": {
+    "Orb of Transmutation": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes",
+        "Nessa in act 1: 7 Portal Scrolls each",
+        "20 Transmutation Shards make one"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Transmutation",
+      "checked": ""
+    },
+    "Orb of Alteration": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes",
+        "Nessa in act 1: 4 Orbs of Augmentation each",
+        "Sell identified items for Alteration Shards: 20 make one"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Alteration",
+      "checked": ""
+    },
+    "Orb of Augmentation": {
+      "ways": [
+        "Nessa in act 1: 4 Orbs of Transmutation each",
+        "Sell a rare with six mods to a vendor",
+        "Sell a normal, magic and rare item of one base, all unidentified, for two"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Augmentation",
+      "checked": ""
+    },
+    "Regal Orb": {
+      "ways": [
+        "Drops from Arcanist's Strongboxes",
+        "Sell three identified rares with the same name, all at 20% quality"
+      ],
+      "cite": "https://poedb.tw/us/Regal_Orb",
+      "checked": ""
+    },
+    "Orb of Alchemy": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes",
+        "Clarissa in act 3: 1 Orb of Regret each",
+        "20 Alchemy Shards make one"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Alchemy",
+      "checked": ""
+    },
+    "Chaos Orb": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes",
+        "Divination card: Rain of Chaos"
+      ],
+      "cite": "https://poedb.tw/us/Chaos_Orb",
+      "checked": ""
+    },
+    "Exalted Orb": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes",
+        "Divination cards: The Hoarder, Abandoned Wealth, The Saint's Treasure, Alluring Bounty"
+      ],
+      "cite": "https://poedb.tw/us/Exalted_Orb",
+      "checked": ""
+    },
+    "Orb of Annulment": {
+      "ways": [
+        "Divination cards: The Seeker, Demigod's Wager"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Annulment",
+      "checked": ""
+    },
+    "Orb of Scouring": {
+      "ways": [
+        "Yeena in act 2: 4 Orbs of Chance each",
+        "Sell a rare that has only two mods"
+      ],
+      "cite": "https://poedb.tw/us/Orb_of_Scouring",
+      "checked": ""
+    },
+    "Divine Orb": {
+      "ways": [
+        "Divination cards: The Sephirot, Divine Beauty, Brother's Gift, The Fortunate"
+      ],
+      "cite": "https://poedb.tw/us/Divine_Orb",
+      "checked": ""
+    },
+    "Glassblower's Bauble": {
+      "ways": [
+        "Drops from monsters and Artisan's Strongboxes",
+        "Hargan: 8 Blacksmith's Whetstones each",
+        "Sell flasks adding up to 40% quality, or one normal flask at 20%"
+      ],
+      "cite": "https://poedb.tw/us/Glassblowers_Bauble",
+      "checked": ""
+    },
+    "Vaal Orb": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes, more often in Vaal side areas",
+        "Sell 7 Vaal skill gems with a Sacrifice fragment"
+      ],
+      "cite": "https://poedb.tw/us/Vaal_Orb",
+      "checked": ""
+    },
+    "Armourer's Scrap": {
+      "ways": [
+        "Drops from monsters and Artisan's Strongboxes",
+        "Tarkleigh in act 1: 1 Blacksmith's Whetstone each",
+        "Sell armour adding up to 40% quality, or one normal piece at 20%"
+      ],
+      "cite": "https://poedb.tw/us/Armourers_Scrap",
+      "checked": ""
+    },
+    "Blessed Orb": {
+      "ways": [
+        "Drops from monsters, chests and Arcanist's Strongboxes"
+      ],
+      "cite": "https://poedb.tw/us/Blessed_Orb",
+      "checked": ""
+    },
+    "Gemcutter's Prism": {
+      "ways": [
+        "Drops from monsters and Artisan's Strongboxes",
+        "Sell gems adding up to 40% quality, or one at 20%"
+      ],
+      "cite": "https://poedb.tw/us/Gemcutters_Prism",
+      "checked": ""
+    }
+  },
+  "essence": {
+    "any": {
+      "ways": [
+        "Kill the monsters held in blue crystals",
+        "Sell three of one tier to a vendor for one of the next"
+      ],
+      "cite": "https://poedb.tw/us/Essences",
+      "checked": ""
+    },
+    "shrieking": {
+      "ways": [
+        "Upgrade lower tiers at a vendor, or corrupt a tier 5 with a Remnant of Corruption"
+      ],
+      "cite": "https://poedb.tw/us/Essence",
+      "checked": ""
+    },
+    "deafening": {
+      "ways": [
+        "Upgrade lower tiers at a vendor"
+      ],
+      "cite": "https://poedb.tw/us/Essence",
+      "checked": ""
+    },
+    "corruption": {
+      "ways": [
+        "Use a Remnant of Corruption on monsters holding Misery, Envy, Dread or Scorn"
+      ],
+      "cite": "https://poedb.tw/us/Remnant_of_Corruption",
+      "checked": ""
+    }
+  },
+  "bench": {
+    "cite": "https://poedb.tw/us/Crafting_Bench",
+    "checked": "",
+    "unlocks": {
+      "Abomination": ["IntMasterItemGenerationCannotRollAttackAffixes"],
+      "Academy": ["JunMaster2DoubleDamageChance1h1", "JunMaster2DoubleDamageChance1h2", "JunMaster2DoubleDamageChance2h1", "JunMaster2DoubleDamageChance2h2"],
+      "Ancient City": ["JunMaster2ColdAddedAsChaos1h2", "JunMaster2ColdAddedAsChaos1h3", "JunMaster2ColdAddedAsChaos2h2", "JunMaster2ColdAddedAsChaos2h3"],
+      "Arachnid Nest": ["JunMaster2DamagePerEnduranceCharge1h1_", "JunMaster2DamagePerEnduranceCharge2h1", "JunMaster2MinimumEnduranceCharges1"],
+      "Arcade": ["JunMaster2AddedColdAndLightningDamage1", "JunMaster2AddedColdAndLightningDamage2", "JunMaster2AddedColdAndLightningDamage3_", "JunMaster2AddedFireAndColdDamage1", "JunMaster2AddedFireAndColdDamage2__", "JunMaster2AddedFireAndColdDamage3", "JunMaster2AddedFireAndLightningDamage1", "JunMaster2AddedFireAndLightningDamage2___", "JunMaster2AddedFireAndLightningDamage3", "JunMaster2IncreasedFireAndLightningDamage2", "JunMaster2IncreasedFireAndLightningDamage3_"],
+      "Armoury": ["EinharMasterMinionDamageOnWeapon1h3", "EinharMasterMinionDamageOnWeapon2h3", "JunMaster2MaximumZombieAndSkeleton1_", "JunMaster2MinionAttackAndCastSpeedOnWeapon1h1", "JunMaster2MinionAttackAndCastSpeedOnWeapon1h2", "JunMaster2MinionAttackAndCastSpeedOnWeapon1h3", "JunMaster2MinionAttackAndCastSpeedOnWeapon2h1_", "JunMaster2MinionAttackAndCastSpeedOnWeapon2h2", "JunMaster2MinionAttackAndCastSpeedOnWeapon2h3_"],
+      "Aspirant's Trial": ["EinharMasterAllResist1", "EinharMasterAllResistMinionResist1_"],
+      "Basilica": ["JunMaster2ColdDamageOverTimeMultiplier1__", "JunMaster2ColdDamageOverTimeMultiplier2", "JunMaster2ColdDamageOverTimeMultiplier3_", "JunMaster2ColdDamageOverTimeMultiplierTwoHand1", "JunMaster2ColdDamageOverTimeMultiplierTwoHand2", "JunMaster2ColdDamageOverTimeMultiplierTwoHand3"],
+      "Belfry": ["EinharMasterDegenerationDamage2"],
+      "Bone Crypt": ["JunMaster2PhysicalAddedAsChaos1h2_", "JunMaster2PhysicalAddedAsChaos1h3", "JunMaster2PhysicalAddedAsChaos2h2", "JunMaster2PhysicalAddedAsChaos2h3"],
+      "Burial Chambers": ["JunMaster2LocalIncreasedArmourAndEnergyShieldAndLife1", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLife2", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLife3__", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeHigh1", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeHigh2", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeHigh3", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeMed1__", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeMed2", "JunMaster2LocalIncreasedArmourAndEnergyShieldAndLifeMed3_", "JunMaster2LocalIncreasedArmourAndEvasionAndLife1", "JunMaster2LocalIncreasedArmourAndEvasionAndLife2", "JunMaster2LocalIncreasedArmourAndEvasionAndLife3", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeHigh1", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeHigh2", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeHigh3", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeMed1__", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeMed2_", "JunMaster2LocalIncreasedArmourAndEvasionAndLifeMed3", "JunMaster2LocalIncreasedArmourAndLife1", "JunMaster2LocalIncreasedArmourAndLife2", "JunMaster2LocalIncreasedArmourAndLife3", "JunMaster2LocalIncreasedArmourAndLifeHigh1", "JunMaster2LocalIncreasedArmourAndLifeHigh2", "JunMaster2LocalIncreasedArmourAndLifeHigh3", "JunMaster2LocalIncreasedArmourAndLifeMed1", "JunMaster2LocalIncreasedArmourAndLifeMed2", "JunMaster2LocalIncreasedArmourAndLifeMed3", "JunMaster2LocalIncreasedDefencesAndLife1_", "JunMaster2LocalIncreasedDefencesAndLife2_", "JunMaster2LocalIncreasedDefencesAndLife3_", "JunMaster2LocalIncreasedDefencesAndLifeHigh1", "JunMaster2LocalIncreasedDefencesAndLifeHigh2", "JunMaster2LocalIncreasedDefencesAndLifeHigh3_", "JunMaster2LocalIncreasedDefencesAndLifeMed1_", "JunMaster2LocalIncreasedDefencesAndLifeMed2", "JunMaster2LocalIncreasedDefencesAndLifeMed3", "JunMaster2LocalIncreasedEnergyShieldAndLife1", "JunMaster2LocalIncreasedEnergyShieldAndLife2", "JunMaster2LocalIncreasedEnergyShieldAndLife3", "JunMaster2LocalIncreasedEnergyShieldAndLifeHigh1_", "JunMaster2LocalIncreasedEnergyShieldAndLifeHigh2", "JunMaster2LocalIncreasedEnergyShieldAndLifeHigh3_", "JunMaster2LocalIncreasedEnergyShieldAndLifeMed1", "JunMaster2LocalIncreasedEnergyShieldAndLifeMed2", "JunMaster2LocalIncreasedEnergyShieldAndLifeMed3", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLife1", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLife2", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLife3", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeHigh1", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeHigh2", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeHigh3", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeMed1", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeMed2", "JunMaster2LocalIncreasedEvasionAndEnergyShieldAndLifeMed3", "JunMaster2LocalIncreasedEvasionAndLife1", "JunMaster2LocalIncreasedEvasionAndLife2", "JunMaster2LocalIncreasedEvasionAndLife3", "JunMaster2LocalIncreasedEvasionAndLifeHigh1", "JunMaster2LocalIncreasedEvasionAndLifeHigh2", "JunMaster2LocalIncreasedEvasionAndLifeHigh3", "JunMaster2LocalIncreasedEvasionAndLifeMed1", "JunMaster2LocalIncreasedEvasionAndLifeMed2", "JunMaster2LocalIncreasedEvasionAndLifeMed3_"],
+      "Cage": ["EinharMasterAccuracyRating3", "EinharMasterLocalAccuracyRating3"],
+      "Caldera": ["JunMaster2FireAddedAsChaos1h2", "JunMaster2FireAddedAsChaos1h3_", "JunMaster2FireAddedAsChaos2h2", "JunMaster2FireAddedAsChaos2h3_"],
+      "Carcass": ["JunMaster2PhysicalDamageConvertedToCold1", "JunMaster2PhysicalDamageConvertedToFire1", "JunMaster2PhysicalDamageConvertedToLightning1"],
+      "Castle Ruins": ["JunMaster2DexterityAndAvoidFreeze1", "JunMaster2DexterityAndAvoidFreeze2___", "JunMaster2DexterityAndAvoidFreeze3", "JunMaster2IntelligenceAndAvoidShock1", "JunMaster2IntelligenceAndAvoidShock2", "JunMaster2IntelligenceAndAvoidShock3____", "JunMaster2StrengthAndAvoidIgnite1", "JunMaster2StrengthAndAvoidIgnite2_", "JunMaster2StrengthAndAvoidIgnite3_"],
+      "Cemetery": ["JunMaster2LightningAddedAsChaos1h2__", "JunMaster2LightningAddedAsChaos1h3", "JunMaster2LightningAddedAsChaos2h2", "JunMaster2LightningAddedAsChaos2h3___"],
+      "Channel": ["EinharMasterLocalIncreasedBlockPercentage2", "EinharMasterSpellBlockPercentage2", "EinharMasterStaffAttackBlock2", "EinharMasterStaffSpellBlock2", "JunMaster2BlockPercent1", "JunMaster2SpellBlockPercent1_"],
+      "Citadel": ["DexMasterItemGenerationCannotChangeSuffixes", "DexMasterItemGenerationCannotChangeSuffixesB", "DexMasterItemGenerationCannotChangeSuffixesC", "DexMasterItemGenerationCannotChangeTwoSuffixes", "DexMasterItemGenerationCannotChangeTwoSuffixesB", "DexMasterItemGenerationCannotChangeTwoSuffixesC"],
+      "City Square": ["JunMaster2PhysicalDamageOverTimeMultiplier1_", "JunMaster2PhysicalDamageOverTimeMultiplier2", "JunMaster2PhysicalDamageOverTimeMultiplier3", "JunMaster2PhysicalDamageOverTimeMultiplierTwoHand1", "JunMaster2PhysicalDamageOverTimeMultiplierTwoHand2", "JunMaster2PhysicalDamageOverTimeMultiplierTwoHand3"],
+      "Cold River": ["EinharMasterChaosResistanceToDamageOverTime1", "EinharMasterChaosResistanceToDamageOverTime2", "EinharMasterReducedDamageOverTimeTaken1"],
+      "Colonnade": ["JunMaster2FocusCooldownRecovery1_", "JunMaster2GlobalCooldownRecovery1", "JunMaster2GlobalCooldownRecovery2"],
+      "Colosseum": ["EinharMasterChanceToSuppressSpells1_", "EinharMasterChanceToSuppressSpellsHigh1", "EinharMasterEnergyShieldDelay1_", "EinharMasterEnergyShieldRegeneration1___", "EinharMasterLifeRegenerationRate1", "EinharMasterReducedPhysicalDamageTaken1"],
+      "Conservatory": ["JunMaster2DamagePerPowerCharge1h1", "JunMaster2DamagePerPowerCharge2h1__", "JunMaster2MinimumPowerCharges1"],
+      "Core": ["EinharMasterIncreasedManaRegenerationTwoHandWeapon2", "EinharMasterManaRegeneration2", "JunMaster2IncreasedManaAndRegen1", "JunMaster2IncreasedManaAndRegen2", "JunMaster2IncreasedManaAndRegen3", "JunMaster2ManaAndDamageTakenGoesToManaPercent1", "JunMaster2ManaAndDamageTakenGoesToManaPercent2", "JunMaster2ManaAndDamageTakenGoesToManaPercent3"],
+      "Coves": ["EinharMasterColdDamagePrefix3_", "EinharMasterColdDamageTwoHandPrefix3", "EinharMasterLocalColdDamage3", "EinharMasterLocalColdDamageTwoHand3", "EinharMasterSpellAddedColdDamage3", "EinharMasterSpellAddedColdDamageTwoHand3", "JunMaster2ColdDamageAndBaseChanceToFreeze1h1", "JunMaster2ColdDamageAndBaseChanceToFreeze1h2__", "JunMaster2ColdDamageAndBaseChanceToFreeze1h3", "JunMaster2ColdDamageAndBaseChanceToFreeze2h1", "JunMaster2ColdDamageAndBaseChanceToFreeze2h2", "JunMaster2ColdDamageAndBaseChanceToFreeze2h3_"],
+      "Crimson Temple": ["EinharMasterWeaponElementalDamage2", "JunMaster2ElementalPenetrationWithAttacks1", "JunMaster2ElementalPenetrationWithAttacks2", "JunMaster2ElementalPenetrationWithAttacks3"],
+      "Cruel Aspirant's Trial": ["EinharMasterColdAndLightningResist2", "EinharMasterFireAndColdResist2", "EinharMasterFireAndLightningResist2"],
+      "Crystal Ore": ["JunMaster2ColdAndChaosDamageResistance1_", "JunMaster2ColdAndChaosDamageResistance2_", "JunMaster2ColdAndChaosDamageResistance3", "JunMaster2FireAndChaosDamageResistance1_", "JunMaster2FireAndChaosDamageResistance2_", "JunMaster2FireAndChaosDamageResistance3", "JunMaster2LightningAndChaosDamageResistance1", "JunMaster2LightningAndChaosDamageResistance2_", "JunMaster2LightningAndChaosDamageResistance3"],
+      "Default": ["EinharMasterIncreasedMana1", "EinharMasterIncreasedManaTwoHandWeapon1___", "EinharMasterIncreasedManaWeapon1__", "HelenaMasterColdResist1_", "HelenaMasterDexterity1", "HelenaMasterFireResist1", "HelenaMasterIncreasedLife1", "HelenaMasterIntelligence1", "HelenaMasterLightningResist1", "HelenaMasterStrength1"],
+      "Defiled Cathedral": ["JunMaster2AvoidElementalDamageChanceDuringSoulGainPrevention1", "JunMaster2AvoidElementalDamageChanceDuringSoulGainPrevention2", "JunMaster2DamageWithNonVaalSkillsDuringSoulGainPrevention1", "JunMaster2DamageWithNonVaalSkillsDuringSoulGainPrevention2", "JunMaster2DamageWithNonVaalSkillsDuringSoulGainPrevention3", "JunMaster2GainOnslaughtDuringSoulGainPrevention1", "JunMaster2PhysicalDamageReductionRatingDuringSoulGainPrevention1_", "JunMaster2PhysicalDamageReductionRatingDuringSoulGainPrevention2", "JunMaster2PhysicalDamageReductionRatingDuringSoulGainPrevention3___"],
+      "Desert": ["EinharMasterCriticalStrikeMultiplier3", "EinharMasterLocalCriticalStrikeChance3_"],
+      "Dig": ["JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance1h1", "JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance1h2", "JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance1h3", "JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance2h1_", "JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance2h2_", "JunMaster2CastSpeedAndGainArcaneSurgeOnKillChance2h3"],
+      "Doedre's Cesspool": ["EinharMasterColdResist3__", "EinharMasterFireResist3_", "EinharMasterLightningResist3_"],
+      "Dunes": ["EinharMasterChaosDamagePrefix3", "EinharMasterChaosDamageTwoHandPrefix3_", "JunMaster2ChaosDamageAndChaosSkillDuration1h1", "JunMaster2ChaosDamageAndChaosSkillDuration1h2", "JunMaster2ChaosDamageAndChaosSkillDuration1h3", "JunMaster2ChaosDamageAndChaosSkillDuration2h1", "JunMaster2ChaosDamageAndChaosSkillDuration2h2", "JunMaster2ChaosDamageAndChaosSkillDuration2h3_", "JunMaster2ChaosPenetrationWithAttacks1", "JunMaster2ChaosPenetrationWithAttacks2", "JunMaster2ChaosPenetrationWithAttacks3_"],
+      "Epilogue": ["EinharMasterMovementVelocity3"],
+      "Eternal Aspirant's Trial": ["EinharMasterAllResist2", "EinharMasterAllResistMinionResist2"],
+      "Fields": ["EinharMasterMinionDamageOnWeapon1h2", "EinharMasterMinionDamageOnWeapon2h2", "EinharMasterMinionLife2", "EinharMasterMinionMovementSpeed2"],
+      "Fortress": ["StrIntMasterItemGenerationCanHaveMultipleCraftedMods"],
+      "Geode": ["JunMaster2SummonTotemCastSpeed1", "JunMaster2SummonTotemCastSpeed2", "JunMaster2SummonTotemCastSpeed3"],
+      "Graveyard": ["EinharMasterLightningDamagePrefix3", "EinharMasterLightningDamageTwoHandPrefix3", "EinharMasterLocalLightningDamage3", "EinharMasterLocalLightningDamageTwoHand3", "EinharMasterSpellAddedLightningDamage3_", "EinharMasterSpellAddedLightningDamageTwoHand3", "JunMaster2LightningDamageAndChanceToShock1h1_", "JunMaster2LightningDamageAndChanceToShock1h2", "JunMaster2LightningDamageAndChanceToShock1h3", "JunMaster2LightningDamageAndChanceToShock2h1", "JunMaster2LightningDamageAndChanceToShock2h2", "JunMaster2LightningDamageAndChanceToShock2h3"],
+      "Grotto": ["JunMaster2BannerAuraEffect1", "JunMaster2BannerAuraEffect2"],
+      "Haunted Mansion": ["JunMaster2LocalIncreaseSocketedSupportGemLevel1", "JunMaster2LocalIncreaseSocketedSupportGemLevel2"],
+      "Infested Valley": ["EinharMasterLocalIncreasedBlockPercentage1", "EinharMasterSpellBlockPercentage1", "EinharMasterStaffAttackBlock1", "EinharMasterStaffSpellBlock1"],
+      "Jungle Valley": ["EinharMasterFlaskEffectDuration2"],
+      "Labyrinth Trial in The Bath House": ["EinharMasterFlaskEffectDuration1"],
+      "Labyrinth Trial in The Catacombs": ["EinharMasterWeaponElementalDamage1_"],
+      "Labyrinth Trial in The Chamber of Sins Level 2": ["EinharMasterIncreasedManaRegenerationTwoHandWeapon1", "EinharMasterManaRegeneration1"],
+      "Labyrinth Trial in The Crypt": ["EinharMasterDegenerationDamage1_"],
+      "Labyrinth Trial in The Imperial Gardens": ["EinharMasterAllAttributes1"],
+      "Labyrinth Trial in The Lower Prison": ["EinharMasterColdAndLightningResist1_", "EinharMasterFireAndColdResist1", "EinharMasterFireAndLightningResist1"],
+      "Labyrinth Trial in The Tunnel": ["EinharMasterAllAttributes2"],
+      "Lookout": ["JunMaster2AllDamage2_", "JunMaster2AllDamage3"],
+      "Malformation": ["JunMaster2WarcryBuffEffect1", "JunMaster2WarcryBuffEffect2"],
+      "Mausoleum": ["EinharMasterIncreasedLife4", "EinharMasterIncreasedManaTwoHandWeapon4", "EinharMasterIncreasedManaWeapon4"],
+      "Maze": ["EinharMasterLocalIncreasedPhysicalDamage4___", "JunMaster2LocalIncreasedPhysicalDamageAndBlindChanceCrafted1_", "JunMaster2LocalIncreasedPhysicalDamageAndBlindChanceCrafted2", "JunMaster2LocalIncreasedPhysicalDamageAndBlindChanceCrafted3", "JunMaster2LocalIncreasedPhysicalDamageAndImpaleCrafted1", "JunMaster2LocalIncreasedPhysicalDamageAndImpaleCrafted2", "JunMaster2LocalIncreasedPhysicalDamageAndImpaleCrafted3"],
+      "Merciless Aspirant's Trial": ["EinharMasterColdAndLightningResist3_", "EinharMasterFireAndColdResist3", "EinharMasterFireAndLightningResist3_"],
+      "Mesa": ["EinharMasterLifeLeechFromAttacksPermyriadSuffix1", "EinharMasterLocalLifeLeechPermyriadNewSuffix1"],
+      "Mineral Pools": ["EinharMasterLightRadiusScalesWithEnergyShield1"],
+      "Moon Temple": ["JunMaster2SocketedGemQuality2", "JunMaster2SocketedGemQuality3"],
+      "Museum": ["JunMaster2AlwaysHits1"],
+      "Necropolis": ["JunMaster2MeleeDamageAndMeleeRange1", "JunMaster2MeleeDamageAndMeleeRange2_", "JunMaster2MeleeDamageAndMeleeRange3_"],
+      "Overgrown Ruin": ["JunMaster2BrandAttachmentRange1", "JunMaster2BrandAttachmentRange2_", "JunMaster2BrandAttachmentRange3_"],
+      "Overgrown Shrine": ["JunMaster2ItemRarityFromRareAndUniqueEnemies2", "JunMaster2ItemRarityFromRareAndUniqueEnemies3"],
+      "Palace": ["JunMaster2FireDamageOverTimeMultiplier1_", "JunMaster2FireDamageOverTimeMultiplier2", "JunMaster2FireDamageOverTimeMultiplier3_", "JunMaster2FireDamageOverTimeMultiplierTwoHand1_", "JunMaster2FireDamageOverTimeMultiplierTwoHand2", "JunMaster2FireDamageOverTimeMultiplierTwoHand3"],
+      "Pen": ["EinharMasterFireDamagePrefix3_", "EinharMasterFireDamageTwoHandPrefix3", "EinharMasterLocalFireDamage3", "EinharMasterLocalFireDamageTwoHand3", "EinharMasterSpellAddedFireDamage3", "EinharMasterSpellAddedFireDamageTwoHand3", "JunMaster2FireDamageAndChanceToIgnite1h1", "JunMaster2FireDamageAndChanceToIgnite1h2", "JunMaster2FireDamageAndChanceToIgnite1h3", "JunMaster2FireDamageAndChanceToIgnite2h1", "JunMaster2FireDamageAndChanceToIgnite2h2", "JunMaster2FireDamageAndChanceToIgnite2h3"],
+      "Peninsula": ["JunMaster2CurseEffect1", "JunMaster2CurseEffect2"],
+      "Pit": ["EinharMasterMineDamageOnWeapon1h2", "EinharMasterMineDamageOnWeapon2h2", "EinharMasterMineLayingSpeed2", "EinharMasterMineLayingSpeed2h2_", "EinharMasterTrapDamageOnWeapon1h2", "EinharMasterTrapDamageOnWeapon2h2", "EinharMasterTrapThrowingSpeed2", "EinharMasterTrapThrowingSpeed2h2_", "JunMaster2MineLayingSpeed1", "JunMaster2MineLayingSpeed2", "JunMaster2MineLayingSpeed3", "JunMaster2TrapThrowSpeed1", "JunMaster2TrapThrowSpeed2_", "JunMaster2TrapThrowSpeed3"],
+      "Primordial Pool": ["JunMaster2ManaAndManaCostEfficiency1", "JunMaster2ManaAndManaCostEfficiency2", "JunMaster2ManaAndManaCostEfficiency3", "JunMaster2ReduceGlobalFlatManaCostChannelling1", "JunMaster2ReduceGlobalFlatManaCostChannelling2", "JunMaster2ReduceGlobalFlatManaCostChannelling3", "JunMaster2ReduceGlobalFlatManaCostNonChannelling1", "JunMaster2ReduceGlobalFlatManaCostNonChannelling2"],
+      "Promenade": ["JunMaster2MovementVelocityAndCannotBeChilled1_", "JunMaster2MovementVelocityAndCannotBeChilled2", "JunMaster2MovementVelocityAndCannotBeChilled3", "JunMaster2MovementVelocityAndMovementVelocityIfNotHitRecently1__", "JunMaster2MovementVelocityAndMovementVelocityIfNotHitRecently2__", "JunMaster2MovementVelocityAndMovementVelocityIfNotHitRecently3", "JunMaster2MovementVelocityAndOnslaughtOnKill1", "JunMaster2MovementVelocityAndOnslaughtOnKill2", "JunMaster2MovementVelocityAndOnslaughtOnKill3_"],
+      "Ramparts": ["JunMaster2ChaosDamageOverTimeMultiplier1_", "JunMaster2ChaosDamageOverTimeMultiplier2", "JunMaster2ChaosDamageOverTimeMultiplier3", "JunMaster2ChaosDamageOverTimeMultiplierTwoHand1", "JunMaster2ChaosDamageOverTimeMultiplierTwoHand2_", "JunMaster2ChaosDamageOverTimeMultiplierTwoHand3"],
+      "Relic Chambers": ["EinharMasterIncreasedLife5_"],
+      "Residence": ["EinharMasterCriticalStrikeChanceSpells1", "EinharMasterCriticalStrikeChanceSpells2h1", "EinharMasterCriticalStrikeMultiplier1", "EinharMasterGlobalCriticalStrikeChance1", "EinharMasterLocalCriticalStrikeChance1_"],
+      "Sanctuary": ["StrMasterItemGenerationCannotChangePrefixes", "StrMasterItemGenerationCannotChangePrefixesB", "StrMasterItemGenerationCannotChangePrefixesC", "StrMasterItemGenerationCannotChangeTwoPrefixes", "StrMasterItemGenerationCannotChangeTwoPrefixesB", "StrMasterItemGenerationCannotChangeTwoPrefixesC"],
+      "Sepulchre": ["EinharMasterSpellDamageOnTwoHandWeapon4_", "EinharMasterSpellDamageOnWeapon4", "JunMaster2SpellDamageAndManaRegenerationRate1h1", "JunMaster2SpellDamageAndManaRegenerationRate1h2", "JunMaster2SpellDamageAndManaRegenerationRate1h3", "JunMaster2SpellDamageAndManaRegenerationRate2h1_", "JunMaster2SpellDamageAndManaRegenerationRate2h2_", "JunMaster2SpellDamageAndManaRegenerationRate2h3_", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage1h1", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage1h2", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage1h3", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage2h1", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage2h2", "JunMaster2SpellDamageAndNonChaosDamageToAddAsChaosDamage2h3"],
+      "Shavronne's Tower": ["EinharMasterSpellDamageOnTwoHandWeapon2", "EinharMasterSpellDamageOnWeapon2"],
+      "Shore": ["EinharMasterArmourAndEnergyShieldPercent3_", "EinharMasterArmourAndEvasionPercent3", "EinharMasterArmourPercent3_", "EinharMasterEnergyShieldPercent3_", "EinharMasterEvasionAndEnergyShieldPercent3", "EinharMasterEvasionPercent3", "EinharMasterFlatArmour3", "EinharMasterFlatEnergyShield3", "EinharMasterFlatEvasion3", "JunMaster2ArmourAndEnergyShield1", "JunMaster2ArmourAndEnergyShield2__", "JunMaster2ArmourAndEnergyShield3", "JunMaster2ArmourAndEvasionRating1_", "JunMaster2ArmourAndEvasionRating2", "JunMaster2ArmourAndEvasionRating3", "JunMaster2EvasionRatingAndEnergyShield1__", "JunMaster2EvasionRatingAndEnergyShield2", "JunMaster2EvasionRatingAndEnergyShield3"],
+      "Siege": ["EinharMasterChanceToSuppressSpells2", "EinharMasterChanceToSuppressSpellsHigh2", "EinharMasterEnergyShieldDelay2", "EinharMasterEnergyShieldRegeneration2", "EinharMasterLifeRegenerationRate2_", "EinharMasterReducedPhysicalDamageTaken2___"],
+      "Silo": ["JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby1h1", "JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby1h2_", "JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby1h3", "JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby2h1", "JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby2h2_", "JunMaster2AttackSpeedPercentIfRareOrUniqueEnemyNearby2h3", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby1h1", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby1h2", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby1h3", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby2h1_", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby2h2", "JunMaster2CriticalStrikeMultiplierIfRareOrUniqueEnemyNearby2h3", "JunMaster2EnergyShieldRegenerationRatePerMinuteIfRareOrUniqueEnemyNearby1", "JunMaster2EnergyShieldRegenerationRatePerMinuteIfRareOrUniqueEnemyNearby2_", "JunMaster2EnergyShieldRegenerationRatePerMinuteIfRareOrUniqueEnemyNearby3_"],
+      "Spider Lair": ["JunMaster2DamageDuringFlaskEffect2_", "JunMaster2DamageDuringFlaskEffect3"],
+      "Strand": ["JunMaster2BleedOnHitGained1h2_", "JunMaster2BleedOnHitGained1h3_", "JunMaster2BleedOnHitGained2h2", "JunMaster2BleedOnHitGained2h3_", "JunMaster2EffectOfAilments1_", "JunMaster2EffectOfAilments2", "JunMaster2LocalIncreasedPhysicalDamageAndBleedChanceCrafted1", "JunMaster2LocalIncreasedPhysicalDamageAndBleedChanceCrafted2", "JunMaster2LocalIncreasedPhysicalDamageAndBleedChanceCrafted3", "JunMaster2LocalIncreasedPhysicalDamageAndPoisonChanceCrafted1", "JunMaster2LocalIncreasedPhysicalDamageAndPoisonChanceCrafted2_", "JunMaster2LocalIncreasedPhysicalDamageAndPoisonChanceCrafted3"],
+      "Summit": ["EinharMasterIncreasedCastSpeed3", "EinharMasterIncreasedCastSpeedTwoHand3_", "EinharMasterLocalIncreasedAttackSpeed3", "EinharMasterLocalIncreasedAttackSpeedRanged3", "JunMaster2AttackAndCastSpeed1", "JunMaster2AttackAndCastSpeed2_", "JunMaster2AttackAndCastSpeed3"],
+      "Temple": ["JunMaster2DamagePerFrenzyCharge1h1", "JunMaster2DamagePerFrenzyCharge2h1", "JunMaster2MinimumFrenzyCharges1_"],
+      "Terrace": ["EinharMasterGlobalEnergyShield2", "EinharMasterMaximumEnergyShield2_"],
+      "The Ancient Pyramid": ["EinharMasterSpellDamageOnTwoHandWeapon1", "EinharMasterSpellDamageOnWeapon1_"],
+      "The Archives": ["EinharMasterFlatLifeAndManaRegeneration1"],
+      "The Ascent": ["EinharMasterAvoidBleed1", "EinharMasterAvoidElementalAilments1", "EinharMasterAvoidStun1", "EinharMasterNoExtraDamageFromBleedingWhileMoving1", "EinharMasterReducedElementalAilmentEffect1", "EinharMasterReducedSelfChillEffect1", "EinharMasterReducedSelfCurseEffect1", "EinharMasterReducedSelfFreezeEffect1", "EinharMasterReducedSelfIgniteDuration1", "EinharMasterReducedSelfShockEffect1"],
+      "The Beacon": ["EinharMasterIncreasedLife2", "EinharMasterIncreasedMana2", "EinharMasterIncreasedManaTwoHandWeapon2_", "EinharMasterIncreasedManaWeapon2"],
+      "The Belly of the Beast Level 2": ["EinharMasterColdResist2", "EinharMasterFireResist2", "EinharMasterLightningResist2"],
+      "The Boiling Lake": ["EinharMasterSpellDamageOnTwoHandWeapon3", "EinharMasterSpellDamageOnWeapon3"],
+      "The Causeway": ["EinharMasterAddedColdDamage2", "EinharMasterAddedColdDamageQuiver2", "EinharMasterColdDamage2", "EinharMasterColdDamagePrefix2__", "EinharMasterColdDamageTwoHandPrefix2", "EinharMasterLocalColdDamage2", "EinharMasterLocalColdDamageTwoHand2", "EinharMasterSpellAddedColdDamage2", "EinharMasterSpellAddedColdDamageTwoHand2_"],
+      "The Caverns": ["EinharMasterVaalSkillDamage1"],
+      "The Chamber of Innocence": ["CraftedTravelSkillsCannotBeExerted", "EinharMasterMovementVelocity2"],
+      "The Chamber of Sins Level 1": ["EinharMasterAddedLightningDamage2", "EinharMasterAddedLightningDamageQuiver2_", "EinharMasterLightningDamage2_", "EinharMasterLightningDamagePrefix2", "EinharMasterLightningDamageTwoHandPrefix2", "EinharMasterLocalLightningDamage2", "EinharMasterLocalLightningDamageTwoHand2", "EinharMasterSpellAddedLightningDamage2", "EinharMasterSpellAddedLightningDamageTwoHand2"],
+      "The City of Sarn": ["EinharMasterMovementVelocity1"],
+      "The Crematorium": ["EinharMasterArmourAndEnergyShieldPercent1", "EinharMasterArmourAndEvasionPercent1_", "EinharMasterArmourPercent1_", "EinharMasterEnergyShieldPercent1", "EinharMasterEvasionAndEnergyShieldPercent1", "EinharMasterEvasionPercent1", "EinharMasterFlatArmour1", "EinharMasterFlatEnergyShield1", "EinharMasterFlatEvasion1"],
+      "The Crystal Veins": ["EinharMasterAddedColdDamage1_", "EinharMasterAddedColdDamageQuiver1__", "EinharMasterColdDamage1_", "EinharMasterColdDamagePrefix1", "EinharMasterColdDamageTwoHandPrefix1", "EinharMasterLocalColdDamage1", "EinharMasterLocalColdDamageTwoHand1", "EinharMasterSpellAddedColdDamage1", "EinharMasterSpellAddedColdDamageTwoHand1"],
+      "The Desecrated Chambers": ["EinharMasterAccuracyRating2_", "EinharMasterLocalAccuracyRating2"],
+      "The Dread Thicket": ["EinharMasterAddedFireDamage2", "EinharMasterAddedFireDamageQuiver2", "EinharMasterFireDamage2_", "EinharMasterFireDamagePrefix2", "EinharMasterFireDamageTwoHandPrefix2", "EinharMasterLocalFireDamage2", "EinharMasterLocalFireDamageTwoHand2", "EinharMasterSpellAddedFireDamage2", "EinharMasterSpellAddedFireDamageTwoHand2"],
+      "The Dried Lake": ["EinharMasterAttackSpeed1", "EinharMasterAttackSpeedJewelry1", "EinharMasterIncreasedCastSpeed1", "EinharMasterIncreasedCastSpeedJewelry1", "EinharMasterIncreasedCastSpeedTwoHand1", "EinharMasterLocalIncreasedAttackSpeed1__", "EinharMasterWarcrySpeed1"],
+      "The Feeding Trough": ["EinharMasterIncreasedLife3", "EinharMasterIncreasedMana3", "EinharMasterIncreasedManaTwoHandWeapon3_", "EinharMasterIncreasedManaWeapon3_"],
+      "The Karui Fortress": ["EinharMasterArmourAndEnergyShieldPercent2", "EinharMasterArmourAndEvasionPercent2", "EinharMasterArmourPercent2", "EinharMasterEnergyShieldPercent2", "EinharMasterEvasionAndEnergyShieldPercent2", "EinharMasterEvasionPercent2", "EinharMasterFlatArmour2_", "EinharMasterFlatEnergyShield2", "EinharMasterFlatEvasion2"],
+      "The Lunaris Temple Level 2": ["EinharMasterAddedLightningDamage1", "EinharMasterAddedLightningDamageQuiver1_", "EinharMasterLightningDamage1", "EinharMasterLightningDamagePrefix1", "EinharMasterLightningDamageTwoHandPrefix1", "EinharMasterLocalLightningDamage1_", "EinharMasterLocalLightningDamageTwoHand1_", "EinharMasterMinionDamage1", "EinharMasterMinionDamageOnWeapon1h1", "EinharMasterMinionDamageOnWeapon2h1_", "EinharMasterMinionLife1", "EinharMasterMinionMovementSpeed1", "EinharMasterSpellAddedLightningDamage1", "EinharMasterSpellAddedLightningDamageTwoHand1"],
+      "The Ossuary": ["EinharMasterAddedChaosDamage2", "EinharMasterAddedPhysicalDamage2", "EinharMasterChaosDamage2", "EinharMasterChaosDamagePrefix2", "EinharMasterChaosDamageTwoHandPrefix2", "EinharMasterLocalIncreasedPhysicalDamage2_", "EinharMasterLocalPhysicalDamage2_", "EinharMasterLocalPhysicalDamageTwoHand2", "EinharMasterPhysicalDamage2"],
+      "The Quarry": ["EinharMasterLocalIncreasedPhysicalDamage3", "EinharMasterLocalPhysicalDamage3", "EinharMasterLocalPhysicalDamageTwoHand3"],
+      "The Refinery": ["EinharMasterTriggerSocketedSpellOnSkillUse1"],
+      "The Reliquary": ["EinharMasterAccuracyRating1", "EinharMasterLocalAccuracyRating1"],
+      "The Sewers": ["EinharMasterAddedPhysicalDamage1", "EinharMasterLocalIncreasedPhysicalDamage1", "EinharMasterLocalPhysicalDamage1", "EinharMasterLocalPhysicalDamageTwoHand1", "EinharMasterPhysicalDamage1_"],
+      "The Solaris Temple Level 2": ["EinharMasterAddedFireDamage1", "EinharMasterAddedFireDamageQuiver1___", "EinharMasterFireDamage1", "EinharMasterFireDamagePrefix1_", "EinharMasterFireDamageTwoHandPrefix1", "EinharMasterLocalFireDamage1", "EinharMasterLocalFireDamageTwoHand1", "EinharMasterMineDamageOnWeapon1h1", "EinharMasterMineDamageOnWeapon2h1", "EinharMasterMineLayingSpeed1", "EinharMasterMineLayingSpeed2h1", "EinharMasterSpellAddedFireDamage1", "EinharMasterSpellAddedFireDamageTwoHand1", "EinharMasterTrapDamageOnWeapon1h1", "EinharMasterTrapDamageOnWeapon2h1", "EinharMasterTrapThrowingSpeed1", "EinharMasterTrapThrowingSpeed2h1"],
+      "The Temple of Decay Level 2": ["EinharMasterAddedChaosDamage1", "EinharMasterChaosDamage1", "EinharMasterChaosDamagePrefix1", "EinharMasterChaosDamageTwoHandPrefix1"],
+      "The Vastiri Desert": ["EinharMasterIncreasedCastSpeed2", "EinharMasterIncreasedCastSpeedTwoHand2", "EinharMasterLocalIncreasedAttackSpeed2_"],
+      "The Western Forest": ["EinharMasterDexterity2", "EinharMasterIntelligence2__", "EinharMasterStrength2"],
+      "Tower": ["JunMaster2BaseLifeAndManaRegen1", "JunMaster2BaseLifeAndManaRegen2_", "JunMaster2BaseLifeAndManaRegen3", "JunMaster2PercentageLifeAndMana1"],
+      "Underground River": ["EinharMasterAvoidBleed2_", "EinharMasterAvoidElementalAilments2_", "EinharMasterAvoidStun2", "EinharMasterReducedElementalAilmentEffect2_", "EinharMasterReducedSelfChillEffect2", "EinharMasterReducedSelfCurseEffect2", "EinharMasterReducedSelfFreezeEffect2_", "EinharMasterReducedSelfIgniteDuration2", "EinharMasterReducedSelfShockEffect2_", "JunMaster2AvoidFreeze2_", "JunMaster2AvoidFreeze3", "JunMaster2AvoidStunAndElementalStatusAilments1__"],
+      "Underground Sea": ["EinharMasterGlobalEnergyShield1", "EinharMasterMaximumEnergyShield1_"],
+      "Villa": ["EinharMasterLifeLeechFromAttacksPermyriadSuffix2", "EinharMasterLocalLifeLeechPermyriadNewSuffix2", "EinharMasterLocalManaLeechPermyriadNewSuffix1", "JunMaster2DamageWhileLeeching2", "JunMaster2DamageWhileLeeching3"],
+      "Volcano": ["EinharMasterDexterity3", "EinharMasterIntelligence3", "EinharMasterStrength3", "JunMaster2DexterityAndIntelligence1_", "JunMaster2DexterityAndIntelligence2", "JunMaster2DexterityAndIntelligence3__", "JunMaster2PercentageAllAttributes2", "JunMaster2PercentageAllAttributes3", "JunMaster2StrengthAndDexterity1__", "JunMaster2StrengthAndDexterity2", "JunMaster2StrengthAndDexterity3_", "JunMaster2StrengthAndIntelligence1", "JunMaster2StrengthAndIntelligence2", "JunMaster2StrengthAndIntelligence3"],
+      "Waste Pool": ["EinharMasterCriticalStrikeChanceSpells2", "EinharMasterCriticalStrikeChanceSpells2h2_", "EinharMasterCriticalStrikeMultiplier2", "EinharMasterGlobalCriticalStrikeChance2", "EinharMasterLocalCriticalStrikeChance2"],
+      "Ziggurat": ["StrDexMasterItemGenerationCannotRollCasterAffixes"]
+    }
+  },
+  "missing": [
+    "Sacred Orb",
+    "Essence of Desolation",
+    "Essence of Trickery"
+  ]
+}
