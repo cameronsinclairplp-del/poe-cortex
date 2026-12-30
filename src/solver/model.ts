@@ -1,0 +1,733 @@
+// Item states and the odds of every move between them (BRIEF.md section 7, layer 2).
+//
+// A state remembers only what the target cares about: rarity, how each wanted mod stands, how much
+// junk is on each side, and what the bench has put on. It is packed into one number. `moves(state)`
+// gives every version 1 move the state allows, what each uses up, and the chance of each state it
+// can lead to. All of it is worked out from roll weights; nothing is sampled.
+//
+// What a state forgets is which junk is on the item. The odds of the next mod depend on that a
+// little, because a group that is already there cannot come again, so they are averaged over the junk
+// the item is likely to hold. test/solver/tables.test.ts checks that against real items.
+//
+// Where each rule comes from, and which moves are left out and why: docs/moves-3.30.md.
+
+import { benchOptions, craftedTier, essenceNeedsNormal, isPartialLock, MAGIC_COUNT_WEIGHTS, slotsPerSide, type BenchOption, type Held, type Meta } from "../engine/craft.ts";
+import { currencyName, ORBS } from "../engine/currency.ts";
+import { ABYSS_JEWEL, buildPool } from "../engine/pool.ts";
+import { AFFIX_COUNT_WEIGHTS, JEWEL_AFFIX_COUNT_WEIGHTS } from "../engine/roll.ts";
+import type { BaseRecord, PoolFile, SimplePick, Target } from "../engine/types.ts";
+import type { BuilderId } from "../stream/events.ts";
+import { fill, junkBlocks, sideShapes, type JunkClass, type SideShape } from "./lattice.ts";
+
+export type Side = "prefix" | "suffix";
+
+export type MoveKind =
+  | "transmute" | "alteration" | "augment" | "regal" | "alchemy" | "chaos" | "essence"
+  | "exalt" | "annul" | "scour" | "bench" | "remove-crafted" | "spare-base";
+
+export const SPARE_BASE = "Spare base";
+
+/** One way to pay for a move. Several bench mods that do the same job are variants of one move. */
+export interface Variant {
+  /** Bench mod id, essence id, or the orb's name. */
+  id: string;
+  uses: Readonly<Record<string, number>>;
+}
+
+/** Where a move can lead. A reroll does not care what it is used on, so many states share one of these. */
+export interface Outcomes {
+  to: readonly number[];
+  chances: readonly number[];
+}
+
+/** What a bench move puts on. */
+export type BenchJob = { does: "wanted"; option: number } | { does: "filler"; side: Side } | { does: "steer"; meta: Meta };
+
+export interface Move {
+  kind: MoveKind;
+  builder: BuilderId | "common";
+  variants: readonly Variant[];
+  job?: BenchJob;
+  /** States it can lead to, and the chance of each. The chances add to 1. */
+  outcomes: Outcomes;
+}
+
+export interface ModelInput {
+  file: PoolFile;
+  base: BaseRecord;
+  ilvl: number;
+  target: Target;
+  /** The item in hand, when there is one. Only its fractured mods matter here. */
+  start?: Held;
+}
+
+/** How a wanted mod stands. Below tier still holds its slot and blocks its group. */
+const ABSENT = 0;
+const LOW = 1;
+const OK = 2;
+const CRAFTED_LOW = 3;
+const CRAFTED_OK = 4;
+const FRACTURED_LOW = 5;
+const FRACTURED_OK = 6;
+const isOk = (s: number): boolean => s === OK || s === CRAFTED_OK || s === FRACTURED_OK;
+const isCrafted = (s: number): boolean => s === CRAFTED_LOW || s === CRAFTED_OK;
+
+const LOCK_P = 1;
+const LOCK_S = 2;
+const NO_ATTACK = 4;
+const NO_CASTER = 8;
+const MULTI = 16;
+const META_BIT: Record<Meta, number> = {
+  "prefixes-locked": LOCK_P, "suffixes-locked": LOCK_S, "no-attack": NO_ATTACK, "no-caster": NO_CASTER, multimod: MULTI,
+};
+const METAS = Object.keys(META_BIT) as Meta[];
+/** The suffix lock is itself a prefix. Every other steering mod is a suffix. */
+const metaSide = (bit: number): Side => (bit === LOCK_S ? "prefix" : "suffix");
+const bits = (n: number): number => {
+  let c = 0;
+  for (let x = n; x; x &= x - 1) c++;
+  return c;
+};
+
+export interface Option extends SimplePick {
+  side: Side;
+  /** Which pick it belongs to. */
+  pick: number;
+}
+
+interface State {
+  rarity: 0 | 1 | 2;
+  /** 1 when this is the item in hand with its fractured mods, 0 for anything else. */
+  own: 0 | 1;
+  st: number[];
+  /** Ordinary junk, by side. */
+  jp: number;
+  js: number;
+  /** Bench mods nobody wants, by side. */
+  cp: number;
+  cs: number;
+  meta: number;
+}
+
+/** The pool as one roll sees it: which mods the bench has ruled out, and how high it can roll. */
+interface View {
+  ok: number[];
+  low: number[];
+  junk: Record<Side, Map<string, number>>;
+  junkTotal: Record<Side, number>;
+}
+
+interface PoolEntry {
+  side: Side;
+  group: string;
+  level: number;
+  weight: number;
+  attack: boolean;
+  caster: boolean;
+  option: number;
+  good: boolean;
+}
+
+export class TargetError extends Error {}
+
+export const MAX_PICKS = 4;
+const MAX_OPTIONS = 8;
+
+export class Model {
+  readonly options: readonly Option[];
+  readonly target: Target;
+  /** A normal, empty base. */
+  readonly fresh: number;
+  readonly ilvl: number;
+  readonly itemClass: string;
+
+  readonly #input: ModelInput;
+  readonly #entries: PoolEntry[] = [];
+  readonly #views = new Map<number, View>();
+  readonly #shapes = new Map<string, SideShape[]>();
+  readonly #junkBlocks = new Map<string, { blocked: number; p: number }[]>();
+  readonly #rerolls = new Map<string, Outcomes>();
+  readonly #draws = new Map<string, Draw>();
+  /** Options that cannot be told apart by any move are kept in order, which merges their states. */
+  readonly #alike: number[][];
+  readonly #wantedCrafts: Variant[][];
+  readonly #fillers: Record<Side, { variants: Variant[]; groups: string[] } | null>;
+  readonly #steers = new Map<Meta, Variant[]>();
+  readonly #fixed: { st: number[]; junk: Record<Side, string[][]> } | null;
+  readonly #needs: { k: number; options: number[] }[] = [];
+
+  constructor(input: ModelInput) {
+    const { file, base, ilvl, target } = input;
+    this.#input = input;
+    this.target = target;
+    this.ilvl = ilvl;
+    this.itemClass = file.item_class;
+    const odd = base.implicits.some((id) => file.implicit_mods[id]?.stats.some((x) => /^local_maximum_(prefixes|suffixes)_allowed/.test(x.id)));
+    if (odd) throw new TargetError(`${base.name} holds an unusual number of mods, which version 1 does not work out.`);
+    if (target.length === 0) throw new TargetError("Pick at least one mod.");
+    if (target.length > MAX_PICKS) throw new TargetError(`Pick ${MAX_PICKS} mods at most.`);
+
+    // Every level, so a tier the item level is too low for can still be recognised on the item.
+    const all = buildPool(file, base, 1000).pool.filter((m) => !m.essenceOnly);
+    const options: Option[] = [];
+    target.forEach((pick, i) => {
+      const list = "kOf" in pick ? pick.options : [pick];
+      const k = "kOf" in pick ? pick.kOf : 1;
+      if (k < 1 || k > list.length) throw new TargetError(`Asks for ${k} of ${list.length}.`);
+      const at: number[] = [];
+      for (const o of list) {
+        const like = all.filter((m) => m.group === o.group && (!o.side || m.side === o.side));
+        const onlyEssence = like.length === 0;
+        const forced = onlyEssence ? file.mods.filter((m) => m.groups[0] === o.group && (!o.side || m.side === o.side)) : [];
+        const sides = new Set(onlyEssence ? forced.map((m) => m.side) : like.map((m) => m.side));
+        if (sides.size === 0) throw new TargetError(`${o.group} cannot be on this base.`);
+        if (sides.size > 1) throw new TargetError(`${o.group} can be a prefix or a suffix here. Say which.`);
+        const types = new Set(like.map((m) => m.type));
+        if (!o.type && types.size > 1) throw new TargetError(`${o.group} covers ${types.size} different stats here. Say which.`);
+        if (options.some((x) => x.group === o.group)) throw new TargetError(`${o.group} is picked twice. An item holds one mod of a group.`);
+        at.push(options.length);
+        options.push({ ...o, side: [...sides][0]!, pick: i });
+      }
+      this.#needs.push({ k, options: at });
+    });
+    if (options.length > MAX_OPTIONS) throw new TargetError(`That names ${options.length} mods. ${MAX_OPTIONS} is the most.`);
+    this.options = options;
+
+    for (const m of all) {
+      const tags = file.mods[m.index]!.implicit_tags;
+      const option = options.findIndex((o) => o.group === m.group && o.side === m.side);
+      this.#entries.push({
+        side: m.side, group: m.group, level: m.level, weight: m.weight, attack: tags.includes("attack"), caster: tags.includes("caster"),
+        option, good: option >= 0 && this.#reaches(options[option]!, m.type, m.tier),
+      });
+    }
+
+    const bench = benchOptions(file).filter((o) => o.mod.required_level <= ilvl && !isPartialLock(o.mod));
+    this.#wantedCrafts = options.map((o) =>
+      bench
+        .filter((b) => !b.meta && b.mod.groups.length === 1 && b.mod.groups[0] === o.group && b.mod.side === o.side && this.#reaches(o, b.mod.type, craftedTier({ file, base }, b.mod)))
+        .map(toVariant),
+    );
+    this.#fillers = { prefix: this.#fillerFor("prefix", bench), suffix: this.#fillerFor("suffix", bench) };
+    for (const b of bench) if (b.meta) this.#steers.set(b.meta, [...(this.#steers.get(b.meta) ?? []), toVariant(b)]);
+
+    this.#fixed = this.#readFixed(input.start);
+    this.#alike = this.#findAlike();
+    this.fresh = this.#pack({ rarity: 0, own: 0, st: options.map(() => ABSENT), jp: 0, js: 0, cp: 0, cs: 0, meta: 0 });
+  }
+
+  // -------------------------------------------------------------------------
+  // Reading a state
+  // -------------------------------------------------------------------------
+
+  /** Wanted mods still to come. 0 is finished. */
+  missing(code: number): number {
+    const { st } = this.#unpack(code);
+    return this.#needs.reduce((a, n) => a + Math.max(0, n.k - n.options.filter((i) => isOk(st[i]!)).length), 0);
+  }
+
+  finished(code: number): boolean {
+    return this.missing(code) === 0;
+  }
+
+  /** Mods in the way: prefixes times ten, plus suffixes. */
+  junk(code: number): number {
+    const s = this.#unpack(code);
+    const bad = (side: Side): number => this.#taken(s, side) - this.options.filter((o, i) => o.side === side && isOk(s.st[i]!)).length;
+    return bad("prefix") * 10 + bad("suffix");
+  }
+
+  rarity(code: number): 0 | 1 | 2 {
+    return this.#unpack(code).rarity;
+  }
+
+  /** 0 none, 1 prefixes locked, 2 suffixes locked, 3 both. */
+  lock(code: number): number {
+    return this.#unpack(code).meta & 3;
+  }
+
+  /** For tests and error messages. The screen has its own words. */
+  describe(code: number): string {
+    const s = this.#unpack(code);
+    const names = ["absent", "low", "ok", "crafted low", "crafted ok", "fractured low", "fractured ok"];
+    const wanted = this.options.map((o, i) => `${o.group} ${names[s.st[i]!]}`).join(", ");
+    const metas = METAS.filter((m) => s.meta & META_BIT[m]).join("+");
+    return `${["normal", "magic", "rare"][s.rarity]}${s.own ? " (own)" : ""}: ${wanted}; junk ${s.jp}+${s.js}, bench ${s.cp}+${s.cs}${metas ? `, ${metas}` : ""}`;
+  }
+
+  /** The state a real item is in. */
+  stateOf(item: Held): number {
+    const s: State = { rarity: item.rarity, own: item.mods.some((m) => m.fractured) ? 1 : 0, st: this.options.map(() => ABSENT), jp: 0, js: 0, cp: 0, cs: 0, meta: 0 };
+    for (const m of item.mods) {
+      if (m.meta) {
+        s.meta |= META_BIT[m.meta];
+        continue;
+      }
+      const i = this.options.findIndex((o) => o.side === m.side && m.groups.includes(o.group));
+      if (i >= 0 && s.st[i] === ABSENT) {
+        const good = this.#reaches(this.options[i]!, m.type, m.tier);
+        s.st[i] = m.fractured ? (good ? FRACTURED_OK : FRACTURED_LOW) : m.crafted ? (good ? CRAFTED_OK : CRAFTED_LOW) : good ? OK : LOW;
+      } else if (m.fractured) continue; // counted once, in #fixed
+      else if (m.side === "prefix") m.crafted ? s.cp++ : s.jp++;
+      else m.crafted ? s.cs++ : s.js++;
+    }
+    return this.#pack(s);
+  }
+
+  // -------------------------------------------------------------------------
+  // Moves
+  // -------------------------------------------------------------------------
+
+  /** Every move this state allows. A finished item has none: stop there. */
+  moves(code: number): Move[] {
+    if (this.finished(code)) return [];
+    const s = this.#unpack(code);
+    const out: Move[] = [];
+    const orb = (kind: MoveKind, builder: Move["builder"], name: string, to: Outcomes | null, uses: Record<string, number> = { [name]: 1 }): void => {
+      if (to && to.to.length > 0) out.push(move(kind, builder, [{ id: name, uses }], to));
+    };
+    const jewel = this.itemClass === ABYSS_JEWEL;
+    const steered = s.meta !== 0;
+    const locked = (s.meta & (LOCK_P | LOCK_S)) !== 0;
+
+    if (s.rarity === 0) {
+      orb("transmute", "magic", ORBS.transmutation, this.#reroll(1));
+      orb("alchemy", "chaos", ORBS.alchemy, this.#reroll(2));
+    }
+    // How a reroll counts mods it has to keep is not confirmed, so none is offered with a full lock
+    // or a fractured mod on the item.                                                    // VERIFY 21
+    const free = !locked && !s.own;
+    if (s.rarity === 1 && free) orb("alteration", "magic", ORBS.alteration, this.#reroll(1));
+    if (s.rarity === 2 && free) orb("chaos", "chaos", ORBS.chaos, this.#reroll(2));
+    if (!jewel && s.rarity !== 1 && !steered && !s.own) out.push(...this.#essences(s.rarity === 0));
+
+    if (s.rarity === 1) {
+      orb("augment", "magic", ORBS.augmentation, this.#addOne(s, 1));
+      orb("regal", "magic", ORBS.regal, this.#addOne(s, 2));
+    }
+    if (s.rarity === 2) orb("exalt", "exalt", ORBS.exalted, this.#addOne(s, 2));
+    if (s.rarity > 0) {
+      orb("annul", "exalt", ORBS.annulment, this.#annul(s));
+      orb("scour", "common", ORBS.scouring, this.#scour(s));
+      if (s.rarity === 2) out.push(...this.#bench(s)); // VERIFY 24 for anything but a rare
+      if (this.#craftedCount(s) > 0) {
+        const bare: State = { ...s, st: s.st.map((x) => (isCrafted(x) ? ABSENT : x)), cp: 0, cs: 0, meta: 0 };
+        orb("remove-crafted", "common", ORBS.scouring, sure(this.#pack(bare)));
+      }
+    }
+    if (code !== this.fresh) orb("spare-base", "common", SPARE_BASE, sure(this.fresh));
+    return out;
+  }
+
+  #craftedCount(s: State): number {
+    return s.st.filter(isCrafted).length + s.cp + s.cs + bits(s.meta);
+  }
+
+  /** Mods on a side. */
+  #taken(s: State, side: Side): number {
+    let n = side === "prefix" ? s.jp + s.cp : s.js + s.cs;
+    this.options.forEach((o, i) => {
+      if (o.side === side && s.st[i] !== ABSENT) n++;
+    });
+    for (let b = 1; b <= MULTI; b <<= 1) if (s.meta & b && metaSide(b) === side) n++;
+    if (s.own && this.#fixed) n += this.#fixed.junk[side].length;
+    return n;
+  }
+
+  #room(s: State, side: Side, rarity: 1 | 2 = s.rarity === 1 ? 1 : 2): number {
+    return slotsPerSide(this.itemClass, rarity) - this.#taken(s, side);
+  }
+
+  #annul(s: State): Outcomes | null {
+    const safeP = (s.meta & LOCK_P) !== 0;
+    const safeS = (s.meta & LOCK_S) !== 0;
+    const safe = (side: Side): boolean => (side === "prefix" ? safeP : safeS);
+    const goes: [State, number][] = [];
+    this.options.forEach((o, i) => {
+      const x = s.st[i]!;
+      if (x === ABSENT || x >= FRACTURED_LOW || safe(o.side)) return;
+      const st = s.st.slice();
+      st[i] = ABSENT;
+      goes.push([{ ...s, st }, 1]);
+    });
+    if (!safeP) {
+      if (s.jp) goes.push([{ ...s, jp: s.jp - 1 }, s.jp]);
+      if (s.cp) goes.push([{ ...s, cp: s.cp - 1 }, s.cp]);
+    }
+    if (!safeS) {
+      if (s.js) goes.push([{ ...s, js: s.js - 1 }, s.js]);
+      if (s.cs) goes.push([{ ...s, cs: s.cs - 1 }, s.cs]);
+    }
+    for (let b = 1; b <= MULTI; b <<= 1) if (s.meta & b && !safe(metaSide(b))) goes.push([{ ...s, meta: s.meta & ~b }, 1]);
+    const n = goes.reduce((a, [, w]) => a + w, 0);
+    return n === 0 ? null : this.#collect(goes.map(([x, w]) => [this.#pack(x), w / n]));
+  }
+
+  #scour(s: State): Outcomes | null {
+    // The rarity a fractured item is left with is not confirmed.                         // VERIFY 22
+    if (s.own) return null;
+    const lockP = (s.meta & LOCK_P) !== 0;
+    const lockS = (s.meta & LOCK_S) !== 0;
+    if (!lockP && !lockS) return sure(this.fresh);
+    if (lockP && lockS) return null;
+    const side: Side = lockP ? "prefix" : "suffix";
+    // Two or more mods on one side can only be a rare item. With one, what rarity is left is not
+    // confirmed.                                                                         // VERIFY 22
+    if (s.rarity !== 2 || this.#taken(s, side) < 2) return null;
+    let meta = 0;
+    for (let b = 1; b <= MULTI; b <<= 1) if (s.meta & b && metaSide(b) === side) meta |= b;
+    const left: State = {
+      ...s, meta, st: s.st.map((x, i) => (this.options[i]!.side === side ? x : ABSENT)),
+      jp: lockP ? s.jp : 0, cp: lockP ? s.cp : 0, js: lockS ? s.js : 0, cs: lockS ? s.cs : 0,
+    };
+    return sure(this.#pack(left));
+  }
+
+  #bench(s: State): Move[] {
+    const out: Move[] = [];
+    if (this.#craftedCount(s) >= (s.meta & MULTI ? 3 : 1)) return out;
+    const put = (variants: readonly Variant[], job: BenchJob, next: State): void => {
+      if (variants.length > 0) out.push(move("bench", "bench", variants, sure(this.#pack(next)), job));
+    };
+    const room = { prefix: this.#room(s, "prefix") > 0, suffix: this.#room(s, "suffix") > 0 };
+    for (const group of this.#alike) {
+      const i = group.find((x) => s.st[x] === ABSENT);
+      if (i === undefined || !room[this.options[i]!.side]) continue;
+      const st = s.st.slice();
+      st[i] = CRAFTED_OK;
+      put(group.flatMap((x) => this.#wantedCrafts[x]!), { does: "wanted", option: i }, { ...s, st });
+    }
+    for (const side of ["prefix", "suffix"] as const) {
+      const f = this.#fillers[side];
+      const there = side === "prefix" ? s.cp : s.cs;
+      // Filling a side only helps when the other still has room for what comes next.
+      if (!f || !room[side] || there > 0) continue;
+      put(f.variants, { does: "filler", side }, side === "prefix" ? { ...s, cp: 1 } : { ...s, cs: 1 });
+    }
+    const steer = (meta: Meta): void => {
+      const bit = META_BIT[meta];
+      if (s.meta & bit || !room[metaSide(bit)]) return;
+      put(this.#steers.get(meta) ?? [], { does: "steer", meta }, { ...s, meta: s.meta | bit });
+    };
+    const good = (side: Side): boolean => this.options.some((o, i) => o.side === side && isOk(s.st[i]!));
+    // A lock with nothing wanted behind it is never worth its cost.
+    if (good("prefix")) steer("prefixes-locked");
+    if (good("suffix")) steer("suffixes-locked");
+    steer("multimod");
+    if (this.#entries.some((e) => e.attack && e.level <= this.ilvl)) steer("no-attack");
+    if (this.#entries.some((e) => e.caster && e.level <= this.ilvl)) steer("no-caster");
+    return out;
+  }
+
+  // -------------------------------------------------------------------------
+  // One more random mod: augmentation, regal, exalted
+  // -------------------------------------------------------------------------
+
+  #addOne(s: State, rarity: 1 | 2): Outcomes | null {
+    let openP = this.#room(s, "prefix", rarity) > 0;
+    let openS = this.#room(s, "suffix", rarity) > 0;
+    // Whether a full lock also stops a new mod landing on its side is not confirmed, so this is
+    // offered only when the locked side is full anyway.                                  // VERIFY 23
+    if ((s.meta & LOCK_P && openP) || (s.meta & LOCK_S && openS)) return null;
+    if (!openP && !openS) return null;
+    const v = (s.meta & NO_ATTACK ? 1 : 0) | (s.meta & NO_CASTER ? 2 : 0);
+    const view = this.#view(v, this.ilvl);
+    const present = s.st.map((x) => (x === ABSENT ? 0 : 1));
+    const key = `${v}|${openP}|${openS}|${present.join("")}|${s.jp},${s.js},${s.cp},${s.cs},${s.own}`;
+    let d = this.#draws.get(key);
+    if (!d) this.#draws.set(key, (d = this.#draw(s, view, v, openP, openS)));
+    if (d.each === 0) return null;
+    const out: [number, number][] = [];
+    const next = { ...s, rarity };
+    this.options.forEach((o, i) => {
+      if (s.st[i] !== ABSENT || !(o.side === "prefix" ? openP : openS)) return;
+      for (const [w, to] of [[view.ok[i]!, OK], [view.low[i]!, LOW]] as const) {
+        if (w <= 0) continue;
+        const st = s.st.slice();
+        st[i] = to;
+        out.push([this.#pack({ ...next, st }), w * d.each]);
+      }
+    });
+    if (d.junkP > 0) out.push([this.#pack({ ...next, jp: s.jp + 1 }), d.junkP]);
+    if (d.junkS > 0) out.push([this.#pack({ ...next, js: s.js + 1 }), d.junkS]);
+    return this.#collect(out);
+  }
+
+  #draw(s: State, view: View, v: number, openP: boolean, openS: boolean): Draw {
+    const known = { prefix: 0, suffix: 0 };
+    const wanted = { prefix: 0, suffix: 0 };
+    const block = (side: Side, groups: readonly string[]): void => {
+      for (const g of groups) known[side] += view.junk[side].get(g) ?? 0;
+    };
+    if (s.cp) block("prefix", this.#fillers.prefix?.groups ?? []);
+    if (s.cs) block("suffix", this.#fillers.suffix?.groups ?? []);
+    if (s.own && this.#fixed) for (const side of ["prefix", "suffix"] as const) this.#fixed.junk[side].forEach((g) => block(side, g));
+    this.options.forEach((o, i) => {
+      if (s.st[i] === ABSENT) wanted[o.side] += view.ok[i]! + view.low[i]!;
+    });
+    const d: Draw = { each: 0, junkP: 0, junkS: 0 };
+    for (const a of this.#blocks("prefix", s.jp, v)) {
+      const junkP = openP ? Math.max(0, view.junkTotal.prefix - known.prefix - a.blocked) : 0;
+      for (const b of this.#blocks("suffix", s.js, v)) {
+        const junkS = openS ? Math.max(0, view.junkTotal.suffix - known.suffix - b.blocked) : 0;
+        const all = (openP ? wanted.prefix : 0) + (openS ? wanted.suffix : 0) + junkP + junkS;
+        if (all <= 0) continue;
+        const p = (a.p * b.p) / all;
+        d.each += p;
+        d.junkP += p * junkP;
+        d.junkS += p * junkS;
+      }
+    }
+    // Some junk may leave nothing to draw. The move is refused then, so share the rest out over it.
+    const sum = d.each * ((openP ? wanted.prefix : 0) + (openS ? wanted.suffix : 0)) + d.junkP + d.junkS;
+    if (sum > 0) {
+      d.each /= sum;
+      d.junkP /= sum;
+      d.junkS /= sum;
+    }
+    return d;
+  }
+
+  /** Weight taken out of view `v` by `n` junk mods on a side, with the chance of each amount. */
+  #blocks(side: Side, n: number, v: number): { blocked: number; p: number }[] {
+    const key = `${side}|${n}|${v}`;
+    let list = this.#junkBlocks.get(key);
+    if (!list) {
+      const plain = this.#view(0, this.ilvl).junk[side];
+      const now = this.#view(v, this.ilvl).junk[side];
+      const classes = new Map<string, { drawn: number; blocks: number; count: number }>();
+      for (const [g, drawn] of plain) {
+        const blocks = now.get(g) ?? 0;
+        const c = classes.get(`${drawn}|${blocks}`);
+        if (c) c.count++;
+        else classes.set(`${drawn}|${blocks}`, { drawn, blocks, count: 1 });
+      }
+      this.#junkBlocks.set(key, (list = junkBlocks([...classes.values()], n)));
+    }
+    return list;
+  }
+
+  // -------------------------------------------------------------------------
+  // Full rerolls: transmutation, alteration, alchemy, chaos, essences
+  // -------------------------------------------------------------------------
+
+  #reroll(rarity: 1 | 2, essence?: { modId: string; cap: number }): Outcomes {
+    const key = `${rarity}|${essence?.modId ?? ""}|${essence?.cap ?? ""}`;
+    let table = this.#rerolls.get(key);
+    if (!table) this.#rerolls.set(key, (table = this.#fill(rarity, essence)));
+    return table;
+  }
+
+  #fill(rarity: 1 | 2, essence?: { modId: string; cap: number }): Outcomes {
+    const cap = Math.min(this.ilvl, essence?.cap ?? Infinity);
+    const view = this.#view(0, cap);
+    const slots = slotsPerSide(this.itemClass, rarity);
+    const counts = rarity === 1 ? MAGIC_COUNT_WEIGHTS : this.itemClass === ABYSS_JEWEL ? JEWEL_AFFIX_COUNT_WEIGHTS : AFFIX_COUNT_WEIGHTS;
+    let forced: { side: Side; group: string; option: number; to: number } | null = null;
+    if (essence) {
+      const m = this.#input.file.mods.find((x) => x.id === essence.modId)!;
+      const group = m.groups[0] ?? m.type;
+      const option = this.options.findIndex((o) => o.group === group && o.side === m.side);
+      const tier = buildPool(this.#input.file, this.#input.base, 1000).pool.find((x) => x.id === m.id)?.tier ?? null;
+      forced = { side: m.side, group, option, to: option >= 0 && this.#reaches(this.options[option]!, m.type, tier) ? OK : LOW };
+    }
+    const start = (side: Side) => {
+      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.option !== i ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]! }] : []));
+      const classes = new Map<number, JunkClass>();
+      for (const [g, weight] of view.junk[side]) {
+        if (forced?.side === side && forced.group === g) continue;
+        const c = classes.get(weight);
+        if (c) c.count++;
+        else classes.set(weight, { weight, count: 1 });
+      }
+      const junk = [...classes.values()];
+      const room = slots - (forced?.side === side ? 1 : 0);
+      const total = wanted.reduce((a, w) => a + w.weight, 0) + junk.reduce((a, c) => a + c.weight * c.count, 0);
+      const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}`)}|${junk.map((c) => `${c.weight}x${c.count}`)}`;
+      let shapes = this.#shapes.get(key);
+      if (!shapes) this.#shapes.set(key, (shapes = sideShapes(wanted, junk, room)));
+      return { shapes, total, room };
+    };
+    const { outcomes } = fill(start("prefix"), start("suffix"), counts, forced ? 1 : 0);
+    const out: [number, number][] = [];
+    for (const o of outcomes) {
+      const mask = o.maskP | o.maskS;
+      let rows: { st: number[]; p: number }[] = [{ st: this.options.map(() => ABSENT), p: o.p }];
+      this.options.forEach((_, i) => {
+        if (forced?.option === i) for (const r of rows) r.st[i] = forced.to;
+        if (!(mask & (1 << i))) return;
+        const all = view.ok[i]! + view.low[i]!;
+        rows = rows.flatMap((r) =>
+          ([[OK, view.ok[i]!], [LOW, view.low[i]!]] as const).filter(([, w]) => w > 0).map(([to, w]) => {
+            const st = r.st.slice();
+            st[i] = to;
+            return { st, p: (r.p * w) / all };
+          }),
+        );
+      });
+      const junk = (side: Side, n: number): number => n + (forced && forced.option < 0 && forced.side === side ? 1 : 0);
+      for (const r of rows) {
+        out.push([this.#pack({ rarity, own: 0, st: r.st, jp: junk("prefix", o.junkP), js: junk("suffix", o.junkS), cp: 0, cs: 0, meta: 0 }), r.p]);
+      }
+    }
+    return this.#collect(out);
+  }
+
+  #essenceList: { variant: Variant; needsNormal: boolean; modId: string; cap: number }[] | null = null;
+
+  #essences(normal: boolean): Move[] {
+    const { file, base } = this.#input;
+    if (!this.#essenceList) {
+      const pool = buildPool(file, base, this.ilvl).pool;
+      // An essence whose mod this base or item level cannot normally hold is left out.     // VERIFY 5
+      this.#essenceList = file.essences
+        .filter((e) => pool.some((m) => m.id === e.mod_id))
+        .map((e) => ({ variant: { id: e.id, uses: { [e.name]: 1 } }, needsNormal: essenceNeedsNormal(e), modId: e.mod_id, cap: e.item_level_restriction ?? 1000 }));
+    }
+    return this.#essenceList
+      .filter((e) => normal || !e.needsNormal)
+      .map((e) => move("essence", "essence", [e.variant], this.#reroll(2, e)));
+  }
+
+  // -------------------------------------------------------------------------
+  // Setting up
+  // -------------------------------------------------------------------------
+
+  #reaches(o: SimplePick, type: string, tier: number | null): boolean {
+    return tier !== null && tier <= o.minTier && (!o.type || o.type === type);
+  }
+
+  #view(v: number, cap: number): View {
+    const key = cap * 4 + v;
+    let view = this.#views.get(key);
+    if (!view) {
+      view = { ok: this.options.map(() => 0), low: this.options.map(() => 0), junk: { prefix: new Map(), suffix: new Map() }, junkTotal: { prefix: 0, suffix: 0 } };
+      for (const e of this.#entries) {
+        if (e.level > cap || (v & 1 && e.attack) || (v & 2 && e.caster)) continue;
+        if (e.option >= 0) (e.good ? view.ok : view.low)[e.option]! += e.weight;
+        else {
+          const m = view.junk[e.side];
+          m.set(e.group, (m.get(e.group) ?? 0) + e.weight);
+          view.junkTotal[e.side] += e.weight;
+        }
+      }
+      this.#views.set(key, view);
+    }
+    return view;
+  }
+
+  /**
+   * Bench mods nobody wants, used to take up a slot. One that the pool cannot roll is best: it fills
+   * the slot and rules nothing out. Failing that, all from the group with the least roll weight.
+   */
+  #fillerFor(side: Side, bench: readonly BenchOption[]): { variants: Variant[]; groups: string[] } | null {
+    const junk = this.#view(0, this.ilvl).junk[side];
+    const can = bench.filter((b) => !b.meta && b.mod.side === side && !b.mod.groups.some((g) => this.options.some((o) => o.group === g)));
+    if (can.length === 0) return null;
+    const cost = (b: BenchOption): number => b.mod.groups.reduce((a, g) => a + (junk.get(g) ?? 0), 0);
+    const least = Math.min(...can.map(cost));
+    const pick = can.filter((b) => cost(b) === least);
+    const same = least === 0 ? pick : pick.filter((b) => b.mod.groups.join() === pick[0]!.mod.groups.join());
+    // One per ingredient is enough: the fewest of each.
+    const best = new Map<string, Variant>();
+    for (const v of same.map(toVariant)) {
+      const key = Object.keys(v.uses).sort().join();
+      const seen = best.get(key);
+      if (!seen || total(v) < total(seen)) best.set(key, v);
+    }
+    return { variants: [...best.values()], groups: least === 0 ? [] : [...same[0]!.mod.groups] };
+  }
+
+  #readFixed(start: Held | undefined): { st: number[]; junk: Record<Side, string[][]> } | null {
+    const mods = start?.mods.filter((m) => m.fractured) ?? [];
+    if (mods.length === 0) return null;
+    const fixed = { st: this.options.map(() => ABSENT), junk: { prefix: [] as string[][], suffix: [] as string[][] } };
+    for (const m of mods) {
+      const i = this.options.findIndex((o) => o.side === m.side && m.groups.includes(o.group));
+      if (i >= 0) fixed.st[i] = this.#reaches(this.options[i]!, m.type, m.tier) ? FRACTURED_OK : FRACTURED_LOW;
+      else fixed.junk[m.side].push([...m.groups]);
+    }
+    return fixed;
+  }
+
+  /** Options of one pick that roll with the same weights and cost the same on the bench. */
+  #findAlike(): number[][] {
+    const sign = this.options.map((o, i) => {
+      const rolls = this.#entries.filter((e) => e.option === i).map((e) => [e.level, e.weight, e.attack, e.caster, e.good].join(":")).sort();
+      const crafts = this.#wantedCrafts[i]!.map((v) => JSON.stringify(v.uses)).sort();
+      // A fractured one is told apart by the item in hand.
+      return `${o.pick}|${o.side}|${this.#fixed?.st[i] ? `f${i}` : ""}|${rolls}|${crafts}`;
+    });
+    const groups = new Map<string, number[]>();
+    sign.forEach((k, i) => groups.set(k, [...(groups.get(k) ?? []), i]));
+    return [...groups.values()];
+  }
+
+  // -------------------------------------------------------------------------
+  // One number per state
+  // -------------------------------------------------------------------------
+
+  #pack(s: State): number {
+    let st = s.st;
+    for (const g of this.#alike) {
+      if (g.length < 2) continue;
+      if (st === s.st) st = st.slice();
+      const sorted = g.map((i) => st[i]!).sort((a, b) => b - a);
+      g.forEach((i, k) => (st[i] = sorted[k]!));
+    }
+    let n = 0;
+    for (const x of st) n = n * 7 + x;
+    n = n * 4 + s.jp;
+    n = n * 4 + s.js;
+    n = n * 4 + s.cp;
+    n = n * 4 + s.cs;
+    n = n * 32 + s.meta;
+    return (n * 3 + s.rarity) * 2 + s.own;
+  }
+
+  #unpack(code: number): State {
+    let n = code;
+    const take = (radix: number): number => {
+      const x = n % radix;
+      n = Math.floor(n / radix);
+      return x;
+    };
+    const own = take(2) as 0 | 1;
+    const rarity = take(3) as 0 | 1 | 2;
+    const meta = take(32);
+    const cs = take(4);
+    const cp = take(4);
+    const js = take(4);
+    const jp = take(4);
+    const st = this.options.map(() => 0);
+    for (let i = st.length - 1; i >= 0; i--) st[i] = take(7);
+    return { rarity, own, st, jp, js, cp, cs, meta };
+  }
+
+  /** Add up outcomes that lead to the same state. */
+  #collect(list: [number, number][]): Outcomes {
+    const m = new Map<number, number>();
+    for (const [code, p] of list) if (p > 0) m.set(code, (m.get(code) ?? 0) + p);
+    return { to: [...m.keys()], chances: [...m.values()] };
+  }
+}
+
+interface Draw {
+  /** Chance per unit of weight. */
+  each: number;
+  junkP: number;
+  junkS: number;
+}
+
+const total = (v: Variant): number => Object.values(v.uses).reduce((a, b) => a + b, 0);
+
+const toVariant = (b: BenchOption): Variant => ({
+  id: b.mod.id,
+  uses: Object.fromEntries(Object.entries(b.cost).map(([id, n]) => [currencyName(id), n])),
+});
+
+const sure = (code: number): Outcomes => ({ to: [code], chances: [1] });
+
+const move = (kind: MoveKind, builder: Move["builder"], variants: readonly Variant[], outcomes: Outcomes, job?: BenchJob): Move => ({
+  kind, builder, variants, outcomes, ...(job ? { job } : {}),
+});

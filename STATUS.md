@@ -7,8 +7,25 @@ Updated 30/12/2026.
 | 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
 | 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
-| 3 | Moves and item states | **Next** |
-| 4 to 8 | | Not started |
+| 3 | Moves and item states | **Done 30/12/2026**, tag `m3-moves-done`. Every rule is in `docs/moves-3.30.md` |
+| 4 | Solver, with its event stream | **Next** |
+| 5 to 8 | | Not started |
+
+## Milestone 3
+
+**What was built:** every version 1 move on a real item (`src/engine/craft.ts`), item states with exact odds for every move between them (`src/solver/model.ts`), and a pasted item turned into a state (`src/solver/fromItem.ts`). Nothing is sampled: a roll is added up over every shape an item can take.
+
+**Proved:**
+
+- Every move's odds add to 1 within 1e-9, on every state the check reached: 114,000 rows over four crafts (body armour, wand, ring, Ghastly Eye).
+- 800,000 moves done to real items land where the tables say: about 2,400 outcomes compared, worst 2.9 sigma. The reroll tables were also checked alone, 200,000 independent rolls each, and match.
+- Both alteration scenarios are within 5% of Craft of Exile: 1.569% against 1.581%, and 0.0723% against 0.0755%. Transmutation and alteration are on.
+- All three of Cameron's items turn into states with the right moves on offer.
+- A three-pick body armour has 2,604 states and its tables take about a third of a second.
+
+**Left out until confirmed:** `docs/moves-3.30.md` has the list. Leaving a move out can make a route look dearer than it is, never cheaper. A switch to turn an unconfirmed move on is not built yet; it belongs with the profile in milestone 5.
+
+**Checking that ran:** one focused check, as above. The adversarial review comes with the solver.
 
 ## Milestone 2
 
@@ -74,32 +91,11 @@ Direction for the look: an instrument in a dark room. Exact, patient, unhurried.
 
 **Known trap:** `guard.mjs` reads `-f` anywhere after `git push` on the same command line as a force push. Give `git push` its own command.
 
-## Moves that ship switched off
+## Moves that ship switched off, and what is VERIFY
 
-Nothing is wired up yet. These stay off until the thing named here happens.
+Both lists are in `docs/moves-3.30.md`, with what each one waits on. In short: locks for one or two mods, the two bench rerolls, essences the base cannot normally take, rerolls that have to keep a locked or fractured mod, scouring a fractured item, adding a mod to a locked side with room, and bench crafts on magic items.
 
-| Move | Waits on |
-| --- | --- |
-| Locks for one and two mods | Cameron, in game: which of three prefixes does the 1-mod lock protect? |
-| Bench rerolls of three mods and one mod | Cameron, in game: does the 8c reroll swap the mod or reroll its numbers? |
-| Transmute, alteration | The magic item roll, milestone 3. Its two Craft of Exile readings are in `test/parity/scenarios-3.30.json` and show one mod or two with equal chance |
-
-## VERIFY, carried and still open
-
-Full notes are in `docs/prior/STATUS.md`, under the same numbers. Milestone 3 goes through all of them.
-
-| No. | Unconfirmed |
-| --- | --- |
-| 3, 17 | Essence-only mods get a tier from their value; the game prints none |
-| 4 | Tags added part-way through a roll do not change later odds |
-| 5 | Essences that force a mod the base cannot normally roll are refused |
-| 6 | Rune daggers and warstaves have no essences in the data |
-| 9 | Runic bases cannot roll the top five ward tiers in the data |
-| New | The Assembled Eye is not on Craft of Exile; its odds use the rule confirmed on the other jewels |
-| 12 | Annulment against fractured and crafted mods |
-| 13 | An amulet spell damage tier that disagrees with the game |
-| 14, 15, 16, 19 | Reading ranks, unveiled tiers, Vestigial bases and still-veiled mods from a paste |
-| 20 | Essence odds sit up to 3.3% off Craft of Exile's calculator |
+Also open: the Assembled Eye is not on Craft of Exile, so its odds use the rule confirmed on the other jewels.
 
 ## Questions for Cameron
 
@@ -111,6 +107,7 @@ Open now, none of them blocking:
 
 - Question 3: which of three prefixes does the one-mod lock protect?
 - Question 4: does the 8 Chaos reroll swap the mod, or reroll its numbers?
+- New, question 9: use a Chaos Orb on a rare with "Prefixes Cannot Be Changed" and three prefixes. How many mods does it end with over a few tries? If it is never more than six and sometimes four, kept mods count inside the roll. This switches on the most useful missing move.
 - Question 5: fresh 3.30 pastes of an item with item rarity, a full lock, a one or two mod lock, and a Ghastly Eye jewel.
 
 The rest are asked when reached; the build carries on with the defaults in `BRIEF.md` section 14.

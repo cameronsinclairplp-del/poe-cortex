@@ -1,15 +1,15 @@
-Parity: 34.6 / 100
+Parity: 39.0 / 100
 
-features 34.6  (77 counted, must-haves 16 of 57 done)
+features 39.0  (77 counted, must-haves 17 of 57 done)
 
-Not shippable yet: 41 must-have features are not done.
+Not shippable yet: 40 must-have features are not done.
 
 By area, weakest first
 - input                          0.0  (8 features)
-- target                         0.0  (5 features)
 - ssf                            0.0  (11 features)
 - sourcing                       0.0  (5 features)
-- solver                         3.9  (16 features)
+- target                        10.7  (5 features)
+- solver                        23.7  (16 features)
 - theatre                       60.0  (13 features)
 - platform                      75.0  (5 features)
 - data                          92.9  (7 features)
@@ -22,11 +22,7 @@ Missing, in build order
 - [must] input: Paste an item copied with Ctrl+Alt+C, no  (Parser carried from poe1-craft-advisor)
 - [must] input: Pick one rare item from the imported build, no
 - [must] input: Start from a fresh base at a chosen item level, no
-- [must] solver: Basic orbs, no  (Transmute alteration augment regal chaos alchemy scour exalt annul)
-- [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, no
-- [must] solver: Essences, no
 - [must] solver: Next step for the item in hand, no
-- [must] solver: Odds within 5% of Craft of Exile on every parity scenario, no
 - [must] solver: Route as ordered steps with what to do on each outcome, no
 - [must] solver: Runner-up method with the gap, no
 - [must] solver: Same inputs and seed give the same answer, no
@@ -43,12 +39,15 @@ Missing, in build order
 - [must] ssf: Spare bases counted as a currency, no
 - [must] ssf: Stash planner within 3 points of the exact answer on the small test cases, no
 - [must] ssf: Turn off a currency or method you cannot get, no
-- [must] target: Group mods as any k of n, no  (Two of three resistances is one pick)
 - [must] target: Lowest item level the target needs, no  (From the mods' required levels)
 - [must] target: Show the state count and refuse above the cap with the reason, no
 - [must] target: Tick up to four must-have mods each with a lowest tier, no
 - [must] data: Data and price dates shown on screen, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [must] solver: Abyss jewels, partial  (Cameron's build wears six; data parser and odds done; the solver is milestone 4)
+- [must] solver: Basic orbs, partial  (Moves and exact odds done; the solver is milestone 4)
+- [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, partial  (Full locks work; one and two mod locks wait on question 3)
+- [must] solver: Essences, partial  (Moves and exact odds done; the solver is milestone 4)
+- [must] target: Group mods as any k of n, partial  (States done; the picker is milestone 7)
 - [must] theatre: Callouts for your item and the finished state, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [must] theatre: Crew panel with live status built from real events, partial  (Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the real stream is milestone 6)
 - [must] theatre: Odds curve with your stash marked on it, partial  (built and run from the sample stream; the real stream is milestone 6)

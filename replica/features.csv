@@ -8,7 +8,7 @@ Build a target by picking mods from the base's own list,input,must,yes,no,
 Start from a fresh base at a chosen item level,input,must,yes,no,
 Parse errors name the line that failed,input,must,yes,no,
 Tick up to four must-have mods each with a lowest tier,target,must,yes,no,
-Group mods as any k of n,target,must,yes,no,Two of three resistances is one pick
+Group mods as any k of n,target,must,yes,partial,States done; the picker is milestone 7
 Show the state count and refuse above the cap with the reason,target,must,yes,no,
 Lowest item level the target needs,target,must,yes,no,From the mods' required levels
 A bench craft as part of the target,target,should,yes,no,
@@ -17,15 +17,15 @@ Route as ordered steps with what to do on each outcome,solver,must,yes,no,
 Runner-up method with the gap,solver,must,yes,no,
 Best route per method side by side,solver,should,yes,no,One restricted solve per method
 This item against starting on a fresh base,solver,should,yes,no,
-Basic orbs,solver,must,yes,no,Transmute alteration augment regal chaos alchemy scour exalt annul
-Essences,solver,must,yes,no,
-Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,no,
+Basic orbs,solver,must,yes,partial,Moves and exact odds done; the solver is milestone 4
+Essences,solver,must,yes,partial,Moves and exact odds done; the solver is milestone 4
+Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,partial,Full locks work; one and two mod locks wait on question 3
 Bench rerolls of three mods and one mod,solver,should,yes,no,Off until confirmed in game
 Abyss jewels,solver,must,yes,partial,Cameron's build wears six; data parser and odds done; the solver is milestone 4
 Fossils,solver,could,yes,no,Version 1.1
 Harvest,solver,could,yes,no,Version 1.2
 Eldritch implicits,solver,could,yes,no,
-Odds within 5% of Craft of Exile on every parity scenario,solver,must,yes,no,
+Odds within 5% of Craft of Exile on every parity scenario,solver,must,yes,yes,15 of 15: ten gear three jewel two alteration
 Same inputs and seed give the same answer,solver,must,yes,no,
 First answer inside 5 seconds for a three mod body armour,solver,should,yes,no,Measure and report
 Chance of finishing with the currency you will spend,ssf,must,yes,no,The headline number
