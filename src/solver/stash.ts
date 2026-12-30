@@ -127,7 +127,7 @@ class Legs {
       const g = this.#g;
       const indexOf = (n: string): number => this.#index.get(n)!;
       const near = this.#last.get(key)?.act ?? from?.act;
-      const own = solveGraph(g, this.#costs, { can, giveUp: this.#giveUp, ...(near ? { near } : {}), ...(rare ? { passes: RARE_PASSES } : {}), ...(this.#builder ? { builder: this.#builder } : {}) });
+      const own = solveGraph(g, this.#costs, { can, giveUp: this.#giveUp, ...(near ? { near } : {}), ...(rare ? { passes: RARE_PASSES } : {}), ...(this.#builder ? { builder: this.#builder } : {}) }).lean();
       this.work += own.work;
       const kept: Kept = this.#last.get(key) ?? { act: own.act, otherwise: null };
       kept.act = own.act;
@@ -346,10 +346,10 @@ const ROUNDS = 6;
 /** How far one try moves a weight, up or down. A second pass takes smaller steps. */
 const STEPS = [6, 2.5];
 /**
- * Arithmetic done before the search stops, about ten seconds of it. A count and not a clock, so the
+ * Arithmetic done before the search stops, about five seconds of it. A count and not a clock, so the
  * same craft always gets the same plan.
  */
-const WORK = 3e9;
+const WORK = 1.5e9;
 /** Weights drawn at random, how far from the best so far (a power of e), and the crafts each is judged on. */
 const DRAWS = 300;
 const SPREAD = 4;
@@ -462,8 +462,11 @@ export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stas
   const ends = follow.map((t, k) => climb(t, work + (limit - work) / (follow.length - k)));
 
   // Fresh dice: the luckiest of many tries looks better than it is. Then fresh again for the
-  // chance to show, or picking between the ends would do the same.
-  const judged = [first, ...ends].map((t) => {
+  // chance to show, or picking between the ends would do the same. A craft so big that the search
+  // was cut short goes by the tries it had, which were played on the same dice.
+  const finals = [...new Set([first, ...ends])];
+  const judged = finals.map((t) => {
+    if (work >= limit || finals.length === 1) return { t, chance: t.score.chance };
     const { chance, draws } = play(g, t.legs, start, stash, { seed: freshSeed(options.seed), crafts: options.crafts });
     work += draws * DRAW_WORK;
     return { t, chance };

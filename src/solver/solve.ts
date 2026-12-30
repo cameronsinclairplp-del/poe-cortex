@@ -202,9 +202,11 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
       takes = needsOf(rollout(g, own, 0, { seed, crafts }), used, weights);
       for (const id of usedMoves(g, own)) rests.add(id);
     }
-    // And what it falls back on, once something runs out.
+    // And what it falls back on, once something runs out. Where the route is not sure to finish on
+    // this stash, that is no fallback but the route itself, so it says how many.
+    const certain = plan.score.finished > 0 && own.value[0]! < Infinity;
     const listed = new Set(takes.needs.filter((n) => n.typical !== null).map((n) => n.ingredient));
-    const more = plan.score.finished > 0 ? spentOf(plan).filter((n) => !listed.has(n.ingredient)) : [];
+    const more = plan.score.finished > 0 ? spentOf(plan).filter((n) => !listed.has(n.ingredient)).map((n) => (certain ? { ...n, typical: null, ninety: null } : n)) : [];
     const added = new Set(more.map((n) => n.ingredient));
     takes = { ...takes, needs: [...takes.needs.filter((n) => !added.has(n.ingredient)), ...more] };
   }

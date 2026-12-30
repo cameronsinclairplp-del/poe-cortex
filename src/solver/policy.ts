@@ -25,7 +25,7 @@ export interface Chosen {
 
 export interface Solution {
   /** Expected weighted use from each state. Infinity where nothing left can be sure to finish. */
-  value: Float64Array;
+  readonly value: Float64Array;
   /** The move picked in each state, as an index into the graph's moves, or -1. */
   act: Int32Array;
   moveOf: (state: number) => Chosen | null;
@@ -37,6 +37,42 @@ export interface Solution {
   readonly chain: Chain;
   /** The same route, with these moves in the states where it stops. See `bestChance`. */
   filled: (otherwise: Int32Array) => Solution;
+  /** The same route with only its moves kept. Its costs are worked out again if anything asks. */
+  lean: () => Solution;
+}
+
+/** What a finished solve needs to remember. Apart from the solve, so its working arrays can go. */
+interface Settled {
+  g: Graph;
+  kindCost: Float64Array;
+  kindVariant: readonly (Variant | null)[];
+  giveUp: number;
+  sweeps: number;
+  work: number;
+  worstGap: number;
+}
+
+function settle(s: Settled, act: Int32Array, chain: Chain | null): Solution {
+  const { g, kindCost, kindVariant, giveUp, sweeps, work, worstGap } = s;
+  let known = chain;
+  const chainOf = (): Chain => (known ??= solveChain(g, act, kindCost, giveUp));
+  return {
+    act, sweeps, work, worstGap,
+    get value() {
+      return chainOf().value;
+    },
+    get chain() {
+      return chainOf();
+    },
+    moveOf: (i) => {
+      const a = act[i]!;
+      if (a < 0) return null;
+      const k = g.actMove[a]!;
+      return { move: g.kinds[k]!, variant: kindVariant[k]!, cost: kindCost[k]!, table: g.actTable[a]! };
+    },
+    filled: (otherwise) => settle(s, act.map((a, i) => (a < 0 ? otherwise[i]! : a)), null),
+    lean: () => settle(s, act, null),
+  };
 }
 
 export interface SolveOptions {
@@ -164,27 +200,7 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
     if (switched === 0) break;
   }
 
-  const route = (picked: Int32Array, chainOf: () => Chain): Solution => {
-    let known: Chain | null = null;
-    return {
-      value, act: picked, sweeps, work, worstGap,
-      get chain() {
-        return (known ??= chainOf());
-      },
-      moveOf: (i) => {
-        const a = picked[i]!;
-        if (a < 0) return null;
-        const k = g.actMove[a]!;
-        return { move: g.kinds[k]!, variant: kindVariant[k]!, cost: kindCost[k]!, table: g.actTable[a]! };
-      },
-      filled: (otherwise) => {
-        const all = picked.map((a, i) => (a < 0 ? otherwise[i]! : a));
-        return route(all, () => solveChain(g, all, kindCost, giveUp));
-      },
-    };
-  };
-  const settled = chain;
-  return route(act, () => settled);
+  return settle({ g, kindCost, kindVariant, giveUp, sweeps, work, worstGap }, act, chain);
 }
 
 /**
