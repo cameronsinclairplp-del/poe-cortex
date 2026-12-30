@@ -1,0 +1,13 @@
+# Reference pictures are for the builder only. They are other people's work and never ship.
+replica/screens/
+
+node_modules/
+dist/
+poc/cache/
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# build caches (RePoE + poe.ninja raw downloads, ETags)
+.cache/
