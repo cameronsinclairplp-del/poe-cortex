@@ -55,7 +55,7 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
           <>
             <dt>Runner-up</dt>
             <dd>
-              {answer.runnerUp.method}, <span class={s.num}>{behind(answer.chance, answer.runnerUp.chance, answer.runnerUp.times)}</span>
+              {answer.runnerUp.method}, {behind(answer.chance, answer.runnerUp.chance, answer.runnerUp.times)}
             </dd>
           </>
         )}
@@ -63,7 +63,7 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
         <dd>{freshText(answer)}</dd>
         <dt>Lowest item level</dt>
         <dd>
-          <span class={s.num}>{answer.lowestIlvl.level}</span>, {answer.lowestIlvl.because.charAt(0).toLowerCase() + answer.lowestIlvl.because.slice(1)}
+          <span class={s.num}>{answer.lowestIlvl.level}</span>. {answer.lowestIlvl.because}
         </dd>
       </dl>
       {checks.map((c) => (

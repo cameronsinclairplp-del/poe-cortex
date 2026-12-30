@@ -17,6 +17,8 @@ export interface TopBarProps {
   /** Says so in words wherever the sample stream is on screen. */
   sample?: boolean;
   onProfile?: () => void;
+  /** Set when a newer build is waiting. Loads it. */
+  onUpdate?: () => void;
 }
 
 const statusText = (st: SolveStatus): string => {
@@ -42,7 +44,7 @@ function Clock() {
   return <time class={s.num}>{time}</time>;
 }
 
-export function TopBar({ league, patch, dataDate, priceDate, status, sample, onProfile }: TopBarProps) {
+export function TopBar({ league, patch, dataDate, priceDate, status, sample, onProfile, onUpdate }: TopBarProps) {
   return (
     <header class={s.topbar}>
       <p class={s.mark}>
@@ -50,7 +52,8 @@ export function TopBar({ league, patch, dataDate, priceDate, status, sample, onP
         Cortex
       </p>
       <p>
-        Solo self-found, {league} <span class={s.num}>{patch}</span>
+        <span class={s.wideOnly}>Solo self-found, </span>
+        {league} <span class={s.num}>{patch}</span>
       </p>
       <p>
         Game data <span class={s.num}>{dataDate ?? "not loaded"}</span>
@@ -63,12 +66,19 @@ export function TopBar({ league, patch, dataDate, priceDate, status, sample, onP
       <span role="status" class="sr-only">
         {status.kind === "solving" ? "Solving" : status.kind === "solved" ? "Solved" : status.kind === "error" ? "The solve stopped" : ""}
       </span>
+      {onUpdate && (
+        <Button variant="text" onClick={onUpdate}>
+          Load the new version
+        </Button>
+      )}
       {onProfile && (
         <Button variant="text" onClick={onProfile}>
           Profile
         </Button>
       )}
-      <Clock />
+      <span class={s.wideOnly}>
+        <Clock />
+      </span>
     </header>
   );
 }

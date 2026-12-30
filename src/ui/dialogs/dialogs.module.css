@@ -201,6 +201,13 @@
   color: var(--text-muted);
   font: var(--type-xs);
 }
+.boxCell {
+  display: inline-grid;
+  place-items: center end;
+  width: 40px;
+  height: 28px;
+  cursor: pointer;
+}
 .box {
   width: 16px;
   height: 16px;
@@ -234,5 +241,29 @@
   }
   .baseTop {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .stash th + *,
+  .stash td + td {
+    padding-left: var(--space-4);
+    white-space: normal;
+  }
+  .stash thead th + th {
+    min-width: 72px;
+  }
+}
+@media (pointer: coarse) {
+  .target select {
+    height: 40px;
+    font-size: 16px;
+  }
+  .code textarea {
+    font-size: 16px;
+  }
+  .boxCell {
+    height: 40px;
+  }
+  .box {
+    width: 24px;
+    height: 24px;
   }
 }

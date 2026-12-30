@@ -9,7 +9,7 @@ import { ItemCard, PasteZone, TargetList } from "./parts/item.tsx";
 import type { ItemView, TargetView } from "./views.ts";
 import { SwarmStage } from "./parts/stage.tsx";
 import { NeedsTable, StashList, type StashView } from "./parts/stash.tsx";
-import { count } from "./cx.ts";
+import { count, cx } from "./cx.ts";
 import { usePlayerClock } from "./usePlayer.ts";
 import s from "./MainScreen.module.css";
 
@@ -27,6 +27,7 @@ export interface MainScreenProps {
   onTarget?: () => void;
   onRemoveTarget?: (id: string) => void;
   onProfile?: () => void;
+  onUpdate?: () => void;
   skipReplay?: boolean;
   status: SolveStatus;
   league: string;
@@ -52,9 +53,9 @@ export function MainScreen(p: MainScreenProps) {
 
   return (
     <div class={s.screen}>
-      <TopBar league={p.league} patch={p.patch} dataDate={p.dataDate} priceDate={p.priceDate} status={p.status} sample={p.sample ?? false} {...(p.onProfile ? { onProfile: p.onProfile } : {})} />
+      <TopBar league={p.league} patch={p.patch} dataDate={p.dataDate} priceDate={p.priceDate} status={p.status} sample={p.sample ?? false} {...(p.onProfile ? { onProfile: p.onProfile } : {})} {...(p.onUpdate ? { onUpdate: p.onUpdate } : {})} />
 
-      <main class={s.main}>
+      <main class={cx(s.main, !p.item && s.bare)}>
         <h1 class="sr-only">Cortex crafting planner</h1>
 
         <div class={s.answer}>

@@ -95,6 +95,10 @@
   .main {
     grid-template: "answer" auto "inputs" auto "stage" 440px "deck" auto / minmax(0, 1fr);
   }
+  /* With no item yet, the way in comes first. */
+  .bare {
+    grid-template: "inputs" auto "answer" auto "stage" 440px "deck" auto / minmax(0, 1fr);
+  }
   .inputs,
   .answer {
     padding: var(--space-5);

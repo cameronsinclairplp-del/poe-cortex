@@ -126,7 +126,9 @@ export function ProfileDialog({ profile, subject, kept, onChange, onClose }: Pro
                       <NumberField hideLabel label={`${n}, how many you will spend`} value={profile.counts[n] ?? null} disabled={off} onChange={(c) => set({ counts: withCount(profile.counts, n, c) })} />
                     </td>
                     <td>
-                      <input type="checkbox" class={s.box} aria-label={`Never use ${n}`} checked={off} onChange={(e) => set({ off: toggled(profile.off, n, e.currentTarget.checked) })} />
+                      <label class={s.boxCell}>
+                        <input type="checkbox" class={s.box} aria-label={`Never use ${n}`} checked={off} onChange={(e) => set({ off: toggled(profile.off, n, e.currentTarget.checked) })} />
+                      </label>
                     </td>
                   </tr>
                 );
