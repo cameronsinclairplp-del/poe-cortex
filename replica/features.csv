@@ -71,11 +71,11 @@ Patch notes 3.30.0 to the latest hotfix read and logged,data,must,yes,no,
 Data audit page saying what was checked and how,data,must,yes,no,
 Data and price dates shown on screen,data,must,yes,no,
 One command rebuilds the data after a patch,data,must,yes,no,
-Public GitHub repo with a required test check,platform,must,yes,no,
-Live on GitHub Pages,platform,must,yes,no,
+Public GitHub repo with a required test check,platform,must,yes,yes,
+Live on GitHub Pages,platform,must,yes,yes,
 Installs as an app and works offline,platform,should,yes,no,
 Share link that restores the item and target,platform,could,yes,no,
-Fan-site disclaimer and MIT licence,platform,must,yes,no,
+Fan-site disclaimer and MIT licence,platform,must,yes,yes,
 Wallet profit order book and trade tape content,reference,must,yes,skip,R1 trading content; not ours
 Starship telemetry and dock schedule,reference,must,yes,skip,R2 content; not ours
 Developer list and commit stream,reference,must,yes,skip,R3 content; not ours

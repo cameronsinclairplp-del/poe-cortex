@@ -4,7 +4,7 @@ Updated 30/12/2026.
 
 | # | Milestone | State |
 | --- | --- | --- |
-| 0 | Repo, carry-over, safety net | Checks pass. See below |
+| 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
 | 1 | 3.30 audit | **Next** |
 | 2 | Look check | Not started |
 | 3 to 8 | | Not started |
@@ -22,7 +22,15 @@ Updated 30/12/2026.
 - `npm audit fix`, non-breaking only: vite 8.4.6, vitest 5.1.2. Six advisories remain, all in the build tool `@preact/preset-vite` pulls in. None reach the site.
 - Each parity scenario runs on its own thread (`test/parity/scenarioWorker.ts`). Same rolls and seed. 42 seconds became 30; what is left is two runs of 2,000,000 rolls, which one seed keeps in order.
 
-**Checking that ran:** one focused check, as above.
+**Checking that ran:** one focused check, as above, then the same suite on GitHub before the merge.
+
+**Bootstrap:** the first commit (brief, look, licence) went straight to `main`, because an empty repo needs one. Everything since goes through a pull request.
+
+**First deploy:** the price step failed, as expected: poe.ninja no longer lists Allflame, so the site carries the committed prices from 05/09/2026. Milestone 1 step 3 fixes it.
+
+**Next session:** branch `m1-audit` is already cut from `main` and checked out.
+
+**Known trap:** `guard.mjs` reads `-f` anywhere after `git push` on the same command line as a force push. Give `git push` its own command.
 
 ## Plan for milestone 1
 
@@ -72,4 +80,4 @@ Full notes are in `docs/prior/STATUS.md`, under the same numbers. Milestone 3 go
 
 ## Questions for Cameron
 
-Asked when reached; the build carries on with the defaults in `BRIEF.md` section 14.
+Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. The rest are asked when reached; the build carries on with the defaults in `BRIEF.md` section 14.

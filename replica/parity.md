@@ -1,10 +1,10 @@
-## Parity: 0.0 / 100
+Parity: 4.4 / 100
 
-features 0.0  (77 counted, must-haves 0 of 57 done)
+features 4.4  (77 counted, must-haves 3 of 57 done)
 
-Not shippable yet: 57 must-have features are not done.
+Not shippable yet: 54 must-have features are not done.
 
-## By area, weakest first
+By area, weakest first
 - input                          0.0  (8 features)
 - target                         0.0  (5 features)
 - solver                         0.0  (16 features)
@@ -13,9 +13,9 @@ Not shippable yet: 57 must-have features are not done.
 - theatre                        0.0  (13 features)
 - design                         0.0  (7 features)
 - data                           0.0  (7 features)
-- platform                       0.0  (5 features)
+- platform                      75.0  (5 features)
 
-## Missing, in build order
+Missing, in build order
 - [must] data: 3.30 mod text markup stripped, no
 - [must] data: Data and price dates shown on screen, no
 - [must] data: Data audit page saying what was checked and how, no
@@ -35,9 +35,6 @@ Not shippable yet: 57 must-have features are not done.
 - [must] input: Paste an item copied with Ctrl+Alt+C, no  (Parser carried from poe1-craft-advisor)
 - [must] input: Pick one rare item from the imported build, no
 - [must] input: Start from a fresh base at a chosen item level, no
-- [must] platform: Fan-site disclaimer and MIT licence, no
-- [must] platform: Live on GitHub Pages, no
-- [must] platform: Public GitHub repo with a required test check, no
 - [must] solver: Abyss jewels, no  (Cameron's build wears six)
 - [must] solver: Basic orbs, no  (Transmute alteration augment regal chaos alchemy scour exalt annul)
 - [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, no
@@ -94,7 +91,7 @@ Not shippable yet: 57 must-have features are not done.
 - [could] solver: Harvest, no  (Version 1.2)
 - [could] ssf: Export and import the profile, no
 
-## Left out on purpose (not scored)
+Left out on purpose (not scored)
 - Wallet profit order book and trade tape content: R1 trading content; not ours
 - Starship telemetry and dock schedule: R2 content; not ours
 - Developer list and commit stream: R3 content; not ours
