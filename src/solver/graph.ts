@@ -75,7 +75,7 @@ export function buildGraph(
         tableOf.set(m.outcomes, t);
         tables.push({ to: Int32Array.from(m.outcomes.to, visit), chance: Float64Array.from(m.outcomes.chances), shared: false });
       } else tables[t]!.shared = true;
-      const key = `${m.kind}|${m.job ? JSON.stringify(m.job) : ""}|${m.variants.map((v) => v.id).join()}`;
+      const key = `${m.kind}|${m.job ? JSON.stringify(m.job) : ""}|${m.variants.map((v) => v.id).join()}|${m.unconfirmed ?? ""}`;
       let k = kindOf.get(key);
       if (k === undefined) {
         k = kinds.length;

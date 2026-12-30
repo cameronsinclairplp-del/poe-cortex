@@ -10,6 +10,7 @@ import { buildPool, findBase } from "../../src/engine/pool.ts";
 import { makeRng } from "../../src/engine/rng.ts";
 import type { Target } from "../../src/engine/types.ts";
 import { Model, type Move, type MoveKind, type Outcomes } from "../../src/solver/model.ts";
+import { UNCONFIRMED, type UnconfirmedId } from "../../src/solver/unconfirmed.ts";
 import { loadPoolFileFor } from "../helpers/data.ts";
 import { perform } from "../helpers/perform.ts";
 
@@ -20,7 +21,13 @@ interface Case {
   base: string;
   ilvl: number;
   target: Target;
+  /** Unconfirmed moves switched on. */
+  allow?: UnconfirmedId[];
+  /** Mods fractured on the item in hand, by group. */
+  fractured?: string[];
 }
+
+const ALL = UNCONFIRMED.flatMap((u) => u.id ?? []);
 
 const CASES: Case[] = [
   {
@@ -44,15 +51,30 @@ const CASES: Case[] = [
   },
 ];
 
+// The unconfirmed moves: the tables and the engine must at least hold to the same reading of the rule.
+const UNCONFIRMED_CASES: Case[] = [
+  { ...CASES[0]!, name: "plate, unconfirmed moves on", ilvl: 60, allow: ALL },
+  { ...CASES[1]!, name: "wand, unconfirmed moves on", allow: ALL },
+  { ...CASES[0]!, name: "plate with a wanted mod fractured", allow: ALL, fractured: ["FireResistance"] },
+  { ...CASES[3]!, name: "ring with junk and a wanted mod fractured", allow: ALL, fractured: ["IncreasedMana", "IncreasedLife"] },
+];
+
 function setUp(c: Case) {
   const file = loadPoolFileFor(c.base);
   const base = findBase(file, c.base);
   const wb: real.Workbench = { file, base, ilvl: c.ilvl, pool: buildPool(file, base, c.ilvl) };
-  return { wb, model: new Model({ file, base, ilvl: c.ilvl, target: c.target }) };
+  const start: real.Held = {
+    rarity: c.fractured ? 2 : 0,
+    mods: (c.fractured ?? []).map((group) => {
+      const m = wb.pool.pool.find((x) => x.group === group && !x.essenceOnly && x.tier! <= 3)!;
+      return { id: m.id, side: m.side, groups: [m.group], type: m.type, tier: m.tier, crafted: false, fractured: true, meta: null };
+    }),
+  };
+  return { wb, start, model: new Model({ file, base, ilvl: c.ilvl, target: c.target, start, allow: c.allow ?? [] }) };
 }
 
-describe.each(CASES)("$name", (c) => {
-  const { wb, model } = setUp(c);
+describe.each([...CASES, ...UNCONFIRMED_CASES])("$name", (c) => {
+  const { wb, start, model } = setUp(c);
   const rng = makeRng(Number(process.env.SEED ?? 5));
 
   it("odds add to 1, and real items land where the tables say", () => {
@@ -85,9 +107,9 @@ describe.each(CASES)("$name", (c) => {
     };
 
     while (steps < STEPS) {
-      let item = real.bareItem();
+      let item = start;
       let code = model.stateOf(item);
-      if (code !== model.fresh) throw new Error("a bare base is not the fresh state");
+      if (!c.fractured && code !== model.fresh) throw new Error("a bare base is not the fresh state");
       for (let depth = 0; depth < 12; depth++) {
         const { all, kinds } = look(code);
         if (all.length === 0) break;
@@ -137,7 +159,11 @@ describe.each(CASES)("$name", (c) => {
     process.stdout.write(
       `${c.name}: ${steps} moves, ${movesOf.size} states, ${rows} rows add to 1, ${compared} outcomes compared, spread ${spread.toFixed(2)}, worst ${worst.z.toFixed(2)} sigma (${worst.what})\n`,
     );
-    expect(new Set(tally.keys()).size).toBeGreaterThanOrEqual(c.base.includes("Jewel") ? 9 : 12);
+    expect(new Set(tally.keys()).size).toBeGreaterThanOrEqual(c.base.includes("Jewel") ? 9 : c.fractured ? 7 : 12);
+    // A move that rests on an unconfirmed rule only ever shows when it was switched on.
+    const marked = new Set([...movesOf.values()].flatMap((m) => m.all.flatMap((x) => x.unconfirmed ?? [])));
+    if (!c.allow) expect([...marked]).toEqual([]);
+    else expect(marked.size, [...marked].join()).toBeGreaterThanOrEqual(3);
     expect(compared).toBeGreaterThan(80);
     // Noise alone gives a spread of 1 or a little under. A table that is wrong by a bit everywhere
     // shows up here even when no single outcome stands out.

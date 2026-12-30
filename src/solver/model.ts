@@ -17,6 +17,7 @@ import { ABYSS_JEWEL, buildPool } from "../engine/pool.ts";
 import { AFFIX_COUNT_WEIGHTS, JEWEL_AFFIX_COUNT_WEIGHTS } from "../engine/roll.ts";
 import type { BaseRecord, PoolFile, SimplePick, Target } from "../engine/types.ts";
 import type { BuilderId } from "../stream/events.ts";
+import type { UnconfirmedId } from "./unconfirmed.ts";
 import { fill, junkBlocks, sideShapes, type JunkClass, type SideShape } from "./lattice.ts";
 
 export type Side = "prefix" | "suffix";
@@ -48,6 +49,8 @@ export interface Move {
   builder: BuilderId | "common";
   variants: readonly Variant[];
   job?: BenchJob;
+  /** Set when the rule behind it is not confirmed for 3.30 and was switched on. */
+  unconfirmed?: UnconfirmedId;
   /** States it can lead to, and the chance of each. The chances add to 1. */
   outcomes: Outcomes;
 }
@@ -59,6 +62,8 @@ export interface ModelInput {
   target: Target;
   /** The item in hand, when there is one. Only its fractured mods matter here. */
   start?: Held;
+  /** Unconfirmed moves switched on. */
+  allow?: readonly UnconfirmedId[];
 }
 
 /** How a wanted mod stands. Below tier still holds its slot and blocks its group. */
@@ -144,6 +149,7 @@ export class Model {
   readonly itemClass: string;
 
   readonly #input: ModelInput;
+  readonly #allow: ReadonlySet<UnconfirmedId>;
   readonly #entries: PoolEntry[] = [];
   readonly #views = new Map<number, View>();
   readonly #shapes = new Map<string, SideShape[]>();
@@ -161,6 +167,7 @@ export class Model {
   constructor(input: ModelInput) {
     const { file, base, ilvl, target } = input;
     this.#input = input;
+    this.#allow = new Set(input.allow ?? []);
     this.target = target;
     this.ilvl = ilvl;
     this.itemClass = file.item_class;
@@ -329,8 +336,9 @@ export class Model {
     if (this.finished(code)) return [];
     const s = this.#unpack(code);
     const out: Move[] = [];
-    const orb = (kind: MoveKind, builder: Move["builder"], name: string, to: Outcomes | null, uses: Record<string, number> = { [name]: 1 }): void => {
-      if (to && to.to.length > 0) out.push(move(kind, builder, [{ id: name, uses }], to));
+    const orb = (kind: MoveKind, builder: Move["builder"], name: string, to: Outcomes | null, unconfirmed?: UnconfirmedId | null): void => {
+      if (unconfirmed && !this.#allow.has(unconfirmed)) return;
+      if (to && to.to.length > 0) out.push(move(kind, builder, [{ id: name, uses: { [name]: 1 } }], to, undefined, unconfirmed ?? undefined));
     };
     const jewel = this.itemClass === ABYSS_JEWEL;
     const steered = s.meta !== 0;
@@ -340,22 +348,27 @@ export class Model {
       orb("transmute", "magic", ORBS.transmutation, this.#reroll(1));
       orb("alchemy", "chaos", ORBS.alchemy, this.#reroll(2));
     }
-    // How a reroll counts mods it has to keep is not confirmed, so none is offered with a full lock
-    // or a fractured mod on the item.                                                    // VERIFY 21
-    const free = !locked && !s.own;
-    if (s.rarity === 1 && free) orb("alteration", "magic", ORBS.alteration, this.#reroll(1));
-    if (s.rarity === 2 && free) orb("chaos", "chaos", ORBS.chaos, this.#reroll(2));
-    if (!jewel && s.rarity !== 1 && !steered && !s.own) out.push(...this.#essences(s.rarity === 0));
+    // How a reroll counts mods it has to keep is not confirmed. A full lock keeps junk that a state
+    // does not name, so that one is never offered.                                       // VERIFY 21
+    const own = s.own ? "fractured-reroll" : null;
+    const again = (rarity: 1 | 2): Outcomes | null => (s.own && !this.#allow.has("fractured-reroll") ? null : this.#reroll(rarity, undefined, s.own));
+    if (s.rarity === 1 && !locked) orb("alteration", "magic", ORBS.alteration, again(1), own);
+    if (s.rarity === 2 && !locked) orb("chaos", "chaos", ORBS.chaos, again(2), own);
+    if (!jewel && s.rarity !== 1 && !steered && (!s.own || this.#allow.has("fractured-reroll"))) out.push(...this.#essences(s.rarity === 0, s.own));
 
+    // Whether a full lock also stops a new mod landing on its side is not confirmed.     // VERIFY 23
+    const adds = (rarity: 1 | 2): UnconfirmedId | null =>
+      (s.meta & LOCK_P && this.#room(s, "prefix", rarity) > 0) || (s.meta & LOCK_S && this.#room(s, "suffix", rarity) > 0) ? "add-under-lock" : null;
     if (s.rarity === 1) {
-      orb("augment", "magic", ORBS.augmentation, this.#addOne(s, 1));
-      orb("regal", "magic", ORBS.regal, this.#addOne(s, 2));
+      orb("augment", "magic", ORBS.augmentation, this.#addOne(s, 1), adds(1));
+      orb("regal", "magic", ORBS.regal, this.#addOne(s, 2), adds(2));
     }
-    if (s.rarity === 2) orb("exalt", "exalt", ORBS.exalted, this.#addOne(s, 2));
+    if (s.rarity === 2) orb("exalt", "exalt", ORBS.exalted, this.#addOne(s, 2), adds(2));
     if (s.rarity > 0) {
       orb("annul", "exalt", ORBS.annulment, this.#annul(s));
-      orb("scour", "common", ORBS.scouring, this.#scour(s));
-      if (s.rarity === 2) out.push(...this.#bench(s)); // VERIFY 24 for anything but a rare
+      const cleared = this.#scour(s);
+      if (cleared) orb("scour", "common", ORBS.scouring, cleared.to, cleared.sure ? null : "scour-rarity");
+      if (s.rarity === 2 || this.#allow.has("bench-magic")) out.push(...this.#bench(s)); // VERIFY 24 for anything but a rare
       if (this.#craftedCount(s) > 0) {
         const bare: State = { ...s, st: s.st.map((x) => (isCrafted(x) ? ABSENT : x)), cp: 0, cs: 0, meta: 0 };
         orb("remove-crafted", "common", ORBS.scouring, sure(this.#pack(bare)));
@@ -409,31 +422,32 @@ export class Model {
     return n === 0 ? null : this.#collect(goes.map(([x, w]) => [this.#pack(x), w / n]));
   }
 
-  #scour(s: State): Outcomes | null {
-    // The rarity a fractured item is left with is not confirmed.                         // VERIFY 22
-    if (s.own) return null;
+  /** What a scour leaves. Not `sure` when it rests on the item keeping its rarity.      // VERIFY 22 */
+  #scour(s: State): { to: Outcomes; sure: boolean } | null {
     const lockP = (s.meta & LOCK_P) !== 0;
     const lockS = (s.meta & LOCK_S) !== 0;
-    if (!lockP && !lockS) return sure(this.fresh);
     if (lockP && lockS) return null;
-    const side: Side = lockP ? "prefix" : "suffix";
-    // Two or more mods on one side can only be a rare item. With one, what rarity is left is not
-    // confirmed.                                                                         // VERIFY 22
-    if (s.rarity !== 2 || this.#taken(s, side) < 2) return null;
+    if (!lockP && !lockS && !s.own) return { to: sure(this.fresh), sure: true };
+    const keeps = (side: Side): boolean => (side === "prefix" ? lockP : lockS);
     let meta = 0;
-    for (let b = 1; b <= MULTI; b <<= 1) if (s.meta & b && metaSide(b) === side) meta |= b;
+    for (let b = 1; b <= MULTI; b <<= 1) if (s.meta & b && keeps(metaSide(b))) meta |= b;
     const left: State = {
-      ...s, meta, st: s.st.map((x, i) => (this.options[i]!.side === side ? x : ABSENT)),
+      ...s, meta, st: s.st.map((x, i) => (keeps(this.options[i]!.side) || x >= FRACTURED_LOW ? x : ABSENT)),
       jp: lockP ? s.jp : 0, cp: lockP ? s.cp : 0, js: lockS ? s.js : 0, cs: lockS ? s.cs : 0,
     };
-    return sure(this.#pack(left));
+    // Two or more mods on one side can only be a rare item, so there its rarity is not in doubt.
+    const side: Side = lockP ? "prefix" : "suffix";
+    const plain = !s.own && s.rarity === 2 && this.#taken(s, side) >= 2;
+    // A lock with nothing behind it goes too, and that leaves a plain normal item.
+    const bare = !s.own && this.#taken(left, "prefix") + this.#taken(left, "suffix") === 0;
+    return { to: sure(bare ? this.fresh : this.#pack(left)), sure: plain };
   }
 
   #bench(s: State): Move[] {
     const out: Move[] = [];
     if (this.#craftedCount(s) >= (s.meta & MULTI ? 3 : 1)) return out;
     const put = (variants: readonly Variant[], job: BenchJob, next: State): void => {
-      if (variants.length > 0) out.push(move("bench", "bench", variants, sure(this.#pack(next)), job));
+      if (variants.length > 0) out.push(move("bench", "bench", variants, sure(this.#pack(next)), job, s.rarity === 2 ? undefined : "bench-magic"));
     };
     const room = { prefix: this.#room(s, "prefix") > 0, suffix: this.#room(s, "suffix") > 0 };
     for (const group of this.#alike) {
@@ -470,11 +484,8 @@ export class Model {
   // -------------------------------------------------------------------------
 
   #addOne(s: State, rarity: 1 | 2): Outcomes | null {
-    let openP = this.#room(s, "prefix", rarity) > 0;
-    let openS = this.#room(s, "suffix", rarity) > 0;
-    // Whether a full lock also stops a new mod landing on its side is not confirmed, so this is
-    // offered only when the locked side is full anyway.                                  // VERIFY 23
-    if ((s.meta & LOCK_P && openP) || (s.meta & LOCK_S && openS)) return null;
+    const openP = this.#room(s, "prefix", rarity) > 0;
+    const openS = this.#room(s, "suffix", rarity) > 0;
     if (!openP && !openS) return null;
     const v = (s.meta & NO_ATTACK ? 1 : 0) | (s.meta & NO_CASTER ? 2 : 0);
     const view = this.#view(v, this.ilvl);
@@ -557,14 +568,23 @@ export class Model {
   // Full rerolls: transmutation, alteration, alchemy, chaos, essences
   // -------------------------------------------------------------------------
 
-  #reroll(rarity: 1 | 2, essence?: { modId: string; cap: number }): Outcomes {
-    const key = `${rarity}|${essence?.modId ?? ""}|${essence?.cap ?? ""}`;
+  #reroll(rarity: 1 | 2, essence?: { modId: string; cap: number }, own: 0 | 1 = 0): Outcomes {
+    const key = `${rarity}|${essence?.modId ?? ""}|${essence?.cap ?? ""}|${own}`;
     let table = this.#rerolls.get(key);
-    if (!table) this.#rerolls.set(key, (table = this.#fill(rarity, essence)));
+    if (!table) this.#rerolls.set(key, (table = this.#fill(rarity, essence, own)));
     return table;
   }
 
-  #fill(rarity: 1 | 2, essence?: { modId: string; cap: number }): Outcomes {
+  /** Groups the fractured mods hold. */
+  #fixedGroups(): Set<string> {
+    const f = this.#fixed;
+    return new Set(f ? [...f.junk.prefix.flat(), ...f.junk.suffix.flat(), ...this.options.filter((_, i) => f.st[i] !== ABSENT).map((o) => o.group)] : []);
+  }
+
+  #fill(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1): Outcomes {
+    const fixed = own ? this.#fixed : null;
+    const held = fixed ? this.#fixedGroups() : new Set<string>();
+    const keptOn = (side: Side): number => (fixed ? fixed.junk[side].length + this.options.filter((o, i) => o.side === side && fixed.st[i] !== ABSENT).length : 0);
     const cap = Math.min(this.ilvl, essence?.cap ?? Infinity);
     const view = this.#view(0, cap);
     const slots = slotsPerSide(this.itemClass, rarity);
@@ -578,27 +598,27 @@ export class Model {
       forced = { side: m.side, group, option, to: option >= 0 && this.#reaches(this.options[option]!, m.type, tier) ? OK : LOW };
     }
     const start = (side: Side) => {
-      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.option !== i ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]! }] : []));
+      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.option !== i && !held.has(o.group) ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]! }] : []));
       const classes = new Map<number, JunkClass>();
       for (const [g, weight] of view.junk[side]) {
-        if (forced?.side === side && forced.group === g) continue;
+        if ((forced?.side === side && forced.group === g) || held.has(g)) continue;
         const c = classes.get(weight);
         if (c) c.count++;
         else classes.set(weight, { weight, count: 1 });
       }
       const junk = [...classes.values()];
-      const room = slots - (forced?.side === side ? 1 : 0);
+      const room = Math.max(0, slots - keptOn(side) - (forced?.side === side ? 1 : 0));
       const total = wanted.reduce((a, w) => a + w.weight, 0) + junk.reduce((a, c) => a + c.weight * c.count, 0);
       const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}`)}|${junk.map((c) => `${c.weight}x${c.count}`)}`;
       let shapes = this.#shapes.get(key);
       if (!shapes) this.#shapes.set(key, (shapes = sideShapes(wanted, junk, room)));
       return { shapes, total, room };
     };
-    const { outcomes } = fill(start("prefix"), start("suffix"), counts, forced ? 1 : 0);
+    const { outcomes } = fill(start("prefix"), start("suffix"), counts, keptOn("prefix") + keptOn("suffix") + (forced ? 1 : 0));
     const out: [number, number][] = [];
     for (const o of outcomes) {
       const mask = o.maskP | o.maskS;
-      let rows: { st: number[]; p: number }[] = [{ st: this.options.map(() => ABSENT), p: o.p }];
+      let rows: { st: number[]; p: number }[] = [{ st: fixed ? fixed.st.slice() : this.options.map(() => ABSENT), p: o.p }];
       this.options.forEach((_, i) => {
         if (forced?.option === i) for (const r of rows) r.st[i] = forced.to;
         if (!(mask & (1 << i))) return;
@@ -613,26 +633,31 @@ export class Model {
       });
       const junk = (side: Side, n: number): number => n + (forced && forced.option < 0 && forced.side === side ? 1 : 0);
       for (const r of rows) {
-        out.push([this.#pack({ rarity, own: 0, st: r.st, jp: junk("prefix", o.junkP), js: junk("suffix", o.junkS), cp: 0, cs: 0, meta: 0 }), r.p]);
+        out.push([this.#pack({ rarity, own, st: r.st, jp: junk("prefix", o.junkP), js: junk("suffix", o.junkS), cp: 0, cs: 0, meta: 0 }), r.p]);
       }
     }
     return this.#collect(out);
   }
 
-  #essenceList: { variant: Variant; needsNormal: boolean; modId: string; cap: number }[] | null = null;
+  #essenceList: { variant: Variant; needsNormal: boolean; modId: string; cap: number; group: string; side: Side; odd: boolean }[] | null = null;
 
-  #essences(normal: boolean): Move[] {
+  #essences(normal: boolean, own: 0 | 1): Move[] {
     const { file, base } = this.#input;
     if (!this.#essenceList) {
       const pool = buildPool(file, base, this.ilvl).pool;
-      // An essence whose mod this base or item level cannot normally hold is left out.     // VERIFY 5
-      this.#essenceList = file.essences
-        .filter((e) => pool.some((m) => m.id === e.mod_id))
-        .map((e) => ({ variant: { id: e.id, uses: { [e.name]: 1 } }, needsNormal: essenceNeedsNormal(e), modId: e.mod_id, cap: e.item_level_restriction ?? 1000 }));
+      this.#essenceList = file.essences.flatMap((e) => {
+        const m = file.mods.find((x) => x.id === e.mod_id);
+        // Whether an essence brings a mod this base or item level cannot hold is not confirmed. // VERIFY 5
+        const odd = !pool.some((x) => x.id === e.mod_id);
+        if (!m || (odd && !this.#allow.has("essence-any-base"))) return [];
+        return { variant: { id: e.id, uses: { [e.name]: 1 } }, needsNormal: essenceNeedsNormal(e), modId: e.mod_id, cap: e.item_level_restriction ?? 1000, group: m.groups[0] ?? m.type, side: m.side, odd };
+      });
     }
+    const held = own ? this.#fixedGroups() : new Set<string>();
+    const kept: State | null = own && this.#fixed ? { rarity: 2, own, st: this.#fixed.st, jp: 0, js: 0, cp: 0, cs: 0, meta: 0 } : null;
     return this.#essenceList
-      .filter((e) => normal || !e.needsNormal)
-      .map((e) => move("essence", "essence", [e.variant], this.#reroll(2, e)));
+      .filter((e) => (normal || !e.needsNormal) && !held.has(e.group) && (!kept || this.#room(kept, e.side) > 0))
+      .map((e) => move("essence", "essence", [e.variant], this.#reroll(2, e, own), undefined, own ? "fractured-reroll" : e.odd ? "essence-any-base" : undefined));
   }
 
   // -------------------------------------------------------------------------
@@ -774,6 +799,6 @@ const toVariant = (b: BenchOption): Variant => ({
 
 const sure = (code: number): Outcomes => ({ to: [code], chances: [1] });
 
-const move = (kind: MoveKind, builder: Move["builder"], variants: readonly Variant[], outcomes: Outcomes, job?: BenchJob): Move => ({
-  kind, builder, variants, outcomes, ...(job ? { job } : {}),
+const move = (kind: MoveKind, builder: Move["builder"], variants: readonly Variant[], outcomes: Outcomes, job?: BenchJob, unconfirmed?: UnconfirmedId): Move => ({
+  kind, builder, variants, outcomes, ...(job ? { job } : {}), ...(unconfirmed ? { unconfirmed } : {}),
 });
