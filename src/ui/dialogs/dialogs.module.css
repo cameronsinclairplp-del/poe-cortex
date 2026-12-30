@@ -1,0 +1,238 @@
+.hint {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--text-muted);
+}
+.lead {
+  max-width: 68ch;
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+}
+.hint:focus {
+  outline: none;
+}
+.error {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--danger);
+}
+.warn {
+  max-width: 68ch;
+  margin: var(--space-3) 0 0;
+  color: var(--warning);
+}
+.subhead {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--text-muted);
+  font: var(--type-xs);
+}
+
+/* Target */
+.target {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-7);
+}
+.target > :first-child {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.musts,
+.options,
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.musts {
+  display: grid;
+  gap: var(--space-5);
+}
+.musts > li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border-input);
+}
+.musts > .into {
+  border-left-color: var(--accent);
+}
+.options {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.options > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.need {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+.target select {
+  height: 28px;
+  max-width: 132px;
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: var(--type-num-sm);
+}
+.adding {
+  margin: 0 0 var(--space-4);
+  color: var(--accent);
+}
+
+/* Path of Building */
+.code {
+  display: grid;
+  gap: var(--space-3);
+}
+.code label {
+  max-width: 60ch;
+  color: var(--text-muted);
+}
+.code textarea {
+  height: 96px;
+  padding: var(--space-3);
+  border: var(--hairline) dashed var(--border-input);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: var(--type-num-sm);
+  resize: none;
+}
+.items {
+  margin-top: var(--space-4);
+}
+.itemRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-bottom: var(--hairline) solid var(--border);
+  background: none;
+  color: var(--text);
+  font: var(--type-base);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease);
+}
+.itemRow:hover:not(:disabled) {
+  background: var(--surface);
+}
+.itemRow:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.slot {
+  color: var(--text-muted);
+}
+.itemRow:disabled .slot {
+  color: inherit;
+}
+.wide {
+  grid-column: span 2;
+}
+.reads {
+  display: grid;
+  margin: var(--space-4) 0;
+}
+.tier {
+  display: inline-block;
+  width: 32px;
+  color: var(--text-muted);
+  font: var(--type-num-sm);
+}
+
+/* Fresh base */
+.baseTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-5);
+}
+
+/* Profile */
+.profileTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+.files {
+  display: flex;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+.stash {
+  width: 100%;
+  margin: var(--space-4) 0;
+  border-collapse: collapse;
+}
+.stash th,
+.stash td {
+  padding: var(--space-2) 0;
+  border-bottom: var(--hairline) solid var(--border);
+  font: var(--type-base);
+  text-align: right;
+}
+.stash th:first-child {
+  width: 100%;
+  text-align: left;
+}
+.stash th + *,
+.stash td + td {
+  padding-left: var(--space-6);
+  white-space: nowrap;
+}
+.stash thead th {
+  color: var(--text-muted);
+  font: var(--type-xs);
+}
+.box {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 var(--space-6);
+  margin-top: var(--space-4);
+}
+.ways > :first-child .subhead {
+  margin-top: 0;
+}
+
+@media (max-width: 767px) {
+  .target {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .target > :first-child {
+    position: static;
+  }
+  .itemRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .wide {
+    grid-column: auto;
+  }
+  .baseTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

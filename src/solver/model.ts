@@ -142,7 +142,7 @@ interface PoolEntry {
 export class TargetError extends Error {}
 
 export const MAX_PICKS = 4;
-const MAX_OPTIONS = 8;
+export const MAX_OPTIONS = 8;
 
 export class Model {
   readonly options: readonly Option[];
@@ -190,9 +190,9 @@ export class Model {
       const at: number[] = [];
       for (const o of list) {
         const like = all.filter((m) => m.group === o.group && (!o.side || m.side === o.side));
-        const onlyEssence = like.length === 0;
-        const forced = onlyEssence ? file.mods.filter((m) => m.groups[0] === o.group && (!o.side || m.side === o.side)) : [];
-        const sides = new Set(onlyEssence ? forced.map((m) => m.side) : like.map((m) => m.side));
+        // Mods that never roll: from an essence, or from the bench.
+        const set = [...file.mods, ...file.crafted_mods.filter((m) => m.groups.length === 1)].filter((m) => m.groups[0] === o.group && (!o.side || m.side === o.side));
+        const sides = new Set((like.length === 0 ? set : like).map((m) => m.side));
         if (sides.size === 0) throw new TargetError(`${o.group} cannot be on this base.`);
         if (sides.size > 1) throw new TargetError(`${o.group} can be a prefix or a suffix here. Say which.`);
         const types = new Set(like.map((m) => m.type));
@@ -202,7 +202,7 @@ export class Model {
         const side = [...sides][0]!;
         const type = o.type ?? (types.size === 1 ? [...types][0]! : undefined);
         at.push(options.length);
-        options.push({ ...o, side, pick: i, text: (type && like.some((m) => m.type === type) ? file.mods[like.find((m) => m.type === type)!.index]! : forced[0])?.text ?? o.group, ...(type ? { type } : {}) });
+        options.push({ ...o, side, pick: i, text: (type && like.some((m) => m.type === type) ? file.mods[like.find((m) => m.type === type)!.index]! : (set.find((m) => m.type === type) ?? set[0]))?.text ?? o.group, ...(type ? { type } : {}) });
       }
       this.#needs.push({ k, options: at });
     });

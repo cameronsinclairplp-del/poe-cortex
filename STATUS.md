@@ -10,15 +10,46 @@ Updated 31/12/2026.
 | 3 | Moves and item states | **Done 30/12/2026**, tag `m3-moves-done`. Every rule is in `docs/moves-3.30.md` |
 | 4 | Solver, with its event stream | **Done 30/12/2026**, tag `m4-solver-done` |
 | 5 | Stash planner, profile, sourcing | **Done 30/12/2026**, tag `m5-stash-done`. The profile page is milestone 7 |
-| 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done`. Runs on three set crafts at `/design/solve/` |
-| 7 | The whole screen, with your own item | **Next** |
-| 8 | Finish | Not started |
+| 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done` |
+| 7 | The whole screen, with your own item | **Done 31/12/2026**, tag `m7-inputs-done` |
+| 8 | Finish | **Next** |
+
+## Milestone 7
+
+**What was built:**
+
+- Three ways in, all on the front page. Paste an item anywhere on the page. Import from Path of Building: the code, then one of the build's rare items, then the mods to ask for (`src/craft/pob.ts`). Or start from a fresh base and pick the mods by hand (`src/craft/families.ts`, `src/craft/target.ts`).
+- The target picker: every mod the base can hold, in two columns, each opening to its tiers with their item level and weight. Up to four must-haves, and any of them can be "any one of these", up to eight mods in all.
+- The profile page: counts, spare bases, currency never to use, bench crafts not unlocked, methods, unconfirmed moves, patience, and skipping the replay. It exports and imports.
+- Counts typed beside the route solve again 0.7 seconds after the last key, and the field keeps its place.
+- Pasting the item again keeps the target. If the new base cannot hold a mod, it is taken out and the page says so. A reload brings back the last item and target.
+- Bench steps on the route say where the craft unlocks. The set-craft pages under `/design/solve/` are gone: the front page does their job.
+
+**Proved:**
+
+- 404 tests passed, parity included. Typecheck and build are clean.
+- In the browser at 1920 by 1080: Cameron's plate, staff and regalia, a made-up Path of Building code, and a hand-picked fresh ring each reached an answer. The answer came 0.17 to 0.28 seconds after the target was saved.
+- The build reader was also run on two of Cameron's real builds, which are private and not in this repo.
+- Bench-only targets match the engine over 200,000 moves on each of two crafts, worst 3.1 sigma.
+
+**Found and fixed on the way:**
+
+- The odds chart could be drawn against a spare base that every craft uses exactly one of. It now follows the main ingredient whose use varies.
+- Stash rows from the last craft stayed up after the target was emptied.
+- The needs table said "0 short" for something never counted. It shows a dash.
+
+**Known limits:**
+
+- A pobb.in link cannot be read from another page, so Cortex asks for the code.
+- Where two sets of mods fit a build's lines, the likeliest is shown with a warning to check the tiers.
+
+**Checking that ran:** one focused check, as above.
 
 ## Milestone 6
 
 **What was built:**
 
-- The main screen runs on the real solver, in a worker, for three set crafts: `/design/solve/?craft=plate`, `jewel` or `ring`. Add `&fps` for the frame rate. The front page links to all three.
+- The main screen runs on the real solver, in a worker. It ran on three set crafts until milestone 7. Add `?fps` to the address for the frame rate.
 - Game data and prices load in the browser (`src/data/load.ts`), and one hook runs a solve and hands its events to the screen (`src/ui/useSolve.ts`).
 - The show is paced by what each event is, not by how long the computer took over it (`src/stream/player.ts`). Before this, a slow computer gave a different show, and the simulated crafts flashed past in one frame.
 - Each sweep's light now runs from the core outward, one shell at a time.
@@ -34,8 +65,6 @@ Updated 31/12/2026.
 
 - The swarm froze for 0.3 to 1 second as each solve ended. Labels only a screen reader sees spilled out of the side panels, and the needs table out of its own, so the page grew, a scrollbar came, and the canvas changed width. The panels hold them now.
 - With two wanted mods, the outer ring was labelled 3. "You have 900" was cut off at the edge of the odds chart.
-
-**Known limits:** the counts on the set crafts are made up and cannot be changed there. The page says "set crafts" in its title only.
 
 ## Milestone 5
 
@@ -66,7 +95,6 @@ Updated 31/12/2026.
 
 - On crafts too big for the exact answer, how far the plan is from the best is not known. The biggest ring gets only two tries at its plan.
 - Where a base with one of four special tags drops (abyss jewels are one) has no source yet, so the screen says it is not known. The tags are in `data/sourcing.json` under `missingBases`.
-- The 83 bench crafts with no unlock place cannot be marked as locked. Milestone 7, with the profile page.
 - The game data gives Shrieking essences an area level of 73. The cited page only mentions upgrading and corrupting, so the text says only that. One for Cameron to settle in game.
 
 ## Milestone 4

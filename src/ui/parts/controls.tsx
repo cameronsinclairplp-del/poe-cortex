@@ -91,6 +91,54 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   );
 }
 
+export interface CheckProps {
+  label: ComponentChildren;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  /** A second line, under the label. */
+  note?: ComponentChildren;
+}
+
+export function Check({ label, checked, onChange, disabled, note }: CheckProps) {
+  return (
+    <label class={cx(s.check, disabled && s.checkOff)}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.currentTarget.checked)} />
+      <span>
+        {label}
+        {note && <span class={s.checkNote}>{note}</span>}
+      </span>
+    </label>
+  );
+}
+
+export interface SearchFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  /** Takes the focus when its dialog opens. */
+  first?: boolean;
+}
+
+export function SearchField({ label, value, onChange, disabled, first }: SearchFieldProps) {
+  const id = useId();
+  return (
+    <div class={s.searchField}>
+      <label for={id} class={s.fieldLabel}>
+        {label}
+      </label>
+      <input id={id} type="search" data-first={first} class={s.search} autocomplete="off" value={value} disabled={disabled} onInput={(e) => onChange(e.currentTarget.value)} />
+    </div>
+  );
+}
+
+/** Every word typed is somewhere in the text. */
+export const matches = (query: string, text: string): boolean => {
+  const t = text.toLowerCase();
+  return query.toLowerCase().split(/\s+/).every((w) => t.includes(w));
+};
+
 /** Opens on hover and on focus. Escape closes it. Drawn at the top of the page so no panel clips it. */
 export function Tooltip({ text, children, class: cls }: { text: ComponentChildren; children: ComponentChildren; class?: string }) {
   const id = useId();
@@ -136,25 +184,47 @@ export function Tooltip({ text, children, class: cls }: { text: ComponentChildre
   );
 }
 
-export function Dialog({ open, title, onClose, children, actions }: { open: boolean; title: string; onClose: () => void; children: ComponentChildren; actions?: ComponentChildren }) {
+export interface DialogProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ComponentChildren;
+  actions?: ComponentChildren;
+  /** For lists: takes more of the page, and only the body scrolls. */
+  wide?: boolean;
+  closeLabel?: string;
+}
+
+export function Dialog({ open, title, onClose, children, actions, wide, closeLabel = "Close" }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // The browser would pick the scrolling body, and ring the whole of it.
+      (d.querySelector<HTMLElement>("[data-first]") ?? d).focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
+  // Closed, not only taken away, so the keyboard goes back to what opened it.
+  useEffect(() => {
+    const d = ref.current;
+    return () => d?.close();
+  }, []);
   return (
-    <dialog ref={ref} class={s.dialog} aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} tabIndex={-1} class={cx(s.dialog, wide && s.wide)} aria-labelledby={id} onClose={(e) => e.currentTarget.isConnected && onClose()} onClick={(e) => e.target === ref.current && onClose()}>
       <div class={s.dialogBody}>
         <h2 id={id} class={s.dialogTitle}>
           {title}
         </h2>
-        {children}
+        <div class={s.dialogContent}>{children}</div>
         <div class={s.dialogActions}>
+          <Button size="md" onClick={onClose}>
+            {closeLabel}
+          </Button>
           {actions}
-          <Button onClick={onClose}>Close</Button>
         </div>
       </div>
     </dialog>

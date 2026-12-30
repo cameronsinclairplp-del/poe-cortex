@@ -69,6 +69,32 @@ describe("against sums done by hand", () => {
   });
 });
 
+describe("a mod only the bench gives", () => {
+  it("is worth its tier among the crafts of its own kind", () => {
+    const file = loadPoolFileFor("Titan Greaves");
+    const base = findBase(file, "Titan Greaves");
+    const tiers = [1, 2, 3].map((n) => file.crafted_mods.find((m) => m.id.replace(/_+$/, "") === `JunMaster2MovementVelocityAndCannotBeChilled${n}`)!).map((m) => real.craftedTier({ file, base }, m));
+    expect(tiers).toEqual([3, 2, 1]);
+  });
+
+  it("finishes at the bench, on a craft of the tier asked for", () => {
+    const { model, graph } = graphFor("Titan Greaves", 84, [{ group: "MovementVelocity", type: "MovementVelocityAndCannotBeChilled", minTier: 2 }]);
+    const s = solveGraph(graph, costs({}));
+    expect(at(s, graph, model.fresh)).toBeLessThan(Infinity);
+    const ids = new Set([...graph.codes].flatMap((c) => model.moves(c)).filter((m) => m.kind === "bench" && m.job?.does === "wanted").flatMap((m) => m.variants.map((v) => v.id.replace(/_+$/, ""))));
+    expect([...ids].sort()).toEqual(["JunMaster2MovementVelocityAndCannotBeChilled2", "JunMaster2MovementVelocityAndCannotBeChilled3"]);
+  });
+});
+
+describe("a target that is too wide", () => {
+  it("says how many states, and what makes it so", () => {
+    const three: Target = [LIFE_FIRE_COLD[0]!, { kOf: 2, options: ["FireResistance", "ColdResistance", "LightningResistance"].map((group) => ({ group, minTier: 3 })) }];
+    const wide = graphFor("Astral Plate", 86, three).model;
+    expect(() => buildGraph(wide, [wide.fresh], undefined, 100)).toThrow(/more than 100 item states.*names 4 mods, 3 of them in one pick/);
+    expect(() => buildGraph(plate.model, [plate.model.fresh], undefined, 100)).toThrow(/names 3 mods.*one fewer/);
+  });
+});
+
 describe("the solve itself", () => {
   const w = costs({ [GREED]: 4, [ORBS.annulment]: 7, "Divine Orb": 200, [SPARE_BASE]: 5, [ORBS.alteration]: 0.1, [ORBS.transmutation]: 0.05, [ORBS.regal]: 0.14, [ORBS.augmentation]: 0.16 });
   const s = solveGraph(plate.graph, w);

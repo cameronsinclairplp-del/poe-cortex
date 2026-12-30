@@ -19,6 +19,8 @@ export interface Profile {
   methodsOff: BuilderId[];
   /** Places not reached yet, so the bench crafts they unlock are left out. */
   benchLocked: string[];
+  /** Bench crafts not unlocked yet, by mod id, where no source says which place unlocks them. */
+  craftsLocked: string[];
   /** Unconfirmed moves switched on. */
   allow: UnconfirmedId[];
   patience: Patience;
@@ -27,7 +29,7 @@ export interface Profile {
 }
 
 export const emptyProfile = (): Profile => ({
-  version: 1, counts: {}, bases: {}, off: [], methodsOff: [], benchLocked: [], allow: [], patience: "normal", skipReplay: false,
+  version: 1, counts: {}, bases: {}, off: [], methodsOff: [], benchLocked: [], craftsLocked: [], allow: [], patience: "normal", skipReplay: false,
 });
 
 const KEY = "cortex-profile";
@@ -59,6 +61,7 @@ export function readProfile(text: string): { profile: Profile } | { error: strin
       off: texts(raw.off),
       methodsOff: known(raw.methodsOff, BUILDERS),
       benchLocked: known(raw.benchLocked, BENCH_PLACES),
+      craftsLocked: texts(raw.craftsLocked),
       allow: known(raw.allow, UNCONFIRMED.flatMap((u) => u.id ?? [])),
       patience: known([raw.patience], PATIENCE)[0] ?? "normal",
       skipReplay: raw.skipReplay === true,
@@ -97,6 +100,6 @@ export function solveOptions(p: Profile, baseId: string): Pick<SolveRequest, "st
   return {
     stash: { ...p.counts, ...(bases === undefined ? {} : { [SPARE_BASE]: bases }) },
     off: p.off, methodsOff: p.methodsOff, allow: p.allow, patience: p.patience,
-    benchLocked: p.benchLocked.flatMap(placesOf),
+    benchLocked: [...p.benchLocked.flatMap(placesOf), ...p.craftsLocked],
   };
 }

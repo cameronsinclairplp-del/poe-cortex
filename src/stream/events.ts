@@ -57,6 +57,8 @@ export interface Outcome {
 export interface RouteStep {
   id: string;
   action: string;
+  /** Where a bench craft unlocks, when it is not there from the start. */
+  unlock?: string;
   outcomes: Outcome[];
 }
 

@@ -1,5 +1,6 @@
 // The inputs that go with the sample stream. Mod wording and tiers are the 3.30 data's own.
-import type { ItemView, PickerMod, TargetView } from "../ui/parts/item.tsx";
+import type { Family } from "../craft/families.ts";
+import type { ItemView, TargetView } from "../ui/views.ts";
 import type { StashView } from "../ui/parts/stash.tsx";
 import { SAMPLE_STASH } from "../stream/sample.ts";
 
@@ -29,12 +30,12 @@ export const sampleStash = (greedTypical: number | null): StashView[] => [
   { ingredient: "Chaos Orb", have: SAMPLE_STASH.chaos, need: null },
 ];
 
-export const SAMPLE_MODS: PickerMod[] = [
-  { id: "l1", side: "prefix", text: "+(175-189) to maximum Life", tier: 1, weight: 1000 },
-  { id: "l2", side: "prefix", text: "+(160-174) to maximum Life", tier: 2, weight: 1000 },
-  { id: "l3", side: "prefix", text: "+(145-159) to maximum Life", tier: 3, weight: 1000 },
-  { id: "f1", side: "suffix", text: "+(46-48)% to Fire Resistance", tier: 1, weight: 1000 },
-  { id: "f2", side: "suffix", text: "+(42-45)% to Fire Resistance", tier: 2, weight: 1000 },
-  { id: "c1", side: "suffix", text: "+(46-48)% to Cold Resistance", tier: 1, weight: 1000 },
-  { id: "s1", side: "suffix", text: "+(51-55) to Strength", tier: 1, weight: 1000 },
+const family = (side: "prefix" | "suffix", type: string, name: string, tiers: [string, number][], from: Family["from"] = "rolls"): Family => ({
+  key: `${type}|${side}|${type}`, group: type, side, type, name, from,
+  tiers: tiers.map(([text, level], i) => ({ id: type + i, tier: i + 1, text, level, weight: from === "rolls" ? 1000 : 0 })),
+});
+export const SAMPLE_FAMILIES: Family[] = [
+  family("prefix", "IncreasedLife", "Maximum Life", [["+(175-189) to maximum Life", 86], ["+(160-174) to maximum Life", 81], ["+(145-159) to maximum Life", 73]]),
+  family("suffix", "FireResistance", "Fire Resistance", [["+(46-48)% to Fire Resistance", 84], ["+(42-45)% to Fire Resistance", 72]]),
+  family("suffix", "ColdResistance", "Cold Resistance", [["+(46-48)% to Cold Resistance", 84]]),
 ];

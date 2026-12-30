@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { cx } from "../cx.ts";
 import { useCounted } from "../motion.ts";
 import { Tooltip } from "./controls.tsx";
+import type { Slot } from "../views.ts";
 import s from "./readouts.module.css";
 
 export interface StatProps {
@@ -31,8 +32,6 @@ export function StatReadout({ label, value, format, size = "xl", unit, note, fro
     </div>
   );
 }
-
-export type Slot = "wanted" | "junk" | "open" | "locked";
 
 const SLOT_WORDS: Record<Slot, string> = { wanted: "wanted", junk: "junk", open: "open", locked: "locked" };
 

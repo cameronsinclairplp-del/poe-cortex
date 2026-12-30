@@ -90,7 +90,10 @@ export function craftedTier(wb: Pick<Workbench, "file" | "base">, mod: CraftedMo
   const max = mod.stats[0]?.max;
   if (max === undefined) return null;
   const like = ladderOf(wb).filter((m) => m.group === mod.groups[0] && m.side === mod.side && m.type === mod.type);
-  return like.length === 0 ? null : 1 + like.filter((m) => m.statMax !== null && m.statMax > max).length;
+  if (like.length > 0) return 1 + like.filter((m) => m.statMax !== null && m.statMax > max).length;
+  // Nothing like it rolls, so it is ranked among the crafts of its own kind.
+  const kin = wb.file.crafted_mods.filter((m) => m.groups[0] === mod.groups[0] && m.side === mod.side && m.type === mod.type);
+  return 1 + kin.filter((m) => m.required_level > mod.required_level).length;
 }
 
 // ---------------------------------------------------------------------------
