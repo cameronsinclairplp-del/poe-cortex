@@ -15,14 +15,14 @@ const DONE = 1;
 const HUBS = 2;
 
 export interface Chain {
-  /** Expected cost to finish from each state. Infinity for a state with no move. */
+  /** Expected cost to finish from each state. What giving up costs, for a state with no move. */
   value: Float64Array<ArrayBuffer>;
   /** How many times each state's move is made on average, starting from one state. */
   visits: (start: number) => Float64Array<ArrayBuffer>;
   hubs: number;
 }
 
-export function solveChain(g: Graph, act: Int32Array, kindCost: Float64Array): Chain {
+export function solveChain(g: Graph, act: Int32Array, kindCost: Float64Array, giveUp = Infinity): Chain {
   const n = g.codes.length;
   const costOf = (i: number): number => kindCost[g.actMove[act[i]!]!]!;
   const tableOf = (i: number) => g.tables[g.actTable[act[i]!]!]!;
@@ -98,6 +98,10 @@ export function solveChain(g: Graph, act: Int32Array, kindCost: Float64Array): C
       if (j === self) continue;
       leave += p;
       if (g.finished[j]) out[at + DONE]! += p;
+      else if (act[j]! < 0) {
+        out[at + DONE]! += p;
+        out[at + COST]! += p * giveUp;
+      }
       else if (hubOf[j] !== NONE) {
         out[at + HUBS + hubOf[j]!]! += p;
         // A state on a shared reroll pays for the reroll. A hub state pays in its own equation.
@@ -151,7 +155,7 @@ export function solveChain(g: Graph, act: Int32Array, kindCost: Float64Array): C
     hubValue[c] = v / away[c]!;
   }
 
-  const value = new Float64Array(n).fill(Infinity);
+  const value = new Float64Array(n).fill(giveUp);
   for (let i = 0; i < n; i++) {
     if (g.finished[i]) value[i] = 0;
     else if (act[i]! < 0) continue;

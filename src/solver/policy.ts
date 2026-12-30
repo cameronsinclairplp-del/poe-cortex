@@ -32,12 +32,21 @@ export interface Solution {
   sweeps: number;
   /** The most any state could still gain by one different move, as a share of its value. */
   worstGap: number;
-  chain: Chain;
+  readonly chain: Chain;
 }
 
 export interface SolveOptions {
   /** Keep to one method plus the common moves. */
   builder?: BuilderId;
+  /** Leaves out what cannot be paid for. */
+  can?: (v: Variant) => boolean;
+  /** The move to make where the route would stop, or -1. See `bestChance`. */
+  otherwise?: Int32Array;
+  /**
+   * What it costs to stop with the item unfinished. Without it only routes that are sure to finish
+   * count. With it a gamble that can end nowhere is weighed like anything else.
+   */
+  giveUp?: number;
   onSweep?: (sweep: number, change: number, changed: Uint32Array) => void;
 }
 
@@ -59,6 +68,7 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
     if (options.builder && !builderMay(options.builder, m)) return null;
     let best: Variant | null = null;
     for (const v of m.variants) {
+      if (options.can && !options.can(v)) continue;
       let c = costs.click;
       for (const [name, many] of Object.entries(v.uses)) c += costs.of(name) * many;
       if (c < kindCost[k]!) {
@@ -69,11 +79,12 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
     return best;
   });
 
+  const giveUp = options.giveUp ?? Infinity;
   const act = firstRoute(g, kindCost);
   const live: number[] = [];
-  for (let i = 0; i < n; i++) if (act[i]! >= 0) live.push(i);
-  // A move that could end where nothing is sure to finish is never taken.
-  const usable = g.tables.map((t) => t.to.every((s) => g.finished[s] === 1 || act[s]! >= 0));
+  for (let i = 0; i < n; i++) if (act[i]! >= 0 || (giveUp < Infinity && !g.finished[i])) live.push(i);
+  // Unless giving up has a price, a move that could end where nothing is sure to finish is never taken.
+  const usable = g.tables.map((t) => giveUp < Infinity || t.to.every((s) => g.finished[s] === 1 || act[s]! >= 0));
 
   let value = new Float64Array(n).fill(Infinity);
   const expected = new Float64Array(g.tables.length);
@@ -91,7 +102,7 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
   let worstGap = 0;
   let chain: Chain;
   for (;;) {
-    chain = solveChain(g, act, kindCost);
+    chain = solveChain(g, act, kindCost, giveUp);
     const next = chain.value;
     sweeps++;
     let change = 0;
@@ -112,8 +123,12 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
     for (const i of live) {
       const now = value[i]!;
       let best = now;
-      let pick = -1;
-      let worked = Infinity;
+      let pick = act[i]!;
+      let worked = act[i]! < 0 ? giveUp : Infinity;
+      if (giveUp < best) {
+        best = giveUp;
+        pick = -1;
+      }
       for (let a = g.actFrom[i]!; a < g.actFrom[i + 1]!; a++) {
         const c = kindCost[g.actMove[a]!]!;
         const t = g.actTable[a]!;
@@ -129,7 +144,7 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
       // Also counts a value that is not what its own move costs, so a bad solve cannot pass.
       worstGap = Math.max(worstGap, gap, Math.abs(now - worked) / (1 + Math.abs(now)));
       // Switching on rounding noise could go round for ever.
-      if (pick >= 0 && gap > 1e-10) {
+      if (pick !== act[i] && gap > 1e-10) {
         act[i] = pick;
         switched++;
       }
@@ -137,10 +152,18 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
     if (switched === 0 || sweeps === MAX_SWEEPS) break;
   }
 
+  const settled = chain;
+  const { otherwise } = options;
+  const picked = otherwise ? act.map((a, i) => (a < 0 ? otherwise[i]! : a)) : act;
+  let full: Chain | null = picked === act ? settled : null;
+
   return {
-    value, act, sweeps, worstGap, chain,
+    value, act: picked, sweeps, worstGap,
+    get chain() {
+      return (full ??= solveChain(g, picked, kindCost, giveUp));
+    },
     moveOf: (i) => {
-      const a = act[i]!;
+      const a = picked[i]!;
       if (a < 0) return null;
       const k = g.actMove[a]!;
       return { move: g.kinds[k]!, variant: kindVariant[k]!, cost: kindCost[k]!, table: g.actTable[a]! };
@@ -189,6 +212,16 @@ function firstRoute(g: Graph, kindCost: Float64Array): Int32Array {
     if (reach.every((r, i) => r === sure[i])) return act;
     sure = reach;
   }
+}
+
+/**
+ * The move with the best chance of ever finishing, from every state that has any chance at all. What
+ * it spends does not count, only what it may use.
+ */
+export function bestChance(g: Graph, can: (v: Variant) => boolean): Int32Array {
+  // Failing costs 1, so what is left to minimise is the chance of it. The sliver per move stops it
+  // going round for nothing.
+  return solveGraph(g, { of: () => 0, click: 1e-8 }, { can, giveUp: 1 }).act;
 }
 
 /** How many times the route makes the move of each state, on average, starting from one of them. */

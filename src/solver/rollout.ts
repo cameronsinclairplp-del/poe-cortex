@@ -36,17 +36,17 @@ export interface Rollout {
   paths: SampledPath[];
 }
 
-const PATH_LENGTH = 24;
-const PATH_START = 4;
+export const PATH_LENGTH = 24;
+export const PATH_START = 4;
 const BATCHES = 40;
 
-interface Pick {
+export interface Pick {
   to: number[];
   /** Running total of the chances. */
   upTo: number[];
 }
 
-interface Node {
+export interface Node {
   cost: number;
   uses: readonly (readonly [ingredient: number, many: number])[];
   /** Chance of landing on a state that calls for the same reroll again. */
@@ -55,7 +55,7 @@ interface Node {
   leave: Pick;
 }
 
-function pickFrom(p: Pick, rng: Rng): number {
+export function pickFrom(p: Pick, rng: Rng): number {
   const r = rng() * p.upTo[p.upTo.length - 1]!;
   let lo = 0;
   let hi = p.upTo.length - 1;
@@ -72,13 +72,12 @@ function toPick(list: readonly (readonly [to: number, chance: number])[]): Pick 
   return { to: list.map(([to]) => to), upTo: list.map(([, p]) => (sum += p)) };
 }
 
-export function rollout(g: Graph, s: Solution, start: number, options: RolloutOptions): Rollout {
-  if (!(s.value[start]! < Infinity)) throw new Error("no route from here is sure to finish");
-  const names: string[] = [];
-  const used: Float64Array[] = [];
+/** The move to make in a state, ready to roll. null when there is none to make. */
+export type Player = (state: number) => Node | null;
+
+export function makePlayer(g: Graph, s: Solution, indexOf: (ingredient: string) => number): Player {
   const nodes = new Map<string, Node>();
   const at = new Map<number, Node | null>();
-
   const makeNode = (i: number): Node | null => {
     const m = s.moveOf(i);
     if (!m) return null;
@@ -97,14 +96,7 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
     });
     const node: Node = {
       cost: m.cost,
-      uses: Object.entries(m.variant.uses).map(([name, many]) => {
-        let k = names.indexOf(name);
-        if (k < 0) {
-          k = names.push(name) - 1;
-          used.push(new Float64Array(options.crafts));
-        }
-        return [k, many] as const;
-      }),
+      uses: Object.entries(m.variant.uses).map(([name, many]) => [indexOf(name), many] as const),
       again: stay.reduce((a, [, p]) => a + p, 0),
       stay: stay.length > 0 ? toPick(stay) : null,
       leave: toPick(leave),
@@ -112,11 +104,25 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
     nodes.set(key, node);
     return node;
   };
-  const nodeOf = (i: number): Node | null => {
+  return (i) => {
     let node = at.get(i);
     if (node === undefined) at.set(i, (node = makeNode(i)));
     return node;
   };
+}
+
+export function rollout(g: Graph, s: Solution, start: number, options: RolloutOptions): Rollout {
+  if (!(s.value[start]! < Infinity)) throw new Error("no route from here is sure to finish");
+  const names: string[] = [];
+  const used: Float64Array[] = [];
+  const nodeOf = makePlayer(g, s, (name) => {
+    let k = names.indexOf(name);
+    if (k < 0) {
+      k = names.push(name) - 1;
+      used.push(new Float64Array(options.crafts));
+    }
+    return k;
+  });
 
   const rng = makeRng(options.seed);
   const cost = new Float64Array(options.crafts);
