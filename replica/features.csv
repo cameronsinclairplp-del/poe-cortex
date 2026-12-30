@@ -1,49 +1,49 @@
 feature,area,priority,original,clone,notes
-Paste an item copied with Ctrl+Alt+C,input,must,yes,no,Parser carried from poe1-craft-advisor
-Paste anywhere on the page to load an item,input,should,yes,no,
-Import a target from a Path of Building code,input,must,yes,no,Tier comes from which tier's range holds the value
-Import from a pobb.in link,input,could,yes,no,Fall back to pasting the code if the browser is refused
-Pick one rare item from the imported build,input,must,yes,no,
-Build a target by picking mods from the base's own list,input,must,yes,no,
-Start from a fresh base at a chosen item level,input,must,yes,no,
-Parse errors name the line that failed,input,must,yes,no,
-Tick up to four must-have mods each with a lowest tier,target,must,yes,no,
-Group mods as any k of n,target,must,yes,partial,States done; the picker is milestone 7
-Show the state count and refuse above the cap with the reason,target,must,yes,no,
-Lowest item level the target needs,target,must,yes,no,From the mods' required levels
-A bench craft as part of the target,target,should,yes,no,
-Next step for the item in hand,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Route as ordered steps with what to do on each outcome,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Runner-up method with the gap,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Best route per method side by side,solver,should,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-This item against starting on a fresh base,solver,should,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Basic orbs,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Essences,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
-Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,partial,Solved; one and two mod locks wait on question 3; on the screen for the set crafts; your own item is milestone 7
-Bench rerolls of three mods and one mod,solver,should,yes,no,Off until confirmed in game
-Abyss jewels,solver,must,yes,partial,Solved and in the event stream; on the screen for the set crafts; your own item is milestone 7
+Paste an item copied with Ctrl+Alt+C,input,must,yes,yes,
+Paste anywhere on the page to load an item,input,should,yes,yes,Not into a field or an open dialog
+Import a target from a Path of Building code,input,must,yes,yes,Tier comes from which tier's range holds the value
+Import from a pobb.in link,input,could,yes,partial,Says to paste the code: the site sends no permission for other pages to read it
+Pick one rare item from the imported build,input,must,yes,yes,
+Build a target by picking mods from the base's own list,input,must,yes,yes,Every tier with its level and weight; tiers above the item level say what they need
+Start from a fresh base at a chosen item level,input,must,yes,yes,
+Parse errors name the line that failed,input,must,yes,yes,
+Tick up to four must-have mods each with a lowest tier,target,must,yes,yes,
+Group mods as any k of n,target,must,yes,yes,
+Show the state count and refuse above the cap with the reason,target,must,yes,yes,"The cap is 150,000 states"
+Lowest item level the target needs,target,must,yes,yes,From the mods' required levels
+A bench craft as part of the target,target,should,yes,yes,Bench-only and essence-only mods can be picked too
+Next step for the item in hand,solver,must,yes,yes,Solved for your own item
+Route as ordered steps with what to do on each outcome,solver,must,yes,yes,Solved for your own item
+Runner-up method with the gap,solver,must,yes,yes,Solved for your own item
+Best route per method side by side,solver,should,yes,yes,Solved for your own item
+This item against starting on a fresh base,solver,should,yes,yes,Solved for your own item
+Basic orbs,solver,must,yes,yes,Solved for your own item
+Essences,solver,must,yes,yes,Solved for your own item
+Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,partial,Bench crafts and full locks work; one and two mod locks wait on question 3
+Bench rerolls of three mods and one mod,solver,should,yes,no,"Off until confirmed in game, question 4"
+Abyss jewels,solver,must,yes,yes,Solved for your own item
 Fossils,solver,could,yes,no,Version 1.1
 Harvest,solver,could,yes,no,Version 1.2
 Eldritch implicits,solver,could,yes,no,
 Odds within 5% of Craft of Exile on every parity scenario,solver,must,yes,yes,15 of 15: ten gear three jewel two alteration
 Same inputs and seed give the same answer,solver,must,yes,yes,
 First answer inside 5 seconds for a three mod body armour,solver,should,yes,yes,0.13 to 0.21 s in the browser worker
-Chance of finishing with the currency you will spend,ssf,must,yes,partial,In the solve and its events; on screen for the set crafts; your own item is milestone 7
-Asks for counts of only the currencies in the route,ssf,must,yes,partial,No chance is given until everything a typical craft uses has a count; on screen for the set crafts; your own item is milestone 7
-Names what runs out first,ssf,must,yes,partial,From the simulated crafts; on screen for the set crafts; your own item is milestone 7
-Re-plans around a shortage,ssf,must,yes,partial,A route is solved for every stock level a craft runs into; on screen for the set crafts; your own item is milestone 7
-Spare bases counted as a currency,ssf,must,yes,partial,Counted for each base type; on screen at milestone 7
-Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,partial,Saved in the browser and read by the solve; on screen at milestone 7
-Turn off a currency or method you cannot get,ssf,must,yes,partial,Works in the solve; on screen at milestone 7
-Shortfall list of need have and short,ssf,must,yes,partial,Need and have are in the events; on screen for the set crafts; your own item is milestone 7
+Chance of finishing with the currency you will spend,ssf,must,yes,yes,
+Asks for counts of only the currencies in the route,ssf,must,yes,yes,No chance is given until everything a typical craft uses has a count
+Names what runs out first,ssf,must,yes,yes,From the simulated crafts
+Re-plans around a shortage,ssf,must,yes,yes,A route is solved for every stock level a craft runs into
+Spare bases counted as a currency,ssf,must,yes,yes,Counted for each base type
+Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,yes,Saved in the browser
+Turn off a currency or method you cannot get,ssf,must,yes,yes,
+Shortfall list of need have and short,ssf,must,yes,yes,
 Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,yes,Worst 2.21 points over 135 random crafts it was not tuned on; most start from an item in hand
-No trade selling or prices on screen,ssf,must,yes,no,
-Export and import the profile,ssf,could,yes,partial,Reads and writes the file; what it does not know is dropped; on screen at milestone 7
-Where each currency and essence comes from with its source cited,sourcing,must,yes,partial,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery listed as missing; on screen for the set crafts; your own item is milestone 7
-Where the base drops and the area level needed,sourcing,must,yes,partial,From base drop level and the target's item level; on screen for the set crafts; your own item is milestone 7
-Where each bench craft unlocks,sourcing,should,yes,partial,660 of 743 from the cited page; the rest say nothing; on screen at milestone 7
-Essence upgrade path,sourcing,should,yes,partial,From the tiers in the game data; on screen for the set crafts; your own item is milestone 7
-Unchecked sourcing notes marked as unchecked,sourcing,must,yes,partial,Every entry is unchecked until Cameron confirms it; on screen for the set crafts; your own item is milestone 7
+No trade selling or prices on screen,ssf,must,yes,yes,Prices only weigh how scarce each currency is; no price is shown
+Export and import the profile,ssf,could,yes,yes,What it does not know is dropped
+Where each currency and essence comes from with its source cited,sourcing,must,yes,yes,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery say no source yet
+Where the base drops and the area level needed,sourcing,must,yes,yes,From base drop level and the target's item level; four special tags have no source yet and say so
+Where each bench craft unlocks,sourcing,should,yes,yes,"On the route's bench steps; 660 of 743 from the cited page, the rest say it is not known"
+Essence upgrade path,sourcing,should,yes,yes,From the tiers in the game data
+Unchecked sourcing notes marked as unchecked,sourcing,must,yes,yes,Every entry is unchecked until Cameron confirms it
 Swarm with one light for each possible item state,theatre,must,yes,yes,run from the real solve on the set crafts
 Swarm lights follow the real solve sweep by sweep,theatre,must,yes,yes,run from the real solve on the set crafts
 Simulated crafts shown as sparks along the route,theatre,must,yes,yes,run from the real solve on the set crafts
@@ -73,8 +73,8 @@ Data and price dates shown on screen,data,must,yes,yes,run from the real solve o
 One command rebuilds the data after a patch,data,must,yes,yes,npm run build-data
 Public GitHub repo with a required test check,platform,must,yes,yes,
 Live on GitHub Pages,platform,must,yes,yes,
-Installs as an app and works offline,platform,should,yes,no,
-Share link that restores the item and target,platform,could,yes,no,
+Installs as an app and works offline,platform,should,yes,no,Milestone 8
+Share link that restores the item and target,platform,could,yes,no,A reload brings back the last item and target
 Fan-site disclaimer and MIT licence,platform,must,yes,yes,
 Wallet profit order book and trade tape content,reference,must,yes,skip,R1 trading content; not ours
 Starship telemetry and dock schedule,reference,must,yes,skip,R2 content; not ours

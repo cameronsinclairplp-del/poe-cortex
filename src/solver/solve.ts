@@ -472,8 +472,14 @@ function needsOf(r: Rollout, used: Map<string, number>, costs: Costs): { needs: 
     const ninety = s ? quantile(s, 0.9) : 0;
     return { ingredient, typical: ninety === 0 ? null : quantile(s!, 0.5), ninety: ninety === 0 ? null : ninety, have: null, source: null };
   });
-  const s = order.length > 0 && enough ? sorted.get(order[0]!) : undefined;
-  if (!s) return { needs, curve: [], curveOf: order[0] ?? "" };
+  // Something every craft uses the same number of, like one spare base, has no odds to draw.
+  const varies = (name: string): boolean => {
+    const s = sorted.get(name);
+    return s !== undefined && s[0]! < quantile(s, 0.9);
+  };
+  const main = order.find(varies) ?? order[0];
+  const s = main !== undefined && enough ? sorted.get(main) : undefined;
+  if (!s) return { needs, curve: [], curveOf: main ?? "" };
   const last = Math.max(1, quantile(s, 0.97));
   const step = Math.max(1, Math.ceil(last / 40));
   const curve: CurvePoint[] = [];
@@ -482,7 +488,7 @@ function needsOf(r: Rollout, used: Map<string, number>, costs: Costs): { needs: 
     while (n < s.length && s[n]! <= x) n++;
     curve.push({ used: x, chance: n / s.length });
   }
-  return { needs, curve, curveOf: order[0]! };
+  return { needs, curve, curveOf: main! };
 }
 
 function usesText(used: Map<string, number>, costs: Costs): string {

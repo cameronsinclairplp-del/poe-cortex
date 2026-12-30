@@ -65,9 +65,9 @@ export const placesOf = (place: string): readonly string[] => (Object.hasOwn(boo
 
 const placeOf = new Map(Object.entries(book.bench.unlocks).flatMap(([place, ids]) => ids.map((id) => [id, place] as const)));
 
-/** Where a bench craft unlocks, or null when no source has been found. */
-export function unlockOf(modId: string): Source | null {
+/** Where a bench craft unlocks, or null when no source has been found. `place` is null for one there from the start. */
+export function unlockOf(modId: string): (Source & { place: string | null }) | null {
   const place = placeOf.get(modId);
   if (!place) return null;
-  return { text: place === "Default" ? "On the bench from the start" : `Unlocks in ${place}`, cite: book.bench.cite, checked: book.bench.checked || null };
+  return { place: place === "Default" ? null : place, text: place === "Default" ? "On the bench from the start" : `Unlocks in ${place}`, cite: book.bench.cite, checked: book.bench.checked || null };
 }

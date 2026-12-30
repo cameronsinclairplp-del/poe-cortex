@@ -45,20 +45,32 @@ export function familiesOf(file: PoolFile, base: BaseRecord): Family[] {
   const pool = buildPool(file, base, 1000).pool.filter((m) => m.tier !== null);
   for (const essence of [false, true])
     for (const m of pool.filter((x) => x.essenceOnly === essence)) add(essence ? "essence" : "rolls", m, { tier: m.tier!, text: file.mods[m.index]!.text, level: essence ? 1 : m.level, weight: m.weight });
-  for (const { mod, meta } of benchOptions(file)) {
+  const bench = benchOptions(file);
+  // A lock steers a craft and is gone at the end, in part or in full, so it is not something to ask for.
+  const locks = new Set(bench.flatMap((b) => (b.meta ? b.mod.groups : [])));
+  for (const { mod } of bench) {
     const tier = craftedTier({ file, base }, mod);
-    if (!meta && mod.groups.length === 1 && tier !== null) add("bench", { id: mod.id, group: mod.groups[0]!, side: mod.side, type: mod.type }, { tier, text: mod.text, level: mod.required_level, weight: 0 });
+    if (mod.groups.length === 1 && !locks.has(mod.groups[0]!) && tier !== null) add("bench", { id: mod.id, group: mod.groups[0]!, side: mod.side, type: mod.type }, { tier, text: mod.text, level: mod.required_level, weight: 0 });
   }
   for (const f of out.values()) {
     f.tiers.sort((a, b) => a.tier - b.tier);
-    const name = shortText(f.tiers[0]!.text.replace(/ and /g, "\n")) || f.tiers[0]!.text;
+    // One tier has one set of numbers, and a long line makes no sense without them.
+    const only = f.tiers.length === 1 && f.from !== "rolls";
+    const name = only ? f.tiers[0]!.text : shortText(f.tiers[0]!.text.replace(/ and /g, "\n")).replace(/^of /, "") || f.tiers[0]!.text;
     f.name = name.charAt(0).toUpperCase() + name.slice(1);
   }
   // Two families can read the same, such as flat and increased armour. Say which is which.
   const all = [...out.values()];
-  for (const f of all) {
-    const twins = all.filter((x) => x !== f && x.name === f.name);
-    if (twins.length > 0) f.name = twins.every((x) => x.side !== f.side) ? `${f.name} (${f.side})` : f.tiers[0]!.text;
+  const apart: ((f: Family) => string)[] = [
+    (f) => (/^\S+% increased /.test(f.tiers[0]!.text) ? `Increased ${f.name}` : f.name),
+    (f) => (f.from === "rolls" ? f.name : `${f.name}, ${f.from}`),
+    (f) => `${f.name} (${f.side})`,
+    (f) => f.tiers[0]!.text,
+  ];
+  for (const rename of apart) {
+    const times = new Map<string, number>();
+    for (const f of all) times.set(f.name, (times.get(f.name) ?? 0) + 1);
+    for (const f of all) if (times.get(f.name)! > 1) f.name = rename(f);
   }
   return all;
 }

@@ -1,0 +1,95 @@
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-5);
+}
+.columnTitle {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--text-muted);
+  font: var(--type-xs);
+}
+.weightHead {
+  margin-left: auto;
+}
+.num {
+  font: var(--type-num-sm);
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.family,
+.tier {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: var(--type-base);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease);
+}
+.family {
+  grid-template-columns: 1fr auto;
+}
+.tier {
+  grid-template-columns: 28px 1fr auto;
+}
+.family:hover,
+.tier:hover:not(:disabled) {
+  background: var(--surface);
+}
+.family[aria-expanded="true"] {
+  background: var(--surface);
+}
+.tier:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.picked {
+  border-left-color: var(--accent);
+}
+.tiers {
+  padding: 0 0 var(--space-3);
+  background: var(--surface);
+}
+.tierNo,
+.weight {
+  color: var(--text-muted);
+  font: var(--type-num-sm);
+  line-height: 20px;
+}
+.weight {
+  text-align: right;
+}
+.tier:disabled .tierNo,
+.tier:disabled .weight {
+  color: inherit;
+}
+.note {
+  display: block;
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.quiet {
+  margin: 0;
+  color: var(--text-faint);
+}
+.full {
+  margin: 0;
+  color: var(--text-muted);
+}

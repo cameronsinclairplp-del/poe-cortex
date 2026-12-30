@@ -191,14 +191,35 @@
     transform: translateY(8px);
   }
 }
+.dialog:focus {
+  outline: none;
+}
+.wide {
+  width: min(960px, calc(100vw - var(--space-7)));
+}
 .dialogBody {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-5);
+  max-height: calc(100dvh - var(--space-8));
   padding: var(--space-6);
+}
+.wide .dialogBody {
+  height: min(800px, calc(100dvh - var(--space-8)));
 }
 .dialogTitle {
   margin: 0;
   font: var(--type-lg);
+}
+.dialogContent {
+  /* Holds the labels only a screen reader sees, and keeps the focus ring off the clipped edge. */
+  position: relative;
+  min-height: 0;
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  overflow: auto;
+  scrollbar-color: var(--border-input) transparent;
+  scrollbar-width: thin;
 }
 .dialogActions {
   display: flex;
@@ -224,4 +245,46 @@
 }
 .dialogBody p {
   margin: 0;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+.checkOff {
+  color: var(--text-faint);
+  cursor: default;
+}
+.checkNote {
+  display: block;
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.checkOff .checkNote {
+  color: var(--text-faint);
+}
+.searchField {
+  display: grid;
+  gap: var(--space-2);
+}
+.search {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--hairline) solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: var(--type-base);
 }

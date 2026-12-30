@@ -97,6 +97,7 @@ export function RouteLadder({ route, current }: { route: readonly RouteStep[]; c
           </span>
           <div>
             <p class={s.stepAction}>{step.action}</p>
+            {step.unlock && <p class={s.unlock}>{step.unlock}</p>}
             <ol class={s.outcomes}>
               {step.outcomes.map((o) => (
                 <li key={o.when} class={s.outcome}>

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
 import { cx } from "../cx.ts";
+import { Button } from "./controls.tsx";
 import { SlotMark } from "./readouts.tsx";
 import s from "./frame.module.css";
 
@@ -15,6 +16,7 @@ export interface TopBarProps {
   status: SolveStatus;
   /** Says so in words wherever the sample stream is on screen. */
   sample?: boolean;
+  onProfile?: () => void;
 }
 
 const statusText = (st: SolveStatus): string => {
@@ -40,7 +42,7 @@ function Clock() {
   return <time class={s.num}>{time}</time>;
 }
 
-export function TopBar({ league, patch, dataDate, priceDate, status, sample }: TopBarProps) {
+export function TopBar({ league, patch, dataDate, priceDate, status, sample, onProfile }: TopBarProps) {
   return (
     <header class={s.topbar}>
       <p class={s.mark}>
@@ -61,6 +63,11 @@ export function TopBar({ league, patch, dataDate, priceDate, status, sample }: T
       <span role="status" class="sr-only">
         {status.kind === "solving" ? "Solving" : status.kind === "solved" ? "Solved" : status.kind === "error" ? "The solve stopped" : ""}
       </span>
+      {onProfile && (
+        <Button variant="text" onClick={onProfile}>
+          Profile
+        </Button>
+      )}
       <Clock />
     </header>
   );

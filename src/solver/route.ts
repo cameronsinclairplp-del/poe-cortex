@@ -3,6 +3,7 @@
 // no simulated craft happened to land on still gets the right next step.
 
 import type { Outcome, RouteStep } from "../stream/events.ts";
+import { unlockOf } from "../sourcing/sourcing.ts";
 import type { Graph } from "./graph.ts";
 import type { Solution } from "./policy.ts";
 import { list, type Words } from "./words.ts";
@@ -62,11 +63,12 @@ export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: n
     }
     const m = s.moveOf(firstWith(g, s, step))!;
     const action = words.move(m.move, m.variant);
+    const about = m.move.kind === "bench" ? { action, ...unlocks(m.variant.id) } : { action };
     const go = (to: number): string => (to === 0 ? "Finished" : to === here ? "Do it again" : to === PASTE ? "Paste the item again" : `Go to step ${to}`);
     if (groups.size === 1) {
       const [to] = groups.keys();
       const only: Outcome = { chance: null, when: to === 0 ? "Then it is done" : "Then", then: go(to!), ...(to === 0 ? { ends: "finished" as const } : {}) };
-      return { id: String(step), action, outcomes: [only] };
+      return { id: String(step), ...about, outcomes: [only] };
     }
     const told = tellApart(g, groups, words);
     const rest = pickRest(told, here);
@@ -79,8 +81,14 @@ export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: n
         then: go(to),
         ...(to === 0 ? { ends: "finished" as const } : {}),
       }));
-    return { id: String(step), action, outcomes };
+    return { id: String(step), ...about, outcomes };
   });
+}
+
+function unlocks(modId: string): { unlock?: string } {
+  const from = unlockOf(modId);
+  if (!from) return { unlock: "Where this craft unlocks is not known here yet" };
+  return from.place === null ? {} : { unlock: from.text };
 }
 
 /** Where to go when the page has no step for a result. */

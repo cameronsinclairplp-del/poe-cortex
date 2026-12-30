@@ -47,6 +47,14 @@
   display: grid;
   gap: var(--space-5);
 }
+.hint,
+.failed {
+  margin: 0;
+  color: var(--text-faint);
+}
+.failed {
+  color: var(--danger);
+}
 
 .deck {
   display: grid;

@@ -56,8 +56,7 @@
   color: var(--text-muted);
 }
 .mods,
-.picks,
-.pickerRows {
+.picks {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -152,51 +151,8 @@
   stroke-width: 1.25;
 }
 
-.picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-}
-.search {
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: var(--hairline) solid var(--border-input);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: var(--type-base);
-}
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-6);
-}
-.columnTitle {
-  margin: var(--space-3) 0;
-  color: var(--text-muted);
-  font: var(--type-xs);
-}
-.pickerRow {
-  display: grid;
-  grid-template-columns: 1fr 28px 56px;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text);
-  font: var(--type-base);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease);
-}
-.pickerRow:hover {
-  background: var(--surface-raised);
-}
-.weight {
-  color: var(--text-faint);
-  font: var(--type-num-sm);
-  line-height: 20px;
-  text-align: right;
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
 }

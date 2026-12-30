@@ -56,6 +56,14 @@ describe("a pasted item", () => {
     reaches(screen(s, m));
   });
 
+  it("draws the odds against something whose use varies, not the one spare base every craft takes", async () => {
+    const s = await subjectFromPaste(readFixture("rare-body-armour-fractured-delve-eldritch-heist-enchant").text, files);
+    const v = screen(s, musts(s, ["IncreasedLife", 2], ["BaseLocalDefences", 2, "LocalEnergyShield"]));
+    expect(v.needs.map((n) => n.ingredient)).toContain("Spare base");
+    expect(v.curveOf).toMatch(/Essence/);
+    expect(v.curve.length).toBeGreaterThan(3);
+  });
+
   it("shows each mod as it stands against the target", async () => {
     const s = await subjectFromPaste(readFixture("rare-body-armour-fractured-delve-eldritch-heist-enchant").text, files);
     const v = itemView(s, musts(s, ["DefencesPercent", 1, "LocalEnergyShieldPercent"]));

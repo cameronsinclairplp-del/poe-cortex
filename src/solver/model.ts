@@ -142,7 +142,7 @@ interface PoolEntry {
 export class TargetError extends Error {}
 
 export const MAX_PICKS = 4;
-const MAX_OPTIONS = 8;
+export const MAX_OPTIONS = 8;
 
 export class Model {
   readonly options: readonly Option[];

@@ -22,6 +22,8 @@ describe("the mods of a base", () => {
 
   it("all have different names", () => {
     expect(new Set(families.map((f) => f.name)).size).toBe(families.length);
+    // A name covers every tier, so it has no tier's numbers in it.
+    expect(families.filter((f) => f.tiers.length > 1 && /\(\d+-\d+\)/.test(f.name)).map((f) => f.name)).toEqual([]);
   });
 });
 

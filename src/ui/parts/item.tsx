@@ -1,18 +1,19 @@
-import { useId, useState } from "preact/hooks";
-import { count, cx } from "../cx.ts";
+import { useId } from "preact/hooks";
+import { cx } from "../cx.ts";
 import { Button } from "./controls.tsx";
-import type { ItemView, ModView, Side, TargetView } from "../views.ts";
+import type { ItemView, ModView, TargetView } from "../views.ts";
 import { SlotPips } from "./readouts.tsx";
 import s from "./item.module.css";
 
 export interface PasteZoneProps {
   onPaste?: (text: string) => void;
   onImport?: () => void;
+  onFresh?: () => void;
   error?: string | null;
   compact?: boolean;
 }
 
-export function PasteZone({ onPaste, onImport, error, compact }: PasteZoneProps) {
+export function PasteZone({ onPaste, onImport, onFresh, error, compact }: PasteZoneProps) {
   const id = useId();
   return (
     <div class={s.paste}>
@@ -35,10 +36,19 @@ export function PasteZone({ onPaste, onImport, error, compact }: PasteZoneProps)
           {error}
         </p>
       )}
-      {onImport && (
-        <Button variant="text" onClick={onImport}>
-          Import a Path of Building target
-        </Button>
+      {(onImport || onFresh) && (
+        <div class={s.ways}>
+          {onFresh && (
+            <Button variant="text" onClick={onFresh}>
+              {compact ? "Use a fresh base" : "Start from a fresh base"}
+            </Button>
+          )}
+          {onImport && (
+            <Button variant="text" onClick={onImport}>
+              Import from Path of Building
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -77,7 +87,7 @@ export function ItemCard({ item }: { item: ItemView }) {
       <SlotPips prefixes={item.prefixes} suffixes={item.suffixes} />
       <ul class={s.mods}>
         {item.mods.map((m) => (
-          <ModRow key={m.text} mod={m} />
+          <ModRow key={m.side + m.text} mod={m} />
         ))}
       </ul>
     </div>
@@ -116,63 +126,5 @@ export function TargetList({ picks, onRemove }: { picks: readonly TargetView[]; 
         <TargetPick key={p.id} pick={p} {...(onRemove ? { onRemove } : {})} />
       ))}
     </ul>
-  );
-}
-
-export interface PickerMod {
-  id: string;
-  side: Side;
-  text: string;
-  tier: number;
-  weight: number;
-}
-
-/** The base's own mods in two columns. `mods` is null while the class file loads. */
-export function ModPicker({ mods, onPick }: { mods: readonly PickerMod[] | null; onPick?: (m: PickerMod) => void }) {
-  const id = useId();
-  const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = mods?.filter((m) => words.every((w) => m.text.toLowerCase().includes(w))) ?? [];
-  const column = (side: Side, title: string) => {
-    const rows = found.filter((m) => m.side === side);
-    return (
-      <div>
-        <h3 class={s.columnTitle}>
-          {title} <span class={s.num}>{rows.length}</span>
-        </h3>
-        <ul class={s.pickerRows}>
-          {rows.map((m) => (
-            <li key={m.id}>
-              <button type="button" class={s.pickerRow} onClick={() => onPick?.(m)}>
-                <span>{m.text}</span>
-                <span class={s.tier}>T{m.tier}</span>
-                <span class={s.weight}>
-                  {count(m.weight)}
-                  <span class="sr-only"> weight</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  };
-  return (
-    <div class={s.picker}>
-      <label for={id} class={s.pasteLabel}>
-        Search this base's mods
-      </label>
-      <input id={id} type="search" class={s.search} value={query} disabled={mods === null} onInput={(e) => setQuery(e.currentTarget.value)} />
-      {mods === null ? (
-        <p class={s.quiet}>Loading the mods for this base</p>
-      ) : found.length === 0 ? (
-        <p class={s.quiet}>No mod on this base matches "{query}"</p>
-      ) : (
-        <div class={s.columns}>
-          {column("prefix", "Prefixes")}
-          {column("suffix", "Suffixes")}
-        </div>
-      )}
-    </div>
   );
 }

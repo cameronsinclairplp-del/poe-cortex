@@ -11,12 +11,13 @@ import { CheckFlag, MethodTable, NextStepCard, RouteLadder } from "../ui/parts/a
 import { Button, Dialog, NumberField, SegmentedControl, Toast, Tooltip } from "../ui/parts/controls.tsx";
 import { OddsCurve, Tape } from "../ui/parts/deck.tsx";
 import { Footer, Panel, TopBar } from "../ui/parts/frame.tsx";
-import { ItemCard, ModPicker, ModRow, PasteZone, TargetList } from "../ui/parts/item.tsx";
+import { ItemCard, ModRow, PasteZone, TargetList } from "../ui/parts/item.tsx";
+import { ModPicker } from "../ui/parts/picker.tsx";
 import { ProgressTicks, SlotMark, SlotPips, StatReadout } from "../ui/parts/readouts.tsx";
 import { CrewFeed, SwarmStage } from "../ui/parts/stage.tsx";
 import { NeedsTable, SourceNote, StashRow } from "../ui/parts/stash.tsx";
 import { usePlayerClock } from "../ui/usePlayer.ts";
-import { SAMPLE_ITEM, SAMPLE_MODS } from "./sampleInputs.ts";
+import { SAMPLE_ITEM, SAMPLE_FAMILIES } from "./sampleInputs.ts";
 import s from "./design.module.css";
 
 const EVENTS = sampleStream({ seed: 7 });
@@ -196,11 +197,11 @@ export function DesignPage() {
           </State>
           <State name="Picker" double>
             <div class={s.picker}>
-              <ModPicker mods={SAMPLE_MODS} onPick={(m) => setToast(`Added ${m.text}`)} />
+              <ModPicker families={SAMPLE_FAMILIES} ilvl={84} picked={new Map([["FireResistance|suffix|FireResistance", 2]])} onPick={(_, t) => setToast(`Added ${t.text}`)} />
             </div>
           </State>
           <State name="Picker, loading">
-            <ModPicker mods={null} />
+            <ModPicker families={null} ilvl={84} />
           </State>
         </Part>
 

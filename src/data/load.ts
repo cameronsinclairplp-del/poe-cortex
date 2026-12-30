@@ -1,7 +1,7 @@
 // Fetches what the site was built with: game data, one file per item class, and the price snapshot.
 // Each file is asked for once. Nothing here talks to any other site.
 
-import { poolFileName, type DataIndex, type PoolFile } from "../engine/types.ts";
+import { poolFileName, type DataIndex, type OtherModsFile, type PoolFile } from "../engine/types.ts";
 import type { PriceSnapshot } from "../prices/types.ts";
 
 export const LEAGUE = "Covens";
@@ -32,6 +32,7 @@ function once<T>(path: string): Promise<T> {
 
 export const loadIndex = (): Promise<DataIndex> => once("data/index.json");
 export const loadPoolFile = (itemClass: string): Promise<PoolFile> => once(`data/${poolFileName(itemClass)}`);
+export const loadOtherMods = async (): Promise<OtherModsFile> => once(`data/${(await loadIndex()).other_mods.file}`);
 export const loadPrices = (): Promise<PriceSnapshot> => once(`prices/${LEAGUE}.json`);
 
 /** DD/MM/YYYY, on this computer's clock. */

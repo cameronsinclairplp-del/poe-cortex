@@ -79,7 +79,7 @@ export function NeedsTable({ needs }: { needs: readonly Need[] }) {
               <td>{cell(n.typical)}</td>
               <td>{cell(n.ninety)}</td>
               <td>{cell(n.have)}</td>
-              <td class={cx(short > 0 && s.short)}>{n.typical === null ? "–" : count(short)}</td>
+              <td class={cx(short > 0 && s.short)}>{n.typical === null || n.have === null ? "–" : count(short)}</td>
               <td>
                 <Button variant="text" aria-expanded={isOpen} aria-controls={`${id}-${i}`} aria-label={`Where to get ${n.ingredient}`} onClick={() => setOpen(isOpen ? null : n.ingredient)}>
                   {isOpen ? "Hide" : "Where"}

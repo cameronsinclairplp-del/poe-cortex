@@ -2,7 +2,7 @@
 
 import type { HeldMod } from "../engine/craft.ts";
 import type { SimplePick, Target } from "../engine/types.ts";
-import { MAX_PICKS } from "../solver/model.ts";
+import { MAX_OPTIONS, MAX_PICKS } from "../solver/model.ts";
 import { familyKey, type Family } from "./families.ts";
 
 export type Pick = Required<SimplePick>;
@@ -38,6 +38,7 @@ export function addPick(musts: readonly Must[], pick: Pick, into: number | null 
   }
   const host = into === null ? null : musts[into];
   const rest = without(musts, pick.group);
+  if (rest.reduce((n, m) => n + m.options.length, 0) >= MAX_OPTIONS) return [...musts];
   if (host) {
     const others = host.options.filter((o) => o.group !== pick.group);
     const i = rest.findIndex((m) => m.options.some((o) => others.some((x) => x.group === o.group)));
