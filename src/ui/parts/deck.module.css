@@ -45,7 +45,7 @@
 .tape td:last-child {
   text-align: left;
 }
-.tape .ranOut td {
+.tape .ranOut td:last-child {
   color: var(--danger);
 }
 

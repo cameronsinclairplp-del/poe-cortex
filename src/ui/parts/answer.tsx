@@ -121,7 +121,7 @@ export function MethodTable({ rows }: { rows: readonly MethodRow[] }) {
               <span class={s.uses}>{r.uses}</span>
             </th>
             <td>{r.chance === 0 ? "Never" : chanceText(r.chance)}</td>
-            <td>{r.best ? "Chosen" : r.close ? "Too close to call" : Math.round((best - r.chance) * 100)}</td>
+            <td class={cx(r.close && !r.best && s.words)}>{r.best ? "Chosen" : r.close ? "Too close to call" : Math.round((best - r.chance) * 100)}</td>
           </tr>
         ))}
       </tbody>

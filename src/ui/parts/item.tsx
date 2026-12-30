@@ -126,7 +126,10 @@ export function TargetPick({ pick, onRemove }: { pick: TargetView; onRemove?: (i
         <span class="sr-only">{pick.met ? ", on the item" : ", not on the item"}</span>
         {pick.overCap && <span class={s.reason}>{pick.overCap}</span>}
       </span>
-      <span class={s.tier}>{pick.minTier === 1 ? "T1" : `T${pick.minTier} or better`}</span>
+      <span class={s.lowest}>
+        <span class={s.num}>T{pick.minTier}</span>
+        {pick.minTier > 1 && " or better"}
+      </span>
       {onRemove && (
         <button type="button" class={s.remove} aria-label={`Remove ${name}`} onClick={() => onRemove(pick.id)}>
           <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true">

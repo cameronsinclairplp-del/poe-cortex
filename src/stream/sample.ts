@@ -101,7 +101,7 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
   const ninety = triesFor(SAMPLE_ODDS.greed, 0.9);
   const answer: Answer = {
     next: `Use a ${GREED}`,
-    why: "It always brings the life mod, so only the two resistances are left to luck.",
+    why: "It always brings the life mod, so only the two resistances are left to luck",
     chance,
     runsOutFirst: GREED,
     runnerUp: { method: "Chaos and alchemy", chance: chaosOnly },

@@ -67,7 +67,8 @@ export class Player {
     // holding is not playback, so it does not make the rest hurry.
     const rate = this.#rate(last);
     const step = Math.min(last.t - this.#head, ms * rate);
-    this.#head += step;
+    // Land on the end exactly. Added up in fractions, a short frame can stop just shy of it for good.
+    this.#head = last.t - this.#head - step < 1e-3 ? last.t : this.#head + step;
     this.#spent += rate > 0 ? step / rate : 0;
     this.#advance(this.#head, true);
   }

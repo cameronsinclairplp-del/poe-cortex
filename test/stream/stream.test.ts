@@ -112,6 +112,16 @@ describe("view", () => {
   });
 });
 
+describe("a solve that stops", () => {
+  it("leaves nobody working", () => {
+    const cut = events.findIndex((e) => e.kind === "sweep") + 1;
+    const v = foldEvents([...events.slice(0, cut), { kind: "error", t: events[cut]!.t, message: "Too many states" }]);
+    expect(v.error).toBe("Too many states");
+    expect(Object.values(v.crew).filter((m) => m.status === "working")).toEqual([]);
+    expect(v.crew.boss.line).toBe("Stopped");
+  });
+});
+
 describe("player", () => {
   const load = (): Player => {
     const p = new Player();
@@ -132,6 +142,15 @@ describe("player", () => {
     expect(ms).toBeGreaterThanOrEqual(PLAYBACK_MIN_MS);
     expect(ms).toBeLessThanOrEqual(PLAYBACK_MAX_MS + 32);
     expect(p.show.value).toEqual(p.now.value);
+  });
+
+  it.each([1000 / 60, 1000 / 144, 1000 / 240])("reaches the end when a frame takes %f ms", (frame) => {
+    const p = load();
+    let ms = 0;
+    while (p.playing.value && ms < 2 * PLAYBACK_MAX_MS) { p.tick(frame); ms += frame; }
+    expect(p.playing.value).toBe(false);
+    expect(p.show.value.phase).toBe("settled");
+    expect(ms).toBeLessThanOrEqual(PLAYBACK_MAX_MS + 50);
   });
 
   it("skips to the end without showing the steps as live, and replays from the start", () => {

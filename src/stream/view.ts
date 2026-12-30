@@ -35,6 +35,8 @@ export interface Check {
 
 export interface View {
   phase: Phase;
+  /** How many wanted mods, so how many shells. */
+  wanted: number;
   states: number;
   sweep: number;
   change: number | null;
@@ -59,12 +61,15 @@ export const TAPE_ROWS = 200;
 const count = (n: number): string => n.toLocaleString("en-AU");
 const percent = (p: number): string => `${Math.round(p * 100)}%`;
 const odds = (p: number): string => `${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`;
+/** Whole points, unless that would round a real chance down to nothing. */
+const share = (p: number): string => (p > 0 && p < 0.01 ? odds(p) : percent(p));
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 
 export function emptyView(): View {
   const crew = Object.fromEntries(ROLES.map((r) => [r, { status: "idle", line: "" } satisfies CrewMember])) as Record<RoleId, CrewMember>;
   return {
     phase: "empty",
+    wanted: 3,
     states: 0,
     sweep: 0,
     change: null,
@@ -87,7 +92,7 @@ export function applyEvent(v: View, e: SolveEvent): View {
   const crew = (role: RoleId, status: CrewStatus, line: string): Record<RoleId, CrewMember> => ({ ...v.crew, [role]: { status, line } });
   switch (e.kind) {
     case "start":
-      return { ...emptyView(), phase: "enumerating", crafts: { done: 0, total: e.crafts, finished: 0, drawn: 0 }, crew: { ...emptyView().crew, boss: { status: "working", line: "Sizing the craft" } } };
+      return { ...emptyView(), wanted: Math.max(1, e.wanted), phase: "enumerating", crafts: { done: 0, total: e.crafts, finished: 0, drawn: 0 }, crew: { ...emptyView().crew, boss: { status: "working", line: "Sizing the craft" } } };
     case "states": {
       const states = v.states + e.codes.length;
       return { ...v, states, crew: crew("boss", "working", `Counted ${plural(states, "state")}`) };
@@ -120,14 +125,14 @@ export function applyEvent(v: View, e: SolveEvent): View {
         phase: "simulating",
         crafts: { done: e.done, total: e.total, finished: e.finished, drawn: v.crafts.drawn + e.paths.length },
         tape: [...rows.reverse(), ...v.tape].slice(0, TAPE_ROWS),
-        crew: crew("simulators", e.done < e.total ? "working" : "done", `${count(e.done)} of ${count(e.total)} crafts, ${percent(finishing)} finishing`),
+        crew: crew("simulators", e.done < e.total ? "working" : "done", e.done < e.total ? `${count(e.done)} crafts, ${percent(finishing)} finish` : `All ${count(e.total)} run, ${percent(finishing)} finish`),
       };
     }
     case "critic": {
       const methods = [...v.methods, { method: e.method, role: e.role, chance: e.chance, uses: e.uses, close: e.close, best: e.best }];
       const gap = v.answer ? Math.round((v.answer.chance - e.chance) * 100) : 0;
-      const line = e.best ? `${e.method}: ${percent(e.chance)}, the one to beat` : e.close ? `${e.method}: ${percent(e.chance)}, too close to call` : `${e.method}: ${percent(e.chance)}, ${plural(gap, "point")} behind`;
-      return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: `${percent(e.chance)} on its own` } } };
+      const line = e.best ? `${e.method}: ${share(e.chance)}, the one to beat` : e.close ? `${e.method}: ${share(e.chance)}, too close to call` : `${e.method}: ${share(e.chance)}, ${plural(gap, "point")} behind`;
+      return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: e.chance === 0 ? "Cannot finish on its own" : `${share(e.chance)} to finish` } } };
     }
     case "check": {
       const checks = [...v.checks, { name: e.name, result: e.result, detail: e.detail }];
@@ -139,25 +144,35 @@ export function applyEvent(v: View, e: SolveEvent): View {
         checks,
         crew: {
           ...crew("reviewer", flags > 0 && over ? "flagged" : over ? "done" : "working", `${passed} of ${e.total} checks passed${flags > 0 ? `, ${plural(flags, "flag")}` : ""}`),
-          critic: v.crew.critic.status === "working" ? { ...v.crew.critic, status: "done" } : v.crew.critic,
+          critic: v.crew.critic.status === "working" ? { status: "done", line: criticSummary(v) } : v.crew.critic,
         },
       };
     }
     case "needs": {
-      const short = e.needs.find((n) => n.typical !== null && n.have !== null && n.have < n.typical);
-      const line = short ? `Short ${count(short.typical! - short.have!)} ${short.ingredient}` : "Your stash covers a typical craft";
+      const short = e.needs.filter((n) => n.typical !== null && n.have !== null && n.have < n.typical).length;
+      const line = short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
       return { ...v, needs: e.needs, curve: e.curve, curveOf: e.curveOf, crew: crew("quartermaster", "done", line) };
     }
     case "plan":
       return v;
-    case "error":
-      return { ...v, phase: "error", checking: false, error: e.message };
+    case "error": {
+      const stopped = Object.fromEntries(ROLES.map((r) => [r, v.crew[r].status === "working" ? { status: "idle", line: "Stopped" } : v.crew[r]])) as Record<RoleId, CrewMember>;
+      return { ...v, crew: stopped, phase: "error", checking: false, error: e.message };
+    }
     case "done": {
       const next = { ...v.crew };
       for (const r of ROLES) if (next[r].status === "working") next[r] = { ...next[r], status: "done" };
       return { ...v, phase: "settled", checking: false, realMs: e.t, crew: next };
     }
   }
+}
+
+function criticSummary(v: View): string {
+  const rivals = v.methods.filter((m) => !m.best);
+  const best = v.methods.find((m) => m.best);
+  if (!best || rivals.length === 0) return "No other route to compare";
+  const next = Math.max(...rivals.map((m) => m.chance));
+  return `${plural(rivals.length, "rival")} scored, ${plural(Math.round((best.chance - next) * 100), "point")} behind`;
 }
 
 export function foldEvents(events: Iterable<SolveEvent>): View {

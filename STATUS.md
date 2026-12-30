@@ -6,8 +6,35 @@ Updated 30/12/2026.
 | --- | --- | --- |
 | 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
-| 2 | Look check | **Next.** Ends with a stop for Cameron's yes |
+| 2 | Look check | **Built 30/12/2026, waiting for Cameron's yes.** Milestone 3 does not start before it |
 | 3 to 8 | | Not started |
+
+## Milestone 2
+
+**To look at:** `npm run dev`, then `/design/screen/` for the main screen and `/design/` for every part in every state. Both run from the sample stream and say so. Screenshots at 1920x1080 are in `replica/clone-screens/`.
+
+**What was built:**
+
+- One typed event stream (`src/stream/`). The answer reads what has arrived; the show reads a playhead that stretches the solve to between 4 and 10 seconds.
+- The swarm (`src/swarm/`): one light per item state, one draw call for the lights. A light's place comes from the state itself.
+- Every part in `replica/design/components.md`, and the main screen.
+- `/` is still a holding page. The sample is not in its bundle.
+
+**Proved:**
+
+- 191 tests passed. Typecheck and build are clean. Parity is 10 of 10.
+- Contrast: 25 pairs, 0 failing.
+- 144 frames a second at 150,000 lights at 1920x1080, during the solve and after it. Measured in Chrome on the home desktop (RTX 4090), which is the screen's own limit. The MacBook is not measured.
+- No sideways scroll, cut text, unlabelled control or target under 20 pixels at 320, 768 and 1280 wide. At 1440 and 1920 the only finding was short footer links, since fixed.
+- Keyboard order, focus rings and Escape work. Reduced motion shows the settled swarm with no playback. Without WebGL there is a still picture.
+
+**Found and fixed on the way:** at 144 Hz the replay stopped just short of its end and never finished. A stopped solve left crew lines lit. Both have a test now.
+
+**Trap:** the app's own browser pane stops drawing when it is out of view, so it reads 1 to 8 frames a second on any page, the empty one included. Measure frame rates in a separate Chrome.
+
+**Checking that ran:** one focused pass over the page, with the `unslop`, `apple-motion`, `apple-look` and `web-ui-quality-check` lists. No separate reviewer.
+
+Direction for the look: an instrument in a dark room. Exact, patient, unhurried. The swarm is the one bright thing and everything around it stays quiet. `astryx` is a reference for component behaviour and keyboard patterns only; `BRIEF.md` section 13 rules out a UI kit.
 
 ## Milestone 1
 
@@ -46,16 +73,6 @@ Updated 30/12/2026.
 
 **Known trap:** `guard.mjs` reads `-f` anywhere after `git push` on the same command line as a force push. Give `git push` its own command.
 
-## Plan for milestone 2
-
-1. Event types first, then a seeded sample stream in the same types, labelled "sample stream".
-2. Every component in `replica/design/components.md` on `/design`, in every state.
-3. The swarm and crew, reading only the stream. Then the main screen at 1920x1080.
-4. Contrast report, `unslop`, `apple-motion`, `apple-look`, `web-ui-quality-check`. Screenshots in `replica/clone-screens/`.
-5. Stop for Cameron's yes.
-
-Direction for the look: an instrument in a dark room. Exact, patient, unhurried. The swarm is the one bright thing and everything around it stays quiet. `astryx` is a reference for component behaviour and keyboard patterns only; `BRIEF.md` section 13 rules out a UI kit.
-
 ## Moves that ship switched off
 
 Nothing is wired up yet. These stay off until the thing named here happens.
@@ -84,6 +101,8 @@ Full notes are in `docs/prior/STATUS.md`, under the same numbers. Milestone 3 go
 | 20 | Essence odds sit up to 3.3% off Craft of Exile's calculator |
 
 ## Questions for Cameron
+
+Question 2 is the look check, and it is open now. Milestone 3 waits for it.
 
 Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. Question 6 needs nothing from Cameron: the readings are done.
 

@@ -44,32 +44,32 @@ Where the base drops and the area level needed,sourcing,must,yes,no,From base dr
 Where each bench craft unlocks,sourcing,should,yes,no,
 Essence upgrade path,sourcing,should,yes,no,
 Unchecked sourcing notes marked as unchecked,sourcing,must,yes,no,
-Swarm with one light for each possible item state,theatre,must,yes,no,
-Swarm lights follow the real solve sweep by sweep,theatre,must,yes,no,
-Simulated crafts shown as sparks along the route,theatre,must,yes,no,
-Crew panel with live status built from real events,theatre,must,yes,no,Boss builders simulators critic reviewer quartermaster
-Callouts for your item and the finished state,theatre,must,yes,no,
-Hover a light to see that item state and its best move,theatre,should,yes,no,
-The answer shows as soon as it is known,theatre,must,yes,no,The show never blocks it
-Skip and replay controls,theatre,should,yes,no,
-Still swarm when reduced motion is on,theatre,must,yes,no,
-60 frames a second at 150000 lights at 1920x1080,theatre,should,yes,no,
-Tape of simulated crafts,theatre,should,yes,no,
-Odds curve with your stash marked on it,theatre,must,yes,no,
-Reviewer flags shown when a check fails or a rule is unconfirmed,theatre,must,yes,no,
-Tokens from replica/design with zero contrast failures,design,must,yes,no,
-Three regions and a deck as in BRIEF.md,design,must,yes,no,
-Designed empty loading and error states,design,must,yes,no,
-Works from 1280x720 up,design,must,yes,no,
-Phone layout that puts the answer first,design,should,yes,no,
-Keyboard use and visible focus,design,must,yes,no,
-Unslop and UI quality passes come back clean,design,must,yes,no,
+Swarm with one light for each possible item state,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Swarm lights follow the real solve sweep by sweep,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Simulated crafts shown as sparks along the route,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Crew panel with live status built from real events,theatre,must,yes,partial,Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the solver is milestone 3
+Callouts for your item and the finished state,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Hover a light to see that item state and its best move,theatre,should,yes,partial,built and run from the sample stream; the solver is milestone 3
+The answer shows as soon as it is known,theatre,must,yes,partial,The show never blocks it; built and run from the sample stream; the solver is milestone 3
+Skip and replay controls,theatre,should,yes,yes,
+Still swarm when reduced motion is on,theatre,must,yes,yes,
+60 frames a second at 150000 lights at 1920x1080,theatre,should,yes,yes,144 measured on an RTX 4090; the MacBook is not measured
+Tape of simulated crafts,theatre,should,yes,partial,built and run from the sample stream; the solver is milestone 3
+Odds curve with your stash marked on it,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Reviewer flags shown when a check fails or a rule is unconfirmed,theatre,must,yes,partial,built and run from the sample stream; the solver is milestone 3
+Tokens from replica/design with zero contrast failures,design,must,yes,yes,
+Three regions and a deck as in BRIEF.md,design,must,yes,yes,
+Designed empty loading and error states,design,must,yes,yes,
+Works from 1280x720 up,design,must,yes,yes,
+Phone layout that puts the answer first,design,should,yes,yes,
+Keyboard use and visible focus,design,must,yes,yes,
+Unslop and UI quality passes come back clean,design,must,yes,yes,
 Data rebuilt from live 3.30 sources,data,must,yes,yes,RePoE of 28/12/2026
 3.30 mod text markup stripped,data,must,yes,yes,
 One two and all mod locks told apart,data,must,yes,yes,By stat; see docs/data-audit-3.30.md
 Patch notes 3.30.0 to the latest hotfix read and logged,data,must,yes,yes,17 threads to the 3.30.0f hotfix
 Data audit page saying what was checked and how,data,must,yes,yes,docs/data-audit-3.30.md
-Data and price dates shown on screen,data,must,yes,no,
+Data and price dates shown on screen,data,must,yes,partial,built and run from the sample stream; the solver is milestone 3
 One command rebuilds the data after a patch,data,must,yes,yes,npm run build-data
 Public GitHub repo with a required test check,platform,must,yes,yes,
 Live on GitHub Pages,platform,must,yes,yes,

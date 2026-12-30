@@ -85,7 +85,7 @@ export function MainScreen(p: MainScreenProps) {
           <Panel label="Target" empty={p.target.length === 0 ? "Pick up to four mods this item must have" : undefined}>
             <TargetList picks={p.target} />
           </Panel>
-          <Panel label="Stash" readout={p.stash.length > 0 ? "will spend" : undefined} empty={p.stash.length === 0 ? "Counts for what the route uses go here. Nothing else is asked for" : undefined}>
+          <Panel label={p.stash.length > 0 ? "Stash, how many you will spend" : "Stash"} empty={p.stash.length === 0 ? "Counts for what the route uses go here. Nothing else is asked for" : undefined}>
             <StashList rows={p.stash} {...(p.onStash ? { onChange: p.onStash } : {})} />
           </Panel>
         </div>

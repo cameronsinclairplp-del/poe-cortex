@@ -29,7 +29,7 @@ export function Tape({ rows, crafts }: { rows: readonly TapeRow[]; crafts: { don
             <tr key={r.craft} class={cx(r.ranOut !== null && s.ranOut)}>
               <td>{count(r.craft)}</td>
               <td>{count(r.steps)}</td>
-              <td>{r.ranOut === null ? "Finished" : `Ran out, last a ${r.ranOut}`}</td>
+              <td>{r.ranOut === null ? "Finished" : `Ran out, ${r.ranOut} last`}</td>
             </tr>
           ))}
         </tbody>
@@ -125,7 +125,7 @@ export function OddsCurve({ points, of, typical, ninety, have }: OddsCurveProps)
         ) : typical !== null && ninety !== null ? (
           <>
             Half finish within {count(typical)}, 9 in 10 within {count(ninety)}
-            {have !== null && `. Your ${count(have)} finish ${percent(chanceAt(have))}`}
+            {have !== null && `. Your ${count(have)} alone finish ${percent(chanceAt(have))}`}
           </>
         ) : (
           of

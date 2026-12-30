@@ -57,9 +57,9 @@ void main() {
   vec4 centre = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   vec4 mv = modelViewMatrix * vec4(position * mix(0.94, 1.0, born), 1.0);
   float near = smoothstep(-1.05, 1.05, mv.z - centre.z);
-  float rest = mix(0.62, 0.8, calm) * mix(0.28, 1.0, near);
+  float rest = mix(0.7, 0.92, calm) * mix(0.3, 1.0, near);
   vAlpha = born * uFade * max(rest, heat * mix(0.5, 1.0, near));
-  gl_PointSize = uSize * mix(0.72, 1.18, near) * (1.0 + heat * 0.9 + aCore * 0.25);
+  gl_PointSize = uSize * mix(0.72, 1.18, near) * (1.0 + heat * 0.9 + aCore * 0.55);
   gl_Position = projectionMatrix * mv;
 }`;
 
@@ -104,7 +104,7 @@ interface Spark {
   ranOut: boolean;
 }
 
-const token = (el: Element, name: string): Color => new Color(getComputedStyle(el).getPropertyValue(name).trim() || "#888888");
+const token = (el: Element, name: string): Color => new Color(getComputedStyle(el).getPropertyValue(name).trim());
 
 export class Swarm implements StreamListener {
   readonly #renderer: WebGLRenderer;
@@ -326,7 +326,7 @@ export class Swarm implements StreamListener {
     for (let m = 1; m <= this.#maxMissing; m++) {
       const r = shellRadius(m, this.#maxMissing);
       const ring = Array.from({ length: 128 }, (_, i) => new Vector3(Math.cos((i / 128) * Math.PI * 2) * r, 0, Math.sin((i / 128) * Math.PI * 2) * r));
-      this.#rings.add(new LineLoop(new BufferGeometry().setFromPoints(ring), new LineBasicMaterial({ color: this.#colors.ring, transparent: true, opacity: 0.42, depthTest: false })));
+      this.#rings.add(new LineLoop(new BufferGeometry().setFromPoints(ring), new LineBasicMaterial({ color: this.#colors.ring, transparent: true, opacity: 0.26, depthTest: false })));
     }
   }
 
@@ -348,7 +348,7 @@ export class Swarm implements StreamListener {
   /** Fewer lights are bigger lights, so a small craft still reads. */
   #fitSize(): void {
     const ratio = this.#renderer.getPixelRatio();
-    const size = (this.#frame.r / 300) * Math.min(4.6, Math.max(1.5, 250 / Math.sqrt(Math.max(1, this.#count * this.#share))));
+    const size = (this.#frame.r / 300) * Math.min(5.4, Math.max(1.6, 310 / Math.sqrt(Math.max(1, this.#count * this.#share))));
     this.#uniforms.uSize.value = Math.max(1.4, size) * ratio;
     this.#uniforms.uFade.value = this.#count > 40_000 ? 0.62 : 1;
     this.#sparkUniforms.uSize.value = Math.max(3, (this.#frame.r / 300) * 5.5) * ratio;

@@ -9,7 +9,7 @@ import { describeState } from "../../swarm/layout.ts";
 import { drawStill } from "../../swarm/still.ts";
 import { count, cx } from "../cx.ts";
 import { useReducedMotion } from "../motion.ts";
-import { Button } from "./controls.tsx";
+import { Button, Dialog } from "./controls.tsx";
 import s from "./stage.module.css";
 
 // ---------------------------------------------------------------------------
@@ -44,16 +44,25 @@ export function CrewFeed({ crew }: { crew: Record<RoleId, CrewMember> }) {
   );
 }
 
-const CREW_TOP = 24;
-const crewSize = (height: number): { row: number; width: number } => (height < 600 ? { row: 38, width: 224 } : { row: 48, width: 272 });
+interface Room {
+  row: number;
+  width: number;
+  top: number;
+  foot: number;
+  compact: boolean;
+}
+/** On a phone the crew steps aside and the swarm takes the width. */
+const roomFor = (width: number, height: number): Room =>
+  width < 600 ? { row: 0, width: 0, top: 0, foot: 176, compact: true } : width < 900 || height < 600 ? { row: 37, width: 224, top: 16, foot: 104, compact: true } : { row: 48, width: 272, top: 24, foot: 72, compact: false };
 
 /** One line from each crew member to the near edge of the globe. Working lines carry light. */
-function CrewLines({ crew, frame, row, left }: { crew: Record<RoleId, CrewMember>; frame: GlobeFrame; row: number; left: number }) {
+function CrewLines({ crew, frame, room }: { crew: Record<RoleId, CrewMember>; frame: GlobeFrame; room: Room }) {
+  const left = room.width;
   return (
     <>
       {ROLES.map((r, i) => {
-        const y = CREW_TOP + i * row + 8;
-        const angle = Math.PI + ((i - (ROLES.length - 1) / 2) / (ROLES.length - 1)) * -1.7;
+        const y = room.top + i * room.row + 8;
+        const angle = Math.PI + ((i - (ROLES.length - 1) / 2) / (ROLES.length - 1)) * 1.7;
         const x2 = frame.cx + Math.cos(angle) * frame.r * 1.03;
         const y2 = frame.cy - Math.sin(angle) * frame.r * 1.03;
         const bend = (x2 - left) * 0.55;
@@ -91,8 +100,6 @@ const hasWebGL = (): boolean => {
   }
 };
 
-const FOOT = 72;
-
 /** What the swarm shows, in words, for anyone who cannot see it. */
 function swarmText(v: View): string {
   switch (v.phase) {
@@ -123,12 +130,13 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
   const [origin, setOrigin] = useState<number | null>(null);
   const [hover, setHover] = useState<{ id: number; code: number } | null>(null);
   const [drawn, setDrawn] = useState<{ lights: number; drawn: number } | null>(null);
+  const [about, setAbout] = useState(false);
   const plan = useRef<{ moves: string[]; best: Uint8Array } | null>(null);
   const marks = useRef<Record<string, HTMLElement | null>>({});
   const useFlat = fallback || !webgl;
 
-  const { row, width: crewWidth } = crewSize(size.height);
-  const frame = globeFrame(size.width, size.height, crewWidth, FOOT);
+  const room = roomFor(size.width, size.height);
+  const frame = globeFrame(size.width, size.height, room.width, room.foot);
   const live = useRef({ frame, size, hover, origin, onStats });
   live.current = { frame, size, hover, origin, onStats };
 
@@ -178,6 +186,12 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
         const m = marks.current[name];
         if (!m) return;
         m.style.visibility = at ? "visible" : "hidden";
+        if (at && m.dataset["side"] !== undefined) {
+          // Labels lean away from the middle, and do not flicker when a light crosses it.
+          const off = at.x - live.current.frame.cx;
+          if (at.x < 128) m.dataset["side"] = "right";
+          else if (Math.abs(off) > 12) m.dataset["side"] = off < 0 ? "left" : "right";
+        }
         if (at) m.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
       };
       const step = (now: number): void => {
@@ -271,11 +285,11 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
   const sparks = view.crafts.drawn > 0 ? ` Sparks are 1 in ${Math.round(view.crafts.done / view.crafts.drawn)} simulated crafts.` : "";
 
   return (
-    <div ref={stage} class={s.stage} style={{ "--crew-row": `${row}px`, "--crew-width": `${crewWidth}px`, "--crew-top": `${CREW_TOP}px` }}>
+    <div ref={stage} class={cx(s.stage, room.compact && s.compact, room.width === 0 && s.phone)} style={{ "--crew-row": `${room.row}px`, "--crew-width": `${room.width}px`, "--crew-top": `${room.top}px` }}>
       {useFlat ? <canvas key="flat" ref={flat} class={s.canvas} aria-hidden="true" /> : <canvas key="gl" ref={canvas} class={cx(s.canvas, s.turns)} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setHover(null)} />}
 
       <svg class={s.wires} width={size.width} height={size.height} aria-hidden="true">
-        {size.width > 0 && <CrewLines crew={view.crew} frame={frame} row={row} left={crewWidth} />}
+        {room.width > 0 && size.width > 0 && <CrewLines crew={view.crew} frame={frame} room={room} />}
       </svg>
 
       <CrewFeed crew={view.crew} />
@@ -284,7 +298,7 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
         <div class={s.marks} aria-hidden="true">
           {[1, 2, 3, 4].map((m) => (
             <span key={m} ref={mark(`ring${m}`)} class={s.ring}>
-              {m} missing
+              {frame.r < 280 ? m : `${m} missing`}
             </span>
           ))}
           <Callout refTo={mark("finish")} label="Finished" side="left" />
@@ -318,6 +332,9 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
           Each light is one state your item can be in. Finished ones are the core, and each shell out is one more wanted mod missing.{sparks}
         </p>
         <div class={s.playback}>
+          <Button variant="text" onClick={() => setAbout(true)}>
+            How this works
+          </Button>
           {playing && realMs !== null && <span>Replaying the solve ({(realMs / 1000).toFixed(1)} s real)</span>}
           {playing ? (
             <Button variant="quiet" onClick={() => player.skip()}>
@@ -332,13 +349,19 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
           )}
         </div>
       </div>
+
+      <Dialog open={about} title="How this works" onClose={() => setAbout(false)}>
+        <p>The solver counts every state your item can be in, then works out the best move in each one. Every light, line and number here comes from that work. It runs in this browser.</p>
+        <p>The crew are ten parts of the solver, each with one job. No AI model runs here.</p>
+        <p>The answer shows as soon as it is known. The swarm is a slowed replay beside it.</p>
+      </Dialog>
     </div>
   );
 }
 
 export function Callout({ refTo, label, detail, side, raised }: { refTo?: (el: HTMLElement | null) => void; label: string; detail?: string | undefined; side: "left" | "right"; raised?: boolean }) {
   return (
-    <span ref={refTo} class={cx(s.callout, s[side], raised && s.raised)}>
+    <span ref={refTo} class={cx(s.callout, raised && s.raised)} data-side={side}>
       <span class={s.leader} />
       <span class={s.calloutText}>
         {label}

@@ -133,6 +133,8 @@
 }
 .ring {
   margin: -8px 0 0 var(--space-3);
+  padding: 0 var(--space-2);
+  background: var(--bg);
   color: var(--text-faint);
   font: var(--type-xs);
 }
@@ -156,25 +158,26 @@
   width: 40px;
   height: 36px;
 }
-.right .leader {
+.callout[data-side="right"] .leader {
   left: 4px;
-  background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--text-muted) calc(50% - 0.5px), var(--text-muted) calc(50% + 0.5px), transparent calc(50% + 0.5px));
-}
-.left .leader {
-  right: 4px;
   background: linear-gradient(to top left, transparent calc(50% - 0.5px), var(--text-muted) calc(50% - 0.5px), var(--text-muted) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.callout[data-side="left"] .leader {
+  right: 4px;
+  background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--text-muted) calc(50% - 0.5px), var(--text-muted) calc(50% + 0.5px), transparent calc(50% + 0.5px));
 }
 .calloutText {
   position: absolute;
   bottom: 36px;
-  padding-bottom: var(--space-1);
+  padding: 0 var(--space-2) var(--space-1);
+  background: var(--bg);
   border-bottom: var(--hairline) solid var(--text-muted);
   color: var(--text);
 }
-.right .calloutText {
+.callout[data-side="right"] .calloutText {
   left: 44px;
 }
-.left .calloutText {
+.callout[data-side="left"] .calloutText {
   right: 44px;
 }
 .raised {
@@ -197,12 +200,29 @@
   transform: translate(-50%, -50%);
 }
 .stopped {
-  max-width: 32ch;
+  width: max-content;
+  max-width: 38ch;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--border);
+  background: var(--surface-raised);
   color: var(--danger);
   text-align: center;
 }
 
 /* Under the globe */
+.compact .foot {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+}
+.compact .legend {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-left: calc(var(--crew-width) - var(--space-3));
+}
+.compact .playback {
+  justify-content: flex-end;
+}
+
 .foot {
   position: absolute;
   right: var(--space-6);
@@ -245,4 +265,18 @@
   min-height: 28px;
   color: var(--text-muted);
   font: var(--type-sm);
+}
+.phone .crew {
+  display: none;
+}
+.phone .foot {
+  right: var(--space-5);
+  left: var(--space-5);
+}
+.phone .legend {
+  margin-left: 0;
+}
+.phone .playback {
+  grid-column: 1 / -1;
+  justify-content: space-between;
 }

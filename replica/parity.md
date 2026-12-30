@@ -1,28 +1,21 @@
-Parity: 13.9 / 100
+Parity: 34.6 / 100
 
-features 13.9  (77 counted, must-haves 9 of 57 done)
+features 34.6  (77 counted, must-haves 16 of 57 done)
 
-Not shippable yet: 48 must-have features are not done.
+Not shippable yet: 41 must-have features are not done.
 
 By area, weakest first
 - input                          0.0  (8 features)
 - target                         0.0  (5 features)
 - ssf                            0.0  (11 features)
 - sourcing                       0.0  (5 features)
-- theatre                        0.0  (13 features)
-- design                         0.0  (7 features)
 - solver                         3.9  (16 features)
+- theatre                       60.0  (13 features)
 - platform                      75.0  (5 features)
-- data                          85.7  (7 features)
+- data                          92.9  (7 features)
+- design                       100.0  (7 features)
 
 Missing, in build order
-- [must] data: Data and price dates shown on screen, no
-- [must] design: Designed empty loading and error states, no
-- [must] design: Keyboard use and visible focus, no
-- [must] design: Three regions and a deck as in BRIEF.md, no
-- [must] design: Tokens from replica/design with zero contrast failures, no
-- [must] design: Unslop and UI quality passes come back clean, no
-- [must] design: Works from 1280x720 up, no
 - [must] input: Build a target by picking mods from the base's own list, no
 - [must] input: Import a target from a Path of Building code, no  (Tier comes from which tier's range holds the value)
 - [must] input: Parse errors name the line that failed, no
@@ -54,17 +47,16 @@ Missing, in build order
 - [must] target: Lowest item level the target needs, no  (From the mods' required levels)
 - [must] target: Show the state count and refuse above the cap with the reason, no
 - [must] target: Tick up to four must-have mods each with a lowest tier, no
-- [must] theatre: Callouts for your item and the finished state, no
-- [must] theatre: Crew panel with live status built from real events, no  (Boss builders simulators critic reviewer quartermaster)
-- [must] theatre: Odds curve with your stash marked on it, no
-- [must] theatre: Reviewer flags shown when a check fails or a rule is unconfirmed, no
-- [must] theatre: Simulated crafts shown as sparks along the route, no
-- [must] theatre: Still swarm when reduced motion is on, no
-- [must] theatre: Swarm lights follow the real solve sweep by sweep, no
-- [must] theatre: Swarm with one light for each possible item state, no
-- [must] theatre: The answer shows as soon as it is known, no  (The show never blocks it)
+- [must] data: Data and price dates shown on screen, partial  (built and run from the sample stream; the solver is milestone 3)
 - [must] solver: Abyss jewels, partial  (Cameron's build wears six; data parser and odds done; the solver is milestone 4)
-- [should] design: Phone layout that puts the answer first, no
+- [must] theatre: Callouts for your item and the finished state, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Crew panel with live status built from real events, partial  (Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Odds curve with your stash marked on it, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Reviewer flags shown when a check fails or a rule is unconfirmed, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Simulated crafts shown as sparks along the route, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Swarm lights follow the real solve sweep by sweep, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Swarm with one light for each possible item state, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: The answer shows as soon as it is known, partial  (The show never blocks it; built and run from the sample stream; the solver is milestone 3)
 - [should] input: Paste anywhere on the page to load an item, no
 - [should] platform: Installs as an app and works offline, no
 - [should] solver: Bench rerolls of three mods and one mod, no  (Off until confirmed in game)
@@ -74,10 +66,8 @@ Missing, in build order
 - [should] sourcing: Essence upgrade path, no
 - [should] sourcing: Where each bench craft unlocks, no
 - [should] target: A bench craft as part of the target, no
-- [should] theatre: 60 frames a second at 150000 lights at 1920x1080, no
-- [should] theatre: Hover a light to see that item state and its best move, no
-- [should] theatre: Skip and replay controls, no
-- [should] theatre: Tape of simulated crafts, no
+- [should] theatre: Hover a light to see that item state and its best move, partial  (built and run from the sample stream; the solver is milestone 3)
+- [should] theatre: Tape of simulated crafts, partial  (built and run from the sample stream; the solver is milestone 3)
 - [could] input: Import from a pobb.in link, no  (Fall back to pasting the code if the browser is refused)
 - [could] platform: Share link that restores the item and target, no
 - [could] solver: Eldritch implicits, no

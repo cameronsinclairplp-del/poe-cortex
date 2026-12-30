@@ -130,9 +130,9 @@
   line-height: 20px;
   text-align: right;
   vertical-align: baseline;
-  white-space: nowrap;
 }
 .methods thead th {
+  white-space: nowrap;
   padding-top: 0;
   color: var(--text-faint);
   font: var(--type-xs);
@@ -148,11 +148,16 @@
   font: var(--type-base) !important;
 }
 .uses {
-  margin-left: var(--space-3);
+  display: block;
   color: var(--text-faint);
   font: var(--type-sm);
 }
 .methods .best th,
 .methods .best td {
   color: var(--text);
+}
+.methods td.words {
+  white-space: nowrap;
+  font: var(--type-sm);
+  line-height: 20px;
 }

@@ -33,3 +33,15 @@
   color: var(--text-faint);
   font: var(--type-xs);
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-6) 0 0;
+}
+
+.links a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
