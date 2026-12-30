@@ -5,7 +5,12 @@ import preact from "@preact/preset-vite";
 export default defineConfig({
   base: process.env.BASE_PATH ?? "/",
   plugins: [preact()],
-  build: { target: "es2022", sourcemap: true },
+  build: {
+    target: "es2022",
+    sourcemap: true,
+    // Three pages. The sample stream is only in the two under /design, never in the product's.
+    rollupOptions: { input: ["index.html", "design/index.html", "design/screen/index.html"] },
+  },
   test: {
     include: ["test/**/*.test.ts", "src/**/*.test.ts"],
     // The parity suite replays 5.6 million rolls; give it room.

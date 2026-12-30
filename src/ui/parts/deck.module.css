@@ -1,0 +1,103 @@
+.quiet {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--text-faint);
+}
+
+.tapeWrap {
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+.tape {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tape th,
+.tape td {
+  padding: 0 var(--space-5) 0 0;
+  font: var(--type-num-sm);
+  line-height: 20px;
+  text-align: right;
+  white-space: nowrap;
+}
+.tape td {
+  color: var(--text-muted);
+}
+.tape thead th {
+  position: sticky;
+  top: 0;
+  padding-bottom: var(--space-2);
+  background: var(--bg);
+  color: var(--text-faint);
+  font: var(--type-xs);
+}
+.tape th:first-child,
+.tape td:first-child {
+  width: 64px;
+}
+.tape th:nth-child(2),
+.tape td:nth-child(2) {
+  width: 64px;
+}
+.tape th:last-child,
+.tape td:last-child {
+  text-align: left;
+}
+.tape .ranOut td {
+  color: var(--danger);
+}
+
+.curveWrap {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-2);
+  height: 100%;
+}
+.curve {
+  min-height: 0;
+  overflow: hidden;
+}
+.curve svg {
+  display: block;
+}
+.grid {
+  stroke: var(--border);
+}
+.tick {
+  fill: var(--text-faint);
+  font: var(--type-num-sm);
+  font-size: 11px;
+}
+.band {
+  fill: var(--accent);
+  opacity: 0.12;
+}
+.path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.stash {
+  stroke: var(--text);
+}
+.stashText {
+  fill: var(--text);
+  font: var(--type-sm);
+}
+.cross {
+  stroke: var(--border-input);
+}
+.dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.words {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}

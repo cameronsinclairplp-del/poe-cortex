@@ -18,11 +18,21 @@
   "keywords": [],
   "type": "module",
   "dependencies": {
-    "preact": "^10.29.8"
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/ibm-plex-sans": "^6.0.1",
+    "@fontsource/ibm-plex-sans-condensed": "^6.0.1",
+    "@preact/signals": "^2.12.0",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
+    "preact": "^10.29.8",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
     "@types/node": "^26.4.1",
+    "@types/three": "^0.188.0",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
