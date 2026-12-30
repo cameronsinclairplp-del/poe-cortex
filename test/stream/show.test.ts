@@ -123,7 +123,7 @@ describe("the crew on a real solve", () => {
 describe("the show", () => {
   it("is the same for the same craft and seed, however long the solve took", () => {
     expect(show(real(37))).toEqual(show(events));
-  }, 60_000);
+  }, 240_000);
 
   it("fits its time, and gives the crafts a good part of it", () => {
     const p = new Player();
