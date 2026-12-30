@@ -162,6 +162,8 @@ export class Model {
     this.target = target;
     this.ilvl = ilvl;
     this.itemClass = file.item_class;
+    const odd = base.implicits.some((id) => file.implicit_mods[id]?.stats.some((x) => /^local_maximum_(prefixes|suffixes)_allowed/.test(x.id)));
+    if (odd) throw new TargetError(`${base.name} holds an unusual number of mods, which version 1 does not work out.`);
     if (target.length === 0) throw new TargetError("Pick at least one mod.");
     if (target.length > MAX_PICKS) throw new TargetError(`Pick ${MAX_PICKS} mods at most.`);
 
@@ -307,7 +309,7 @@ export class Model {
     if (s.rarity > 0) {
       orb("annul", "exalt", ORBS.annulment, this.#annul(s));
       orb("scour", "common", ORBS.scouring, this.#scour(s));
-      out.push(...this.#bench(s));
+      if (s.rarity === 2) out.push(...this.#bench(s)); // VERIFY 24 for anything but a rare
       if (this.#craftedCount(s) > 0) {
         const bare: State = { ...s, st: s.st.map((x) => (isCrafted(x) ? ABSENT : x)), cp: 0, cs: 0, meta: 0 };
         orb("remove-crafted", "common", ORBS.scouring, sure(this.#pack(bare)));
@@ -408,12 +410,10 @@ export class Model {
       put(this.#steers.get(meta) ?? [], { does: "steer", meta }, { ...s, meta: s.meta | bit });
     };
     const good = (side: Side): boolean => this.options.some((o, i) => o.side === side && isOk(s.st[i]!));
-    if (s.rarity === 2) {
-      // A lock with nothing wanted behind it is never worth its cost.
-      if (good("prefix")) steer("prefixes-locked");
-      if (good("suffix")) steer("suffixes-locked");
-      steer("multimod");
-    }
+    // A lock with nothing wanted behind it is never worth its cost.
+    if (good("prefix")) steer("prefixes-locked");
+    if (good("suffix")) steer("suffixes-locked");
+    steer("multimod");
     if (this.#entries.some((e) => e.attack && e.level <= this.ilvl)) steer("no-attack");
     if (this.#entries.some((e) => e.caster && e.level <= this.ilvl)) steer("no-caster");
     return out;

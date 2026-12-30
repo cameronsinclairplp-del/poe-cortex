@@ -61,7 +61,7 @@ export function slotsPerSide(itemClass: string, rarity: 0 | 1 | 2): number {
   return itemClass === ABYSS_JEWEL ? RARE_JEWEL_SLOTS_PER_SIDE : RARE_SLOTS_PER_SIDE;
 }
 
-const META_BY_STAT: Record<string, Meta> = {
+export const META_BY_STAT: Record<string, Meta> = {
   item_generation_cannot_change_prefixes: "prefixes-locked",
   item_generation_cannot_change_suffixes: "suffixes-locked",
   item_generation_cannot_roll_attack_affixes: "no-attack",
@@ -244,7 +244,8 @@ export function benchOption(wb: Workbench, modId: string): BenchOption {
 
 export function craft(wb: Workbench, item: Held, option: BenchOption): Held {
   const { mod, meta } = option;
-  if (item.rarity === 0) refuse("needs a magic or rare item");
+  // No source found for what a bench craft does to a normal or magic item.                  // VERIFY 24
+  if (item.rarity !== 2) refuse("needs a rare item");
   if (mod.required_level > wb.ilvl) refuse("item level too low");
   const crafted = item.mods.filter((m) => m.crafted).length;
   if (crafted >= (hasMeta(item, "multimod") ? 3 : 1)) refuse("no crafted mod slot left");
