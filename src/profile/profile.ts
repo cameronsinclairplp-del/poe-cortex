@@ -1,7 +1,7 @@
 // What Cameron has and does: counts, bench crafts not unlocked yet, methods and currency to leave
 // alone, and any unconfirmed move switched on. Kept in the browser only (BRIEF.md section 13).
 
-import { placesOf } from "../sourcing/sourcing.ts";
+import { BENCH_PLACES, placesOf } from "../sourcing/sourcing.ts";
 import { SPARE_BASE } from "../solver/model.ts";
 import type { SolveRequest } from "../solver/solve.ts";
 import { UNCONFIRMED, type UnconfirmedId } from "../solver/unconfirmed.ts";
@@ -35,9 +35,9 @@ const PATIENCE: readonly Patience[] = ["quick", "normal", "patient"];
 const MAX_COUNT = 1_000_000;
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= MAX_COUNT;
+const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 const counts = (x: unknown): Record<string, number> =>
-  isRecord(x) ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => isCount(e[1]))) : {};
+  isRecord(x) ? Object.fromEntries(Object.entries(x).filter((e): e is [string, number] => isCount(e[1])).map(([name, n]) => [name, Math.min(n, MAX_COUNT)])) : {};
 const texts = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((v): v is string => typeof v === "string"))] : []);
 const known = <T extends string>(x: unknown, all: readonly T[]): T[] => texts(x).filter((v): v is T => (all as readonly string[]).includes(v));
 
@@ -49,7 +49,7 @@ export function readProfile(text: string): { profile: Profile } | { error: strin
   } catch {
     return { error: "That is not a Cortex profile. Choose a file that Cortex exported." };
   }
-  if (!isRecord(raw) || !("version" in raw) || !("counts" in raw)) return { error: "That is not a Cortex profile. Choose a file that Cortex exported." };
+  if (!isRecord(raw) || typeof raw.version !== "number" || raw.version < 1 || !("counts" in raw)) return { error: "That is not a Cortex profile. Choose a file that Cortex exported." };
   if (raw.version !== 1) return { error: "That profile was made by a newer Cortex. Reload the page, then import it again." };
   return {
     profile: {
@@ -58,7 +58,7 @@ export function readProfile(text: string): { profile: Profile } | { error: strin
       bases: counts(raw.bases),
       off: texts(raw.off),
       methodsOff: known(raw.methodsOff, BUILDERS),
-      benchLocked: texts(raw.benchLocked),
+      benchLocked: known(raw.benchLocked, BENCH_PLACES),
       allow: known(raw.allow, UNCONFIRMED.flatMap((u) => u.id ?? [])),
       patience: known([raw.patience], PATIENCE)[0] ?? "normal",
       skipReplay: raw.skipReplay === true,

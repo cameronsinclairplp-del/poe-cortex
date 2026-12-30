@@ -1,22 +1,47 @@
 // The stash planner against the exact best chance, on crafts small enough to put every stash count
 // inside the state. BRIEF.md section 7: within 3 points.
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Held } from "../../src/engine/craft.ts";
 import { ORBS } from "../../src/engine/currency.ts";
 import { makeRng } from "../../src/engine/rng.ts";
-import { findBase } from "../../src/engine/pool.ts";
+import { buildPool, findBase } from "../../src/engine/pool.ts";
 import type { Target } from "../../src/engine/types.ts";
+import type { PriceSnapshot } from "../../src/prices/types.ts";
 import { buildGraph, type Graph } from "../../src/solver/graph.ts";
 import { Model, SPARE_BASE } from "../../src/solver/model.ts";
 import type { Costs } from "../../src/solver/policy.ts";
 import { planStash, playStash, type Stash } from "../../src/solver/stash.ts";
-import { loadPoolFileFor } from "../helpers/data.ts";
+import type { UnconfirmedId } from "../../src/solver/unconfirmed.ts";
+import { seedWeights } from "../../src/solver/weights.ts";
+import { loadPoolFileFor, ROOT } from "../helpers/data.ts";
 import { exactBest } from "../helpers/exact.ts";
 
-function graph(name: string, ilvl: number, target: Target): Graph {
+function graph(name: string, ilvl: number, target: Target, start?: Held, allow: UnconfirmedId[] = []): Graph {
   const file = loadPoolFileFor(name);
-  const model = new Model({ file, base: findBase(file, name), ilvl, target });
-  return buildGraph(model, [model.fresh]);
+  const model = new Model({ file, base: findBase(file, name), ilvl, target, allow, ...(start ? { start } : {}) });
+  return buildGraph(model, start ? [model.stateOf(start), model.fresh] : [model.fresh]);
+}
+/** A rare item with these mods on it. */
+function rare(name: string, ilvl: number, mods: readonly [group: string, tier: number, fractured?: boolean][]): Held {
+  const file = loadPoolFileFor(name);
+  const { pool } = buildPool(file, findBase(file, name), ilvl);
+  return {
+    rarity: 2,
+    mods: mods.map(([group, tier, fractured = false]) => {
+      const m = pool.find((x) => x.group === group && x.tier === tier)!;
+      return { id: m.id, side: m.side, groups: [m.group], type: m.type, tier, crafted: false, fractured, meta: null };
+    }),
+  };
+}
+const prices = JSON.parse(readFileSync(resolve(ROOT, "public/prices/Covens.json"), "utf8")) as PriceSnapshot;
+/** The weights the site starts from. */
+function siteCosts(name: string, ilvl: number): Costs {
+  const file = loadPoolFileFor(name);
+  const w = seedWeights(prices, file, findBase(file, name), ilvl);
+  return { of: (n) => w[n] ?? 1, click: 0.1 };
 }
 const PRICE: Record<string, number> = { [ORBS.alteration]: 0.1, [ORBS.transmutation]: 0.1, [ORBS.augmentation]: 0.1, [ORBS.regal]: 0.5, [ORBS.annulment]: 7, "Divine Orb": 200, [SPARE_BASE]: 2 };
 const costs: Costs = { of: (n) => PRICE[n] ?? 1, click: 0.1 };
@@ -50,6 +75,50 @@ describe("the planner is within 3 points of the exact best", () => {
     expect(plan.score.chance).toBeLessThan(best + 4 * plan.score.noise);
     expect(plan.score.chance).toBeGreaterThan(best - 0.03);
   });
+});
+
+describe("the planner with an item in hand, at the site's own weights", () => {
+  // Found by the review. In each, no single weight moved alone leads to the best route.
+  const LIFE5: Target = [{ group: "IncreasedLife", side: "prefix", minTier: 5 }];
+  const JEWEL = "Ghastly Eye Jewel", few: Stash = { [C]: 1, [X]: 5, [N]: 3, [S]: 3, [A]: 6, [T]: 1 };
+  const found: [string, string, number, Target, Held | undefined, UnconfirmedId[], Stash][] = [
+    ["an empty rare jewel", JEWEL, 84, GHASTLY, rare(JEWEL, 84, []), [], few],
+    ["a plate with one resistance", "Astral Plate", 86, LIFE5, rare("Astral Plate", 86, [["FireResistance", 7]]), [], { [X]: 2, [N]: 1, [Y]: 5, "Divine Orb": 3 }],
+    ["a fresh ring", "Two-Stone Ring", 84, RING, undefined, [], { [Y]: 4, [S]: 4, [SPARE_BASE]: 3, [X]: 4, "Deafening Essence of Anger": 1 }],
+    ["a fractured ring", "Two-Stone Ring", 84, [{ group: "IncreasedLife", minTier: 4 }, { group: "FireResistance", minTier: 4 }], rare("Two-Stone Ring", 84, [["FireResistance", 2, true]]), ["fractured-reroll"], { [C]: 1, [X]: 3, [S]: 1, [Y]: 2, "Divine Orb": 3, "Deafening Essence of Greed": 1, [A]: 1 }],
+  ];
+  it.each(found)("%s", (label, name, ilvl, target, start, allow, stash) => {
+    const g = graph(name, ilvl, target, start, allow);
+    const best = exactBest(g, stash);
+    for (const seed of [1, 13]) {
+      const { score, tried } = planStash(g, siteCosts(name, ilvl), 0, stash, { seed, crafts: 20_000 });
+      process.stdout.write(`${label}, seed ${seed}: exact ${(best * 100).toFixed(2)}, plan ${(score.chance * 100).toFixed(2)}, ${tried} tries\n`);
+      expect(score.chance).toBeGreaterThan(best - 0.03);
+      expect(score.chance).toBeLessThan(best + 4 * score.noise);
+    }
+  }, 60_000);
+});
+
+describe("what ran out", () => {
+  it("does not name an ingredient that is still there", () => {
+    const g = graph("Two-Stone Ring", 84, [{ group: "IncreasedLife", minTier: 3 }]);
+    const { score } = playStash(g, siteCosts("Two-Stone Ring", 84), 0, { [T]: 6, [A]: 60 }, { seed: 1, crafts: 4_000 });
+    for (const name of new Set([score.runsOutFirst, ...score.blockedBy.map((b) => b.ingredient)])) {
+      if (name !== null) expect(name).toBe(A);
+    }
+  });
+});
+
+describe("a stash too big to play out in full", () => {
+  it("stops at its limit, and says how many crafts it played", () => {
+    const g = graph("Astral Plate", 86, [{ group: "IncreasedLife", side: "prefix", minTier: 1 }, { group: "FireResistance", minTier: 1 }, { group: "ColdResistance", minTier: 1 }]);
+    const stash = { [T]: 100_000, [A]: 100_000, [U]: 100_000, [R]: 300, [X]: 20, [N]: 20, [S]: 300 };
+    const plan = planStash(g, siteCosts("Astral Plate", 86), 0, stash, { seed: 1, crafts: 20_000, work: 2e8 });
+    expect(plan.score.crafts).toBeLessThan(20_000);
+    expect(plan.score.used.get(A)!.length).toBe(plan.score.crafts);
+    expect(plan.score.batches.at(-1)!.done).toBe(plan.score.crafts);
+    expect(plan.score.draws).toBeLessThan(12_000_000);
+  }, 60_000);
 });
 
 describe("the planner on stashes nobody picked", () => {

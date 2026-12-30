@@ -11,7 +11,7 @@ import type { PriceSnapshot } from "../../src/prices/types.ts";
 import { SPARE_BASE } from "../../src/solver/model.ts";
 import { solve, type SolveRequest } from "../../src/solver/solve.ts";
 import { seedWeights } from "../../src/solver/weights.ts";
-import type { SolveEvent } from "../../src/stream/events.ts";
+import { STUCK, type SolveEvent } from "../../src/stream/events.ts";
 import { foldEvents } from "../../src/stream/view.ts";
 import { ROOT, loadPoolFileFor } from "../helpers/data.ts";
 
@@ -129,7 +129,7 @@ describe("the item in hand against a fresh base", () => {
     const start: Held = { rarity: 2, mods: [] };
     const { answer } = foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash }));
     expect(answer!.freshBaseChance).toBeGreaterThan(0);
-    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: { ...stash, [SPARE_BASE]: 0 } })).answer!).toMatchObject({ freshBaseChance: null, freshBase: "No spare base counted" });
+    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: { ...stash, [SPARE_BASE]: 0 } })).answer!).toMatchObject({ freshBaseChance: null, freshBase: "You have no spare base" });
   });
 });
 
@@ -159,5 +159,62 @@ describe("the profile's switches", () => {
     const on = of(run("Astral Plate", 86, PLATE, { start, allow: ["fractured-reroll"] }), "check").filter((c) => c.result !== "passed");
     expect(on.map((c) => c.name)).toEqual(["Not confirmed for 3.30: Rerolls on a fractured item"]);
     expect(on[0]!.detail).toBe("You switched this on. Taken as: the fractured mod counts as one of the mods the reroll gives");
+  });
+});
+
+describe("what the review of the planner found", () => {
+  const LIFE = (minTier: number): Target => [{ group: "IncreasedLife", side: "prefix", minTier }];
+  const THREE: Target = [{ group: "IncreasedLife", side: "prefix", minTier: 1 }, { group: "FireResistance", minTier: 1 }, { group: "ColdResistance", minTier: 1 }];
+  const none = Object.fromEntries([T, A, U, R, Y, C, X, N, S, SPARE_BASE, "Divine Orb"].map((n) => [n, 0]));
+  const essences = (name: string) => Object.fromEntries(loadPoolFileFor(name).essences.map((x) => [x.name, 0]));
+  const held = (name: string, ilvl: number, group: string, tier: number, fractured: boolean): Held => {
+    const file = loadPoolFileFor(name);
+    const m = buildPool(file, findBase(file, name), ilvl).pool.find((x) => x.group === group && x.tier === tier)!;
+    return { rarity: 2, mods: [{ id: m.id, side: m.side, groups: [m.group], type: m.type, tier, crafted: false, fractured, meta: null }] };
+  };
+
+  it("flags an unconfirmed rule that only comes in once something runs out", () => {
+    const e = run("Astral Plate", 86, LIFE(5), {
+      start: held("Astral Plate", 86, "FireResistance", 7, true), allow: ["fractured-reroll"], seed: 3, crafts: 20_000,
+      stash: { ...essences("Astral Plate"), ...none, [T]: 5, [U]: 6, [R]: 5, [Y]: 6, [C]: 4, [X]: 7, [N]: 1, [S]: 10, "Divine Orb": 2 },
+    });
+    expect(foldEvents(e).answer!.chance).toBeGreaterThan(0.5);
+    expect(of(e, "check").map((c) => c.name)).toContain("Not confirmed for 3.30: Rerolls on a fractured item");
+  });
+
+  it("sends the planned answer before the rivals are set against it", () => {
+    const e = run("Ghastly Eye Jewel", 84, JEWEL, { stash });
+    const critic = e.findIndex((x) => x.kind === "critic");
+    const before = e.slice(0, critic).filter((x) => x.kind === "answer").at(-1)!;
+    expect(before.answer.chance).toBe(foldEvents(e).answer!.chance);
+    expect(foldEvents(e.slice(0, critic + 6)).crew.critic.line).not.toMatch(/-\d/);
+  });
+
+  it("says a craft is stuck when nothing ran out but no move is left", () => {
+    const e = run("Ghastly Eye Jewel", 84, JEWEL, { start: held("Ghastly Eye Jewel", 84, "AbyssJewelLife", 1, false), stash: { ...essences("Ghastly Eye Jewel"), ...none, [X]: 9 } });
+    const paths = of(e, "simulate").flatMap((x) => x.paths);
+    expect(paths.some((p) => p.ranOut === STUCK)).toBe(true);
+    // Three exalts fill the item, so nine are never used up.
+    expect(paths.every((p) => p.ranOut === null || p.ranOut === STUCK)).toBe(true);
+    expect(foldEvents(e).answer!.runsOutFirst).toBeNull();
+  });
+
+  it("lists everything the route shown spends", () => {
+    const e = run("Ghastly Eye Jewel", 84, [{ group: "AbyssJewelLife", minTier: 2 }], { stash: { ...essences("Ghastly Eye Jewel"), ...none, [Y]: 11, [R]: 16, [N]: 1 } });
+    expect(of(e, "needs")[0]!.needs.map((n) => n.ingredient)).toContain(Y);
+  });
+
+  it("does not call a craft impossible because none of the simulated ones finished", () => {
+    const e = run("Astral Plate", 86, THREE, { crafts: 500, stash: { ...essences("Astral Plate"), ...none, [Y]: 1, [C]: 1 } });
+    const { answer } = foldEvents(e);
+    expect(answer!.chance).toBe(0);
+    expect(answer!.why).toBe("None of 500 simulated crafts finished with what you have. This is the route once you have more");
+  });
+
+  it("tells no spare base entered from none left", () => {
+    const start: Held = { rarity: 2, mods: [] };
+    const { [SPARE_BASE]: _, ...rest } = stash;
+    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: rest })).answer!.freshBase).toBe("No spare base counted");
+    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, stash: { ...stash, [SPARE_BASE]: 0 } })).answer!.freshBase).toBe("You have no spare base");
   });
 });

@@ -91,13 +91,16 @@ export interface Need {
   source: { text: string; cite: string | null; checked: string | null } | null;
 }
 
+/** How a craft ended when nothing had run out, but no move led anywhere. */
+export const STUCK = "no move left";
+
 export interface CraftPath {
   /** Which simulated craft, from 1. */
   craft: number;
   /** States passed through, first to last. A sample when the craft was long. */
   states: number[];
   steps: number;
-  /** null when it finished, or the ingredient that ran out. */
+  /** null when it finished, the ingredient that ran out, or `STUCK`. */
   ranOut: string | null;
 }
 

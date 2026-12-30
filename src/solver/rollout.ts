@@ -7,6 +7,7 @@
 import { makeRng, type Rng } from "../engine/rng.ts";
 import type { Graph } from "./graph.ts";
 import type { Solution } from "./policy.ts";
+import type { UnconfirmedId } from "./unconfirmed.ts";
 
 export interface RolloutOptions {
   seed: number;
@@ -49,6 +50,8 @@ export interface Pick {
 export interface Node {
   cost: number;
   uses: readonly (readonly [ingredient: number, many: number])[];
+  /** The rule this move rests on, when it is not confirmed. */
+  unconfirmed: UnconfirmedId | undefined;
   /** Chance of landing on a state that calls for the same reroll again. */
   again: number;
   stay: Pick | null;
@@ -97,6 +100,7 @@ export function makePlayer(g: Graph, s: Solution, indexOf: (ingredient: string) 
     const node: Node = {
       cost: m.cost,
       uses: Object.entries(m.variant.uses).map(([name, many]) => [indexOf(name), many] as const),
+      unconfirmed: m.move.unconfirmed,
       again: stay.reduce((a, [, p]) => a + p, 0),
       stay: stay.length > 0 ? toPick(stay) : null,
       leave: toPick(leave),

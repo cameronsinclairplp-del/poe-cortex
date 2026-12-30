@@ -98,7 +98,7 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   const V = plain.value[0]!;
   const sure = V < Infinity;
   const lowest = lowestIlvl(req, model, words);
-  const stash: Stash = Object.fromEntries(Object.entries(req.stash ?? {}).map(([n, k]) => [n, Number.isFinite(k) ? Math.max(0, Math.floor(k)) : 0]));
+  const stash: Stash = Object.fromEntries(Object.entries(req.stash ?? {}).map(([n, k]) => [n, Number.isNaN(k) ? 0 : Math.max(0, Math.min(MAX_COUNT, Math.floor(k)))]));
   const counted = Object.values(stash).some((n) => n > 0);
   const stuck = (): TargetError => new TargetError(whyNot(ilvl, lowest, off.size > 0 || (req.methodsOff ?? []).length > 0 || (req.benchLocked ?? []).length > 0));
   // With counts, a gamble that is not sure to finish is still worth working out.
@@ -132,7 +132,8 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
     answer.runsOutFirst = p.score.runsOutFirst;
     if (p.score.finished === 0) {
       if (!sure) throw stuck();
-      answer.why = "What you have cannot finish this. This is the route once you have more";
+      const possible = p.route.act[0]! >= 0;
+      answer.why = `${possible ? `None of ${count(p.score.crafts)} simulated crafts finished with what you have` : "What you have cannot finish this"}. This is the route once you have more`;
       return;
     }
     Object.assign(answer, firstMove(g, p.route, words, model, "The best route found for what you have"));
@@ -164,37 +165,52 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
     });
     // The planner searches over every method at once. If one alone still does better, it wins.
     for (const r of rivals) if (plan && r.plan && r.plan.score.chance > plan.score.chance + noise(plan, r.plan)) plan = r.plan;
-    if (plan) place(plan);
+    if (plan) {
+      place(plan);
+      // Sent now, so each method is set against the chance it is measured by.
+      send({ kind: "answer", answer: { ...answer } });
+    }
     contest(rivals, mainRole(g, plan && plan.score.finished > 0 ? plan.route : plain), plan, usesText(used, costs), answer, send);
   }
 
   // --- The spread -----------------------------------------------------------
   if (plan) {
-    for (const b of plan.score.batches) send({ kind: "simulate", done: b.done, total: crafts, finished: b.finished, paths: b.paths });
+    for (const b of plan.score.batches) send({ kind: "simulate", done: b.done, total: plan.score.crafts, finished: b.finished, paths: b.paths });
   } else if (sim) {
     for (const b of batches) send({ kind: "simulate", done: b.done, total: crafts, finished: b.done, paths: b.paths.map((p) => ({ ...p, ranOut: null })) });
     if (sim.crafts < crafts) send({ kind: "simulate", done: sim.crafts, total: sim.crafts, finished: sim.crafts, paths: [] });
   }
 
   const shown = plan && plan.score.finished > 0 ? plan.route : plain;
+  // Every unconfirmed rule a number on the screen rests on, not only those on the route's first page.
+  const rests = usedMoves(g, shown);
+  for (const id of plan?.score.unconfirmed ?? []) rests.add(id);
   if (plan) {
     // Starting again takes one of the spare bases.
     const spare = stash[SPARE_BASE] ?? 0;
     if (freshAt !== 0 && spare > 0 && !off.has(SPARE_BASE)) {
-      answer.freshBaseChance = plan.from(freshAt, { ...stash, [SPARE_BASE]: spare - 1 }).chance;
+      const other = plan.from(freshAt, { ...stash, [SPARE_BASE]: spare - 1 });
+      answer.freshBaseChance = other.chance;
+      for (const id of other.unconfirmed) rests.add(id);
       answer.freshBase = null;
-    } else if (freshAt !== 0 && !off.has(SPARE_BASE)) Object.assign(answer, { freshBaseTimes: null, freshBase: "No spare base counted" });
+    } else if (freshAt !== 0 && !off.has(SPARE_BASE)) Object.assign(answer, { freshBaseTimes: null, freshBase: stash[SPARE_BASE] === undefined ? "No spare base counted" : "You have no spare base" });
     // What the route shown takes, when it has what it needs.
-    const { weights } = plan;
-    const own = solveGraph(g, weights, { can: (v) => Object.keys(v.uses).every((n) => (stash[n] ?? 0) > 0) });
+    const { weights, builder } = plan;
+    const own = solveGraph(g, weights, { ...(builder ? { builder } : {}), can: (v) => Object.keys(v.uses).every((n) => (stash[n] ?? 0) > 0) });
     if (plan.score.finished > 0 && own.value[0]! < Infinity) {
       used = averageUse(g, own);
       takes = needsOf(rollout(g, own, 0, { seed, crafts }), used, weights);
-    } else if (!sure) takes = { needs: spentOf(plan), curve: [], curveOf: "" };
+      for (const id of usedMoves(g, own)) rests.add(id);
+    }
+    // And what it falls back on, once something runs out.
+    const listed = new Set(takes.needs.filter((n) => n.typical !== null).map((n) => n.ingredient));
+    const more = plan.score.finished > 0 ? spentOf(plan).filter((n) => !listed.has(n.ingredient)) : [];
+    const added = new Set(more.map((n) => n.ingredient));
+    takes = { ...takes, needs: [...takes.needs.filter((n) => !added.has(n.ingredient)), ...more] };
   }
 
   // --- The checks -----------------------------------------------------------
-  check(g, plain, sim, V, req, usedMoves(g, shown), send);
+  check(g, plain, sim, V, req, rests, send);
 
   // --- What it takes --------------------------------------------------------
   const needs = takes.needs.map((n): Need => ({
@@ -219,6 +235,9 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   send({ kind: "plan", route: typicalPath(done.length > 0 ? done : (sim?.paths ?? [])), moves, best: pick });
   send({ kind: "done" });
 }
+
+/** More of one thing than anyone has. It stands in for no limit. */
+const MAX_COUNT = 1_000_000;
 
 /** Above this many states each method is scored with one set of weights, to keep the wait down. */
 const BIG = 10_000;
@@ -263,7 +282,7 @@ function usedMoves(g: Graph, s: Solution): Set<UnconfirmedId> {
   return out;
 }
 
-/** What crafts with this stash spent, for a route that is never sure to finish. */
+/** What crafts with this stash spent, leaving out what nine in ten never touched. */
 function spentOf(plan: Plan): Need[] {
   return [...plan.score.used]
     .map(([ingredient, u]) => ({ ingredient, s: u.slice().sort() }))

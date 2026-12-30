@@ -8,11 +8,12 @@
 // 3 points of the exact best on crafts small enough to work out in full.
 
 import { makeRng, type Rng } from "../engine/rng.ts";
-import type { BuilderId } from "../stream/events.ts";
+import { STUCK, type BuilderId } from "../stream/events.ts";
 import type { Graph } from "./graph.ts";
 import type { Variant } from "./model.ts";
 import { bestChance, builderMay, solveGraph, type Costs, type Solution } from "./policy.ts";
 import { makePlayer, PATH_LENGTH, PATH_START, pickFrom, type Player, type SampledPath } from "./rollout.ts";
+import type { UnconfirmedId } from "./unconfirmed.ts";
 
 /** How many of each you will spend. Anything not listed counts as none. */
 export type Stash = Readonly<Record<string, number>>;
@@ -21,9 +22,12 @@ export interface Score {
   chance: number;
   /** Standard error of the chance. */
   noise: number;
+  /** Crafts played: fewer than asked for when each one is very long. */
   crafts: number;
+  /** Steps simulated, with a repeated move counted once. */
+  draws: number;
   finished: number;
-  /** For crafts that failed: what they were out of when they stopped, most common first. */
+  /** For crafts that failed: what they were short of when they stopped, most common first. */
   blockedBy: { ingredient: string; crafts: number }[];
   /** What a typical craft uses up first. null when at least half never run out of anything. */
   runsOutFirst: string | null;
@@ -32,17 +36,24 @@ export interface Score {
   batches: { done: number; finished: number; paths: StashPath[] }[];
   /** How many of each ingredient every craft spent. */
   used: Map<string, Float64Array>;
+  /** Unconfirmed rules any of the crafts made use of. */
+  unconfirmed: ReadonlySet<UnconfirmedId>;
 }
 
+/** `ranOut` as in the stream: null when it finished, an ingredient, or `STUCK`. */
 export type StashPath = SampledPath & { ranOut: string | null };
 
 export interface Plan {
   weights: Costs;
+  /** The one method it keeps to, if it does. */
+  builder?: BuilderId;
   /** The route from here, with everything in the stash still there. */
   readonly route: Solution;
   score: Score;
   /** Weight settings tried. */
   tried: number;
+  /** Arithmetic done to find it. */
+  work: number;
   /** The same way of playing from another state or stash. */
   from: (start: number, stash: Stash) => Score;
 }
@@ -146,6 +157,8 @@ class Legs {
 export interface ScoreOptions {
   seed: number;
   crafts: number;
+  /** Stop with fewer crafts once this many steps have been simulated. */
+  maxDraws?: number;
 }
 
 /**
@@ -155,6 +168,11 @@ export interface ScoreOptions {
  */
 const COMMON = 500;
 const RARE_PASSES = 2;
+/** Steps simulated before a play-through stops short, for the full count and for one try. */
+const FULL_DRAWS = 10_000_000;
+const TRY_DRAWS = 2_000_000;
+/** What one simulated step counts for as arithmetic. */
+const DRAW_WORK = 60;
 
 function play(g: Graph, legs: Legs, start: number, stash: Stash, options: ScoreOptions): Score {
   const rng: Rng = makeRng(options.seed);
@@ -164,30 +182,49 @@ function play(g: Graph, legs: Legs, start: number, stash: Stash, options: ScoreO
   const full = legs.at(fullLevels);
   const every = Math.max(1, Math.ceil(options.crafts / 400));
   const batch = Math.max(1, Math.ceil(options.crafts / 40));
+  const maxDraws = options.maxDraws ?? FULL_DRAWS;
   const paths: Score["paths"] = [];
   const blocked = new Map<number, number>();
   const firstOut = new Map<number, number>();
   const batches: Score["batches"] = [];
   const used = legs.names.map(() => new Float64Array(options.crafts));
+  const unconfirmed = new Set<UnconfirmedId>();
   let fresh: StashPath[] = [];
   let finished = 0;
   let ranOutCrafts = 0;
+  let draws = 0;
+  let c = 0;
   const left = new Float64Array(K);
 
-  for (let c = 0; c < options.crafts; c++) {
+  for (; c < options.crafts && draws < maxDraws; c++) {
     left.set(have);
     let levels = fullLevels;
     let leg = full;
     let i = start;
     let steps = 0;
+    // Out means none left, or too few for the move the full stash would make here. Dropping below
+    // what some other move asks for changes the route, but it is not running out.
     let first = -1;
     let firstAt = 0;
     let lastOut = -1;
+    let lastDrop = -1;
+    const out = (k: number): void => {
+      lastOut = k;
+      if (first >= 0) return;
+      first = k;
+      firstAt = steps;
+    };
     const path: number[] | null = c % every === 0 ? [start] : null;
     const add = (state: number): void => {
       if (path && path.push(state) > PATH_LENGTH) path.splice(PATH_START, 1);
     };
-    for (let node = leg.player(i); node; node = leg.player(i)) {
+    for (let node = leg.player(i); ; node = leg.player(i)) {
+      if (leg !== full && !g.finished[i]) {
+        const wanted = full.player(i);
+        if (wanted && wanted !== node) for (const [k, many] of wanted.uses) if (left[k]! < many) out(k);
+      }
+      if (!node) break;
+      if (node.unconfirmed) unconfirmed.add(node.unconfirmed);
       // The most times this move can be made before something drops below what a move asks for.
       let most = Infinity;
       for (const [k, many] of node.uses) {
@@ -206,6 +243,7 @@ function play(g: Graph, legs: Legs, start: number, stash: Stash, options: ScoreO
         add(i);
       }
       steps += times;
+      draws++;
       let next = levels;
       for (const [k, many] of node.uses) {
         left[k]! -= many * times;
@@ -213,11 +251,8 @@ function play(g: Graph, legs: Legs, start: number, stash: Stash, options: ScoreO
         if (now === levels[k]) continue;
         if (next === levels) next = levels.slice();
         next[k] = now;
-        lastOut = k;
-        if (first < 0) {
-          first = k;
-          firstAt = steps;
-        }
+        lastDrop = k;
+        if (left[k] === 0) out(k);
       }
       if (next !== levels) {
         levels = next;
@@ -225,46 +260,65 @@ function play(g: Graph, legs: Legs, start: number, stash: Stash, options: ScoreO
       }
     }
     const done = g.finished[i] === 1;
+    // A full stash would have had no move from here either, so nothing that ran out is to blame.
+    const stuck = !done && (lastDrop < 0 || !full.player(i));
+    const short = lastOut >= 0 ? lastOut : lastDrop;
     if (done) finished++;
-    else blocked.set(lastOut, (blocked.get(lastOut) ?? 0) + 1);
+    else if (!stuck) blocked.set(short, (blocked.get(short) ?? 0) + 1);
     // Running out on the move that finished it did not hold it up.
     if (first >= 0 && !(done && firstAt === steps)) {
       ranOutCrafts++;
       firstOut.set(first, (firstOut.get(first) ?? 0) + 1);
     }
     if (path) {
-      const p = { craft: c + 1, states: path, steps, ranOut: done ? null : (legs.names[lastOut] ?? "Everything") };
+      const p = { craft: c + 1, states: path, steps, ranOut: done ? null : stuck ? STUCK : legs.names[short]! };
       paths.push(p);
       fresh.push(p);
     }
     for (let k = 0; k < K; k++) used[k]![c] = have[k]! - left[k]!;
-    if ((c + 1) % batch === 0 || c + 1 === options.crafts) {
+    if ((c + 1) % batch === 0) {
       batches.push({ done: c + 1, finished, paths: fresh });
       fresh = [];
     }
   }
+  if (batches.at(-1)?.done !== c) batches.push({ done: c, finished, paths: fresh });
 
-  const n = Math.max(1, options.crafts);
+  const n = Math.max(1, c);
   const chance = finished / n;
   const commonest = [...firstOut].sort((a, b) => b[1] - a[1])[0];
   return {
-    chance, finished, crafts: options.crafts, paths, batches,
-    used: new Map(legs.names.map((n, k) => [n, used[k]!])),
+    chance, finished, draws, crafts: c, paths, batches, unconfirmed,
+    used: new Map(legs.names.map((name, k) => [name, c < options.crafts ? used[k]!.slice(0, c) : used[k]!])),
     // Never quite zero: twenty thousand misses in a row do not prove a craft impossible.
     noise: Math.sqrt(Math.max(chance * (1 - chance), 1 / n) / n),
-    blockedBy: [...blocked].filter(([k]) => k >= 0).sort((a, b) => b[1] - a[1]).map(([k, crafts]) => ({ ingredient: legs.names[k]!, crafts })),
+    blockedBy: [...blocked].sort((a, b) => b[1] - a[1]).map(([k, crafts]) => ({ ingredient: legs.names[k]!, crafts })),
     runsOutFirst: commonest && ranOutCrafts * 2 > n ? legs.names[commonest[0]]! : null,
   };
 }
 
-const planOf = (g: Graph, legs: Legs, costs: Costs, start: number, stash: Stash, options: ScoreOptions, tried: number, score?: Score): Plan => ({
-  weights: costs, tried,
-  get route() {
-    return legs.at(legs.names.map((n, k) => legs.level(k, stash[n] ?? 0))).solution;
-  },
-  score: score ?? play(g, legs, start, stash, options),
-  from: (i, s) => play(g, legs, i, s, options),
-});
+interface PlanParts {
+  g: Graph;
+  legs: Legs;
+  costs: Costs;
+  start: number;
+  stash: Stash;
+  options: ScoreOptions;
+  tried: number;
+  work?: number;
+  builder?: BuilderId | undefined;
+  score?: Score;
+}
+
+function planOf({ g, legs, costs, start, stash, options, tried, work = 0, builder, score = play(g, legs, start, stash, options) }: PlanParts): Plan {
+  return {
+    weights: costs, tried, score, ...(builder ? { builder } : {}),
+    work: work + score.draws * DRAW_WORK,
+    get route() {
+      return legs.at(legs.names.map((n, k) => legs.level(k, stash[n] ?? 0))).solution;
+    },
+    from: (i, s) => play(g, legs, i, s, options),
+  };
+}
 
 /** Crafts per try while searching. The winner is played again in full. */
 const TRY_CRAFTS = 5_000;
@@ -277,15 +331,15 @@ export function playMethod(g: Graph, builder: BuilderId, tries: readonly Costs[]
   let best: { legs: Legs; costs: Costs; chance: number } | null = null;
   for (const costs of tries) {
     const legs = new Legs(g, costs, builder, Infinity, last);
-    const { chance } = play(g, legs, start, stash, { seed: options.seed, crafts: Math.min(TRY_CRAFTS, options.crafts) });
+    const { chance } = play(g, legs, start, stash, { seed: options.seed, crafts: Math.min(TRY_CRAFTS, options.crafts), maxDraws: TRY_DRAWS });
     if (!best || chance > best.chance) best = { legs, costs, chance };
   }
-  return planOf(g, best!.legs, best!.costs, start, stash, { ...options, seed: freshSeed(options.seed) }, tries.length);
+  return planOf({ g, builder, legs: best!.legs, costs: best!.costs, start, stash, options: { ...options, seed: freshSeed(options.seed) }, tried: tries.length });
 }
 
 /** One set of weights played out, with no search. A `builder` keeps to that method and the common moves. */
 export function playStash(g: Graph, costs: Costs, start: number, stash: Stash, options: ScoreOptions & { builder?: BuilderId }): Plan {
-  return planOf(g, new Legs(g, costs, options.builder), costs, start, stash, options, 1);
+  return planOf({ g, builder: options.builder, legs: new Legs(g, costs, options.builder), costs, start, stash, options, tried: 1 });
 }
 
 const ROUNDS = 6;
@@ -295,7 +349,13 @@ const STEPS = [6, 2.5];
  * Arithmetic done before the search stops, about ten seconds of it. A count and not a clock, so the
  * same craft always gets the same plan.
  */
-const WORK = 5e9;
+const WORK = 3e9;
+/** Weights drawn at random, how far from the best so far (a power of e), and the crafts each is judged on. */
+const DRAWS = 300;
+const SPREAD = 4;
+const DRAW_CRAFTS = 1_000;
+/** How many starts are followed to their end. */
+const FOLLOW = 3;
 /** Searched for like a weight: what stopping unfinished costs. */
 const GIVE_UP = "giving up";
 
@@ -304,7 +364,8 @@ const GIVE_UP = "giving up";
  *
  * First the brief's way: whatever ends the most failed crafts gets dearer. That alone can go the
  * wrong way, because the ingredient that runs out is sometimes the one worth spending. So then each
- * ingredient in turn is tried dearer and cheaper, for as long as that helps.
+ * ingredient in turn is tried dearer and cheaper, for as long as that helps. That climb is made from
+ * a few starts, some of them drawn at random, because one start can lead to a dead end.
  */
 export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stash, options: ScoreOptions & { onFirst?: (plan: Plan) => void; onTry?: (tried: number, chance: number, best: number) => void; work?: number }): Plan {
   const limit = options.work ?? WORK;
@@ -318,23 +379,22 @@ export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stas
   const names = new Legs(g, seedCosts).names.filter((n) => (stash[n] ?? 0) > 0 && seedCosts.of(n) < Infinity);
   const costsOf = (w: Weights): Costs => ({ of: (n) => w.get(n) ?? seedCosts.of(n), click: seedCosts.click });
   const last = new Map<string, Kept>();
-  const attempt = (weights: Weights): Try => {
+  const attempt = (weights: Weights, crafts = TRY_CRAFTS): Try => {
     const legs = new Legs(g, costsOf(weights), undefined, weights.get(GIVE_UP), last);
-    const score = play(g, legs, start, stash, { seed: options.seed, crafts: Math.min(TRY_CRAFTS, options.crafts) });
+    const score = play(g, legs, start, stash, { seed: options.seed, crafts: Math.min(crafts, options.crafts), maxDraws: TRY_DRAWS });
     tried++;
-    work += legs.work;
+    work += legs.work + score.draws * DRAW_WORK;
     top = Math.max(top, score.chance);
     options.onTry?.(tried, score.chance, top);
     return { weights, legs, score };
   };
   // Every try meets the same dice, so a small gain is worth following. The full count settles it.
   const better = (a: Try, b: Try): boolean => a.score.chance - b.score.chance > 0.5 * a.score.noise;
-  const full = (t: Try, seed: number): Plan => planOf(g, t.legs, costsOf(t.weights), start, stash, { seed, crafts: options.crafts }, tried);
 
   const seedWeights: Weights = new Map(names.map((n) => [n, seedCosts.of(n)]));
   const first = attempt(seedWeights);
   let best = first;
-  options.onFirst?.(planOf(g, first.legs, seedCosts, start, stash, options, tried, first.score));
+  options.onFirst?.(planOf({ g, legs: first.legs, costs: seedCosts, start, stash, options, tried, score: first.score }));
 
   // What you have little of is dear, whatever it trades for.
   const scale = names.map((n) => seedCosts.of(n) * stash[n]!).sort((a, b) => a - b)[names.length >> 1] ?? 1;
@@ -358,8 +418,24 @@ export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stas
   // A gamble that can end nowhere, such as the last exalt, is worth it once giving up has a price.
   // All of the stash is about what a finished item is worth.
   const worth = names.reduce((a, n) => a + best.weights.get(n)! * stash[n]!, 0);
-  const gambles = best.score.chance < 1 && work < limit ? [1, 4].map((times) => attempt(new Map(best.weights).set(GIVE_UP, worth * times))) : [];
-  const gamble = gambles.reduce<Try | null>((a, t) => (!a || better(t, a) ? t : a), null);
+  const starts = [best];
+  if (best.score.chance < 1 && work < limit) {
+    starts.push(...[1, 4].map((times) => attempt(new Map(best.weights).set(GIVE_UP, worth * times))));
+  }
+
+  // Some routes only pay when several weights move together, and no single step from here leads to
+  // them. So weights are also drawn at random, all at once, and the most promising are followed.
+  const rng = makeRng(options.seed ^ 0x2b7e);
+  // Only the weights are kept: three hundred sets of routes would fill the memory.
+  const draws: { weights: Weights; chance: number }[] = [];
+  const drawLimit = work + (limit - work) / 3;
+  for (let k = 0; k < DRAWS && best.score.chance < 1 && work < drawLimit; k++) {
+    const w = new Map(names.map((n) => [n, best.weights.get(n)! * Math.exp((rng() - 0.5) * 2 * SPREAD)]));
+    if (rng() < 0.7) w.set(GIVE_UP, worth * Math.exp(rng() * 7 - 5));
+    draws.push({ weights: w, chance: attempt(w, DRAW_CRAFTS).score.chance });
+  }
+  const byChance = (a: Try, b: Try): number => b.score.chance - a.score.chance;
+  starts.push(...draws.sort((a, b) => b.chance - a.chance).slice(0, 4).map((t) => attempt(t.weights)));
 
   const climb = (from: Try, until: number): Try => {
     let at = from;
@@ -380,18 +456,18 @@ export function planStash(g: Graph, seedCosts: Costs, start: number, stash: Stas
     }
     return at;
   };
-  // The two kinds of route lead to different places, so both are followed and the better one kept.
-  const [a, b] = [best, gamble].sort((x, y) => (y?.score.chance ?? 0) - (x?.score.chance ?? 0));
-  best = climb(a!, work + (limit - work) / 2);
-  if (b) {
-    const other = climb(b, limit);
-    if (better(other, best)) best = other;
-  }
+  // Different starts lead to different places, so the best few are followed and the best end kept.
+  starts.sort(byChance);
+  const follow = starts.slice(0, FOLLOW);
+  const ends = follow.map((t, k) => climb(t, work + (limit - work) / (follow.length - k)));
 
-  // Fresh dice: the luckiest of many tries looks better than it is.
-  const seed = freshSeed(options.seed);
-  const plan = full(best, seed);
-  if (best === first) return plan;
-  const plain = full(first, seed);
-  return plain.score.chance > plan.score.chance ? plain : plan;
+  // Fresh dice: the luckiest of many tries looks better than it is. Then fresh again for the
+  // chance to show, or picking between the ends would do the same.
+  const judged = [first, ...ends].map((t) => {
+    const { chance, draws } = play(g, t.legs, start, stash, { seed: freshSeed(options.seed), crafts: options.crafts });
+    work += draws * DRAW_WORK;
+    return { t, chance };
+  });
+  const { legs, weights } = judged.reduce((a, b) => (b.chance > a.chance ? b : a)).t;
+  return planOf({ g, legs, costs: costsOf(weights), start, stash, options: { seed: freshSeed(options.seed + 1), crafts: options.crafts }, tried, work });
 }

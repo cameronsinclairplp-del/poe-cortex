@@ -27,6 +27,13 @@ describe("the profile", () => {
   it("says what is wrong with a file it cannot use", () => {
     for (const text of ["not json", "[]", "null", "{}", '{"counts":{}}']) expect(readProfile(text)).toHaveProperty("error");
     expect(readProfile('{"version":2,"counts":{}}')).toEqual({ error: "That profile was made by a newer Cortex. Reload the page, then import it again." });
+    for (const version of ["0", "-3", '"1"', "null"]) expect(readProfile(`{"version":${version},"counts":{}}`)).toEqual({ error: "That is not a Cortex profile. Choose a file that Cortex exported." });
+  });
+
+  it("keeps a huge count as the most it can hold, and drops places that do not exist", () => {
+    const read = readProfile(JSON.stringify({ version: 1, counts: { "Chaos Orb": 5_000_000 }, benchLocked: ["constructor", "Sanctuary"] }));
+    expect(read).toEqual({ profile: { ...emptyProfile(), counts: { "Chaos Orb": 1_000_000 }, benchLocked: ["Sanctuary"] } });
+    expect(solveOptions({ ...emptyProfile(), benchLocked: ["constructor"] }, "x").benchLocked).toEqual([]);
   });
 
   it("still works where the browser blocks storage", () => {

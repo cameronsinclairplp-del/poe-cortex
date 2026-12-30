@@ -51,6 +51,14 @@ describe("where to get it", () => {
     expect(baseSource(base, 50).text).toBe("Astral Plate drops from level 62. Look in areas of level 62 and up");
   });
 
+  it("does not guess where a special base drops", () => {
+    for (const [name, ilvl] of [["Ghastly Eye Jewel", 84], ["Opal Ring", 80], ["Focused Amulet", 80]] as const) {
+      const { text } = baseSource(findBase(loadPoolFileFor(name), name), ilvl);
+      expect(text).toBe(`Where ${name} drops is not known here yet. This target needs item level ${ilvl}`);
+    }
+    expect(sourceOf("constructor", files[0]!)).toBeNull();
+  });
+
   it("knows where bench crafts unlock, and leaves the rest blank", () => {
     const ids = new Set(files.flatMap((f) => benchOptions(f).map((o) => o.mod.id)));
     const have = [...ids].filter((id) => unlockOf(id));

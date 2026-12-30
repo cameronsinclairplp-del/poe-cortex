@@ -42,14 +42,16 @@ function essenceSource(e: EssenceRecord, all: readonly EssenceRecord[]): Source 
 /** Where to get one ingredient, or null when no source has been found. */
 export function sourceOf(ingredient: string, file: PoolFile): Source | null {
   if (isMissing(ingredient)) return null;
-  const c = currency[ingredient];
+  const c = Object.hasOwn(currency, ingredient) ? currency[ingredient] : undefined;
   if (c) return source(c.ways, c);
   const e = file.essences.find((x) => x.name === ingredient);
   return e ? essenceSource(e, file.essences) : null;
 }
 
-/** Where the base comes from. All of it is game data, so there is no page to cite. */
+/** Where an ordinary base comes from. All of it is game data, so there is no page to cite. */
 export function baseSource(base: BaseRecord, lowestIlvl: number): Source {
+  // A drop level says nothing about a base that only one part of the game gives.
+  if (base.tags.some((t) => book.missingBases.includes(t))) return { text: `Where ${base.name} drops is not known here yet. This target needs item level ${lowestIlvl}`, cite: null, checked: null };
   const level = Math.max(base.drop_level, lowestIlvl);
   const text = lowestIlvl > base.drop_level
     ? `${base.name} drops from level ${base.drop_level}, but this target needs item level ${lowestIlvl}. Look in areas of level ${level} and up`
@@ -59,7 +61,7 @@ export function baseSource(base: BaseRecord, lowestIlvl: number): Source {
 
 /** Places that unlock bench crafts, and what each unlocks. */
 export const BENCH_PLACES: readonly string[] = Object.keys(book.bench.unlocks);
-export const placesOf = (place: string): readonly string[] => (book.bench.unlocks as Record<string, string[]>)[place] ?? [];
+export const placesOf = (place: string): readonly string[] => (Object.hasOwn(book.bench.unlocks, place) ? (book.bench.unlocks as Record<string, string[]>)[place]! : []);
 
 const placeOf = new Map(Object.entries(book.bench.unlocks).flatMap(([place, ids]) => ids.map((id) => [id, place] as const)));
 

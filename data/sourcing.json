@@ -281,6 +281,7 @@
       "Ziggurat": ["StrDexMasterItemGenerationCannotRollCasterAffixes"]
     }
   },
+  "missingBases": ["abyss_jewel", "atlas_base_type", "experimental_base", "talisman"],
   "missing": [
     "Sacred Orb",
     "Essence of Desolation",
