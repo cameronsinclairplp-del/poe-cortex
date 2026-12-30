@@ -88,6 +88,8 @@ export function loadOtherMods(): OtherModsFile {
  *   # expect-warning: <text>              the parsed item carries a warning containing this text; one
  *                                         line per warning, and every warning must have one (the
  *                                         line number the warning ends with is not part of the text)
+ *   # updated: <old line> => <new line>  the 3.30 client prints this line differently. The paste stays
+ *                                         as it was found; the swap is made when it is read
  * Drop a new .txt into test/fixtures/items and the fixture suite picks it up; a warning it did not
  * declare fails the suite with the warning quoted, so a new paste's findings surface on their own.
  */
@@ -111,7 +113,13 @@ export function listFixtures(): string[] {
 
 export function readFixture(name: string): Fixture {
   const path = resolve(FIXTURES_DIR, `${name}.txt`);
-  const text = readFileSync(path, "utf8");
+  let text = readFileSync(path, "utf8");
+  for (const m of [...text.matchAll(/^# updated: (.+) => (.+)$/gm)]) {
+    const from = `\n${m[1]!.trim()}\n`;
+    const to = `\n${m[2]!.trim()}\n`;
+    if (!text.includes(from)) throw new Error(`${name}: "# updated:" names a line the paste does not have: ${m[1]}`);
+    text = text.replace(from, () => to);
+  }
   const directive = (key: string): string | null => {
     const m = new RegExp(`^# ${key}: (.+)$`, "m").exec(text);
     return m?.[1]?.trim() ?? null;

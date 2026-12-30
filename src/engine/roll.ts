@@ -4,7 +4,7 @@
 // can reproduce poc/results.json bit for bit with the same seed. Anything here that the game
 // data or the brief does not state is marked // VERIFY, exactly as in the POC.
 
-import { poolModById } from "./pool.ts";
+import { ABYSS_JEWEL, poolModById } from "./pool.ts";
 import { makeRng, type Rng } from "./rng.ts";
 import type { KOfPick, PoolInfo, PoolMod, SimplePick, Target, TargetPick } from "./types.ts";
 
@@ -35,9 +35,13 @@ export function pickAffixCount(rng: Rng): number {
  *
  * One draw at a time, weighted, no repeated group, max 3 per side. The eligible list and its
  * weight total are rebuilt in poolInfo.pool order before every draw, as in the POC.
+ *
+ * Abyss jewels are refused: how many mods a rare one rolls is unconfirmed, and the 4 to 6 used here
+ * is wrong for them. They switch on when three Craft of Exile jewel scenarios pass.       // VERIFY
  */
 export function rollRare(poolInfo: PoolInfo, rng: Rng, forced: readonly PoolMod[] = []): PoolMod[] {
   const { pool } = poolInfo;
+  if (poolInfo.base.item_class === ABYSS_JEWEL) throw new Error("abyss jewel rolls are switched off: how many mods a rare one gets is not confirmed");
   const n = pickAffixCount(rng); // VERIFY: forced essence mod counts inside n (assumed here)
   const item: PoolMod[] = [];
   const usedGroups = new Set<string>();

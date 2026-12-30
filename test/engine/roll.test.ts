@@ -196,6 +196,11 @@ describe("AFFIX_COUNT_WEIGHTS / pickAffixCount", () => {
 });
 
 describe("rollRare", () => {
+  it("refuses abyss jewels until their mod count is confirmed", () => {
+    const jewel = { ...POOL_86, base: { ...POOL_86.base, item_class: "AbyssJewel" } };
+    expect(() => rollRare(jewel, makeRng(1))).toThrow(/abyss jewel.*not confirmed/i);
+  });
+
   const ROLLS = 3000;
 
   it("never repeats a group, never exceeds 3 per side, and returns 4 to 6 mods when the pool can supply them", () => {

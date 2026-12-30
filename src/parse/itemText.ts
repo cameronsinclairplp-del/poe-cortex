@@ -26,9 +26,10 @@
 //   Adds 29(28-38) to 595(549-638) Lightning Damage (fractured)                      idem for fractured / crafted
 //   (40% of Damage from Suppressed Hits and Ailments they inflict is prevented)      reminder lines are skipped
 //   Cannot roll Attack Modifiers — Unscalable Value                                  stripped, noted
+//   Abyss  /  Place into an Abyssal Socket on an Item or ...                          abyss jewels: a type label and help text, skipped
 //   Corrupted / Mirrored / Split / Fractured Item / Synthesised Item / Shaper Item   footers, one per line
 
-import { buildPool, resolveWeight } from "../engine/pool.ts";
+import { ABYSS_JEWEL, buildPool, resolveWeight } from "../engine/pool.ts";
 import type { BaseRecord, DataIndex, LiteModRecord, OtherModsFile, PoolFile, PoolMod } from "../engine/types.ts";
 import {
   AmbiguousBaseError,
@@ -40,9 +41,9 @@ import {
   type LineRef,
 } from "./errors.ts";
 import { isReminderLine, rangesContained, rangesOf, stripTrailers, templateOf, valuesOf, type LineTrailer } from "./text.ts";
-import type { Influence, Item, ItemMod, ImplicitMod, Metamod, ModKind, Rarity, Side, TierCheck, UniqueMod } from "./types.ts";
+import type { Influence, Item, ItemMod, ImplicitMod, LockCount, Metamod, ModKind, Rarity, Side, TierCheck, UniqueMod } from "./types.ts";
 
-export type { Item, ItemMod, ImplicitMod, UniqueMod, Influence, Metamod, ModKind, Rarity, Side, TierCheck } from "./types.ts";
+export type { Item, ItemMod, ImplicitMod, UniqueMod, Influence, LockCount, Metamod, ModKind, Rarity, Side, TierCheck } from "./types.ts";
 export * from "./errors.ts";
 
 const SEPARATOR = "--------";
@@ -164,6 +165,8 @@ const IMPLICIT_KIND_RE = /^(?:(.+) )?Implicit Modifier$/;
 
 const FOOTER_RE = /^(Corrupted|Mirrored|Split|Unidentified|Fractured Item|Synthesised Item|Scourged|Hinekora's Lock|(?:Shaper|Elder|Crusader|Hunter|Redeemer|Warlord|Searing Exarch|Eater of Worlds) Item)$/;
 const PROPERTY_RE = /^[^:{}]+: /;
+/** The type label and the help text every abyss jewel prints. */
+const ABYSS_JEWEL_LABEL_RE = /^(?:Abyss|Place into an Abyssal Socket on an Item .*)$/;
 
 const RARITIES: Record<string, Rarity> = { Normal: "normal", Magic: "magic", Rare: "rare", Unique: "unique" };
 
@@ -300,6 +303,7 @@ function parseSection(section: readonly Line[], raw: RawItem): void {
       continue;
     }
     if (t.startsWith("Note: ") || t.startsWith("Sockets: ")) continue;
+    if (raw.itemClassName === "Abyss Jewels" && ABYSS_JEWEL_LABEL_RE.test(t)) continue;
     if (t.startsWith("{ Allocated Crucible")) {
       if (!crucibleNoted) raw.warnings.push(`Crucible passives ignored (line ${l.n})`);
       crucibleNoted = true;
@@ -384,7 +388,7 @@ export interface DetectedClass {
   file: string;
 }
 
-/** Read the "Item Class:" line and map it to a class file. Throws UnsupportedItemClassError for jewels, flasks, maps, ... */
+/** Read the "Item Class:" line and map it to a class file. Throws UnsupportedItemClassError for ordinary jewels, flasks, maps, ... */
 export function detectItemClass(text: string, index: DataIndex): DetectedClass {
   const lines = text.split(/\r?\n/).map((t) => t.replace(/\s+$/, ""));
   let n = 0;
@@ -420,8 +424,8 @@ const INFLUENCE_FOOTERS: Record<string, Influence> = {
   "Eater of Worlds Item": "eater-of-worlds",
 };
 
-/** groups[0] of the five bench metamods (crafting_bench_options.json / mods.json). */
-const METAMOD_GROUPS: Record<string, Metamod> = {
+/** groups[0] of the bench metamods (crafting_bench_options.json / mods.json). */
+const METAMOD_GROUPS: Record<string, Metamod["kind"]> = {
   ItemGenerationCannotChangePrefixes: "prefixes-locked",
   ItemGenerationCannotChangeSuffixes: "suffixes-locked",
   ItemGenerationCannotRollAttackAffixes: "no-attack-mods",
@@ -429,8 +433,34 @@ const METAMOD_GROUPS: Record<string, Metamod> = {
   ItemGenerationCanHaveMultipleCraftedMods: "multimod",
 };
 
+/** The metamod a bench craft is, or null. The three locks of a side share a group; their stat says how many mods they protect. */
+function metamodOf(mod: LiteModRecord): Metamod | null {
+  const kind = METAMOD_GROUPS[mod.groups[0] ?? ""];
+  if (!kind) return null;
+  if (kind !== "prefixes-locked" && kind !== "suffixes-locked") return { kind };
+  return { kind, count: lockCount(mod) };
+}
+
+function lockCount(mod: LiteModRecord): LockCount {
+  for (const s of mod.stats) {
+    if (/^item_generation_cannot_change_(?:prefixes|suffixes)$/.test(s.id)) return "all";
+    if (/^item_generation_cannot_change_x_(?:prefixes|suffixes)$/.test(s.id) && (s.min === 1 || s.min === 2)) return s.min;
+  }
+  throw new Error(`${mod.id} is a lock but its stats do not say how many mods it protects: ${JSON.stringify(mod.stats)}`);
+}
+
 /** Affix slots per side by rarity: normal none, magic one, rare three, unique not applicable. */
 const SLOTS_PER_SIDE: Record<Rarity, number> = { normal: 0, magic: 1, rare: 3, unique: 0 };
+
+/**
+ * A rare abyss jewel holds four mods (https://poedb.tw/us/Rarity). Two a side is what both real
+ * pastes show and what no source states outright.                                         // VERIFY
+ */
+const RARE_JEWEL_SLOTS_PER_SIDE = 2;
+
+function slotsPerSide(rarity: Rarity, itemClass: string): number {
+  return rarity === "rare" && itemClass === ABYSS_JEWEL ? RARE_JEWEL_SLOTS_PER_SIDE : SLOTS_PER_SIDE[rarity];
+}
 
 export function resolveItem(raw: RawItem, data: ParseData): Item {
   const { index, classFile, otherMods } = data;
@@ -487,8 +517,8 @@ export function resolveItem(raw: RawItem, data: ParseData): Item {
 
   // Slots. The base's own implicits can shift them (Helical Ring: -2 prefixes, +1 suffix; Simplex
   // Amulet: -2 / -1), read from the implicit's stats, and only when that implicit is on the item.
-  let maxPrefixes = SLOTS_PER_SIDE[raw.rarity];
-  let maxSuffixes = SLOTS_PER_SIDE[raw.rarity];
+  let maxPrefixes = slotsPerSide(raw.rarity, cls.item_class);
+  let maxSuffixes = maxPrefixes;
   if (raw.rarity === "magic" || raw.rarity === "rare") {
     const pasteImplicitTemplates = new Set(implicits.filter((m) => m.kind === "implicit").flatMap((m) => m.lines.map(templateOf)));
     for (const id of base.implicits) {
@@ -518,9 +548,8 @@ export function resolveItem(raw: RawItem, data: ParseData): Item {
   for (const m of mods) {
     if (m.kind !== "crafted" || !m.modId) continue;
     const rec = classFile.crafted_mods.find((c) => c.id === m.modId);
-    const key = rec?.groups[0];
-    const meta = key ? METAMOD_GROUPS[key] : undefined;
-    if (meta && !metamods.includes(meta)) metamods.push(meta);
+    const meta = rec ? metamodOf(rec) : null;
+    if (meta && !metamods.some((x) => x.kind === meta.kind)) metamods.push(meta);
   }
 
   return {
@@ -783,7 +812,9 @@ class ModResolver {
     //    are shared in other_mods today, mostly Incursion's level-50 twins), so when several match
     //    equally the ones with a positive spawn weight on one of this base's tags are preferred.
     //    Still several after that: AmbiguousModError, never a guess.
-    const otherMatch = match(this.otherMods.mods);
+    //    Abyss jewel mods share names with gear mods, so each kind of item sees only its own.
+    const onJewel = this.classFile.item_class === ABYSS_JEWEL;
+    const otherMatch = match(this.otherMods.mods.filter((m) => (m.domain === "abyss_jewel") === onJewel));
     if (otherMatch.byRange.length > 1) {
       const onBase = otherMatch.byRange.filter((m) => m.tags.some((t) => this.baseTags.has(t)));
       if (onBase.length > 0) otherMatch.byRange = onBase;

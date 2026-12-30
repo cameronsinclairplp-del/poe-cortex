@@ -5,6 +5,9 @@
 
 import type { BaseRecord, PoolFile, PoolInfo, PoolMod, TagWeight } from "./types.ts";
 
+/** RePoE item class of the five eye jewels. */
+export const ABYSS_JEWEL = "AbyssJewel";
+
 /** Find a released base of this class by display name. Throws if absent. */
 export function findBase(file: PoolFile, name: string): BaseRecord {
   const hit = file.bases.find((b) => b.name === name);

@@ -55,6 +55,55 @@ interface Expectation {
 }
 
 const EXPECT: Record<string, Expectation> = {
+  // Abyss jewels: the first real pastes with an "Abyss" line and the socket help text.
+  "abyss-jewel-rare-ghastly-eye": {
+    itemClass: "AbyssJewel",
+    baseName: "Ghastly Eye Jewel",
+    rarity: "rare",
+    ilvl: 69,
+    name: "Ancient Globe",
+    slots: { maxPrefixes: 2, maxSuffixes: 2, openPrefixes: 0, openSuffixes: 0 },
+    warnings: 0,
+    mods: [
+      { side: "prefix", name: "Sparking", kind: "pool", modId: "AbyssMinionAddedLightningDamageJewel2", tier: 5, tierCheck: "ok" },
+      { side: "prefix", name: "Healthy", kind: "pool", modId: "AbyssJewelAddedLife2", tier: 3, tierCheck: "ok" },
+      { side: "suffix", name: "of Tolerance", kind: "pool", modId: "AbyssAvoidPoisonJewel1__", tier: 2, tierCheck: "ok" },
+      { side: "suffix", name: "of Stifling", kind: "pool", modId: "AbyssMinionAttacksBlindOnHitChanceJewel2", tier: 1, tierCheck: "ok" },
+    ],
+  },
+  "abyss-jewel-rare-searching-eye": {
+    itemClass: "AbyssJewel",
+    baseName: "Searching Eye Jewel",
+    rarity: "rare",
+    ilvl: 81,
+    name: "Ancient Sphere",
+    slots: { maxPrefixes: 2, maxSuffixes: 2, openPrefixes: 0, openSuffixes: 0 },
+    warnings: 0,
+    mods: [
+      { side: "prefix", name: "Skewering", kind: "pool", modId: "AbyssImpaleEffect1_", tier: 2, tierCheck: "ok" },
+      { side: "prefix", name: "Vaporous", kind: "pool", modId: "AbyssFlatEvasionJewel3", tier: 2, tierCheck: "ok" },
+      { side: "suffix", name: "of Warming", kind: "pool", modId: "AbyssAvoidFreezeAndChillJewel1", tier: 2, tierCheck: "ok" },
+      { side: "suffix", name: "of the Ranger", kind: "pool", modId: "AbyssAccuracyRatingJewel4", tier: 2, tierCheck: "ok" },
+    ],
+  },
+  "abyss-jewel-magic-1-prefix-mana": {
+    itemClass: "AbyssJewel",
+    baseName: "Ghastly Eye Jewel",
+    rarity: "magic",
+    ilvl: 83,
+    slots: { maxPrefixes: 1, maxSuffixes: 1, openPrefixes: 0, openSuffixes: 1 },
+    warnings: 0,
+    mods: [{ side: "prefix", name: "Beryl", kind: "pool", modId: "AbyssJewelAddedMana1", tier: 4, tierCheck: "ok" }],
+  },
+  "abyss-jewel-magic-1-prefix-minion": {
+    itemClass: "AbyssJewel",
+    baseName: "Ghastly Eye Jewel",
+    rarity: "magic",
+    ilvl: 83,
+    slots: { maxPrefixes: 1, maxSuffixes: 1, openPrefixes: 0, openSuffixes: 1 },
+    warnings: 0,
+    mods: [{ side: "prefix", name: "Fuelling", kind: "pool", modId: "AbyssFlatMinionLifeRegenerationJewel1", tier: 3, tierCheck: "ok" }],
+  },
   // Cameron's own items (3.29, 05/09/2026): the first pastes with in-game tier numbers for
   // multi-type groups, and the reason the tier ladders are keyed per (group, side, type).
   "rare-staff-crafted-rank-gem-level": {
@@ -224,7 +273,7 @@ const EXPECT: Record<string, Expectation> = {
     name: "Honour Flight",
     implicits: 1,
     slots: { maxPrefixes: 3, maxSuffixes: 3, openPrefixes: 0, openSuffixes: 0 },
-    metamods: ["no-attack-mods"],
+    metamods: [{ kind: "no-attack-mods" }],
     mods: [
       { side: "prefix", name: "Electrocuting", kind: "pool", modId: "AddedLightningDamageQuiver9", tier: 1, tierCheck: "ok" },
       { side: "prefix", name: "Fecund", kind: "pool", modId: "IncreasedLife9", tier: 1, tierCheck: "ok" },
@@ -470,7 +519,7 @@ describe("fixtures: real Ctrl+Alt+C pastes", () => {
           `${[...kinds.entries()].map(([k, n]) => `${n} ${k}`).join(", ") || "no mods"}; tiers ok ${checked}` +
           (mismatched ? `, MISMATCH ${mismatched}` : "") +
           (item.influences.length ? `; ${item.influences.join("+")}` : "") +
-          (item.metamods.length ? `; ${item.metamods.join(",")}` : "") +
+          (item.metamods.length ? `; ${item.metamods.map((m) => ("count" in m ? `${m.kind} (${m.count})` : m.kind)).join(",")}` : "") +
           (item.corrupted ? "; corrupted" : "") +
           (item.mirrored ? "; mirrored" : "") +
           (item.warnings.length ? `; ${item.warnings.length} warning${item.warnings.length > 1 ? "s" : ""}` : ""),

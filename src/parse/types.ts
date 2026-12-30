@@ -5,8 +5,13 @@ export type Side = "prefix" | "suffix";
 
 export type Influence = "shaper" | "elder" | "crusader" | "hunter" | "redeemer" | "warlord" | "searing-exarch" | "eater-of-worlds";
 
-/** Bench metamods (BRIEF.md §3 state.metamod, plus multimod). */
-export type Metamod = "prefixes-locked" | "suffixes-locked" | "no-attack-mods" | "no-caster-mods" | "multimod";
+/** How many mods of its side a lock protects. 3.30 added the one and two mod locks beside the full one. */
+export type LockCount = 1 | 2 | "all";
+
+/** Bench metamods. */
+export type Metamod =
+  | { kind: "prefixes-locked" | "suffixes-locked"; count: LockCount }
+  | { kind: "no-attack-mods" | "no-caster-mods" | "multimod" };
 
 /**
  * Which list of the data the mod was found in.
