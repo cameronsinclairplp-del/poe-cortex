@@ -1,0 +1,163 @@
+.num {
+  font: var(--type-num-base);
+}
+
+.next {
+  display: grid;
+  gap: var(--space-4);
+}
+.waiting {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--text-faint);
+}
+.action {
+  max-width: 16ch;
+  margin: 0;
+  font: var(--type-xl);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.why {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--text-muted);
+}
+.odds {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+}
+.checking {
+  padding-bottom: var(--space-3);
+  color: var(--ember);
+  font: var(--type-sm);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-muted);
+  font: var(--type-sm);
+  line-height: 20px;
+}
+.facts dd {
+  margin: 0;
+}
+
+.flag {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--warning);
+}
+.flag p {
+  margin: 0;
+}
+.flagTitle {
+  color: var(--warning);
+}
+.flagDetail {
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.failed {
+  border-left-color: var(--danger);
+}
+.failed .flagTitle {
+  color: var(--danger);
+}
+
+.route,
+.outcomes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route {
+  display: grid;
+  gap: var(--space-5);
+}
+.step {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border);
+}
+.current {
+  border-left-color: var(--accent);
+}
+.stepNo {
+  color: var(--text-faint);
+  font: var(--type-num-base);
+}
+.stepAction {
+  margin: 0 0 var(--space-2);
+}
+.outcome {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font: var(--type-sm);
+  line-height: 20px;
+}
+.chance {
+  font: var(--type-num-sm);
+  line-height: 20px;
+}
+.then {
+  color: var(--text);
+}
+.finished {
+  color: var(--success);
+}
+.stopped {
+  color: var(--danger);
+}
+
+.methods {
+  width: 100%;
+  border-collapse: collapse;
+}
+.methods th,
+.methods td {
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  color: var(--text-muted);
+  font: var(--type-num-sm);
+  line-height: 20px;
+  text-align: right;
+  vertical-align: baseline;
+}
+.methods thead th {
+  white-space: nowrap;
+  padding-top: 0;
+  color: var(--text-faint);
+  font: var(--type-xs);
+}
+.methods th:first-child {
+  width: 100%;
+  padding-left: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  text-align: left;
+}
+.methods tbody th {
+  font: var(--type-base) !important;
+}
+.uses {
+  display: block;
+  color: var(--text-faint);
+  font: var(--type-sm);
+}
+.methods .best th,
+.methods .best td {
+  color: var(--text);
+}
+.methods td.words {
+  white-space: nowrap;
+  font: var(--type-sm);
+  line-height: 20px;
+}

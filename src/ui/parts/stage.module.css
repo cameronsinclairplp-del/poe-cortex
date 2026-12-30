@@ -1,0 +1,282 @@
+.stage {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.canvas,
+.wires,
+.marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wires,
+.marks {
+  pointer-events: none;
+}
+.turns {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.turns:active {
+  cursor: grabbing;
+}
+
+/* Crew */
+.crew {
+  position: absolute;
+  top: var(--crew-top);
+  left: 0;
+  width: var(--crew-width);
+  margin: 0;
+  padding: 0 0 0 var(--space-6);
+  list-style: none;
+  pointer-events: none;
+}
+.member {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  align-content: start;
+  gap: 0 var(--space-3);
+  height: var(--crew-row);
+}
+.dot {
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  background: var(--border-input);
+  transition: background-color var(--motion-base) var(--ease);
+}
+.role {
+  font: var(--type-sm);
+  transition: color var(--motion-base) var(--ease);
+}
+.line {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--text-muted);
+  font: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idle .role,
+.idle .line {
+  color: var(--text-faint);
+}
+.working .dot {
+  background: var(--ember);
+}
+.done .dot {
+  background: var(--text-muted);
+}
+.done .role {
+  color: var(--text-muted);
+}
+.flagged .dot {
+  background: var(--warning);
+}
+.flagged .line {
+  color: var(--warning);
+}
+
+.wire {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.pulse {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 1.25;
+  stroke-dasharray: 9 91;
+  stroke-dashoffset: 9;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease);
+}
+.node {
+  fill: var(--border-input);
+}
+.working .pulse {
+  opacity: 1;
+  animation: carry 1.4s linear infinite;
+}
+.working .node {
+  fill: var(--ember);
+}
+.flagged .wire {
+  stroke: var(--border-input);
+}
+@keyframes carry {
+  to {
+    stroke-dashoffset: -91;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working .pulse {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.6;
+  }
+}
+
+/* Labels on the swarm */
+.ring,
+.callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.ring {
+  margin: -8px 0 0 var(--space-3);
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  color: var(--text-faint);
+  font: var(--type-xs);
+}
+.callout {
+  width: 0;
+  height: 0;
+  font: var(--type-sm);
+}
+.callout::before {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border: var(--hairline) solid var(--text);
+  content: "";
+}
+.leader {
+  position: absolute;
+  top: -40px;
+  width: 40px;
+  height: 36px;
+}
+.callout[data-side="right"] .leader {
+  left: 4px;
+  background: linear-gradient(to top left, transparent calc(50% - 0.5px), var(--text-muted) calc(50% - 0.5px), var(--text-muted) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.callout[data-side="left"] .leader {
+  right: 4px;
+  background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--text-muted) calc(50% - 0.5px), var(--text-muted) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.calloutText {
+  position: absolute;
+  bottom: 36px;
+  padding: 0 var(--space-2) var(--space-1);
+  background: var(--bg);
+  border-bottom: var(--hairline) solid var(--text-muted);
+  color: var(--text);
+}
+.callout[data-side="right"] .calloutText {
+  left: 44px;
+}
+.callout[data-side="left"] .calloutText {
+  right: 44px;
+}
+.raised {
+  z-index: 1;
+}
+.raised .calloutText {
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--border);
+  background: var(--surface-raised);
+}
+.calloutDetail {
+  display: block;
+  color: var(--text-muted);
+}
+
+.start {
+  position: absolute;
+  margin: 0;
+  color: var(--text-muted);
+  transform: translate(-50%, -50%);
+}
+.stopped {
+  width: max-content;
+  max-width: 38ch;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--border);
+  background: var(--surface-raised);
+  color: var(--danger);
+  text-align: center;
+}
+
+/* Under the globe */
+.compact .foot {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+}
+.compact .legend {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-left: calc(var(--crew-width) - var(--space-3));
+}
+.compact .playback {
+  justify-content: flex-end;
+}
+
+.foot {
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-4);
+  left: var(--space-6);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-7);
+  pointer-events: none;
+}
+.foot button {
+  pointer-events: auto;
+}
+.readouts {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+}
+.readouts dt {
+  color: var(--text-muted);
+  font: var(--type-xs);
+}
+.readouts dd {
+  min-width: 5ch;
+  margin: 0;
+  font: var(--type-num-base);
+}
+.legend {
+  max-width: 76ch;
+  margin: 0;
+  color: var(--text-faint);
+  font: var(--type-xs);
+  text-wrap: pretty;
+}
+.playback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 28px;
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.phone .crew {
+  display: none;
+}
+.phone .foot {
+  right: var(--space-5);
+  left: var(--space-5);
+}
+.phone .legend {
+  margin-left: 0;
+}
+.phone .playback {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}

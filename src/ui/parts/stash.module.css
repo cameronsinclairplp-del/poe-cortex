@@ -1,0 +1,77 @@
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stash {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+.standing {
+  grid-column: 1;
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.stash > :nth-child(2) {
+  grid-row: span 2;
+}
+.short,
+.needs td.short {
+  color: var(--danger);
+}
+.off .name {
+  color: var(--text-faint);
+}
+
+.source {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--type-sm);
+}
+.source p {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-1);
+}
+.source a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+.unchecked {
+  color: var(--warning);
+}
+
+.needs {
+  width: 100%;
+  border-collapse: collapse;
+}
+.needs th,
+.needs td {
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  font: var(--type-num-base);
+  text-align: right;
+  white-space: nowrap;
+}
+.needs thead th {
+  padding-top: 0;
+  color: var(--text-faint);
+  font: var(--type-xs);
+}
+.needs th:first-child {
+  width: 100%;
+  padding-left: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+.needs .sourceCell {
+  padding: 0 0 var(--space-3);
+  text-align: left;
+  white-space: normal;
+}

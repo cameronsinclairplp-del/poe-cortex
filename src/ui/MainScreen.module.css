@@ -1,0 +1,100 @@
+.screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 720px;
+}
+.screen > footer {
+  padding: 0 var(--space-6) var(--space-3);
+}
+.main {
+  display: grid;
+  grid-template:
+    "inputs stage answer" minmax(0, 1fr)
+    "deck deck deck" var(--deck-bottom) / var(--rail-left) minmax(0, 1fr) var(--rail-right);
+  min-height: 0;
+}
+
+.inputs,
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  min-height: 0;
+  padding: var(--space-6);
+  overflow: hidden auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+.inputs > *,
+.answer > * {
+  flex: none;
+}
+.inputs {
+  grid-area: inputs;
+}
+.answer {
+  grid-area: answer;
+}
+.stage {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+}
+.stack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.deck {
+  display: grid;
+  grid-area: deck;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 7fr);
+  gap: var(--space-8);
+  min-height: 0;
+  margin: 0 var(--space-6);
+  padding: var(--space-5) 0 var(--space-4);
+  border-top: var(--hairline) solid var(--border);
+}
+.fill > :last-child {
+  flex: 1;
+}
+
+@media (max-width: 1599px), (max-height: 899px) {
+  .main {
+    --rail-left: 288px;
+    --rail-right: 336px;
+    --deck-bottom: 208px;
+  }
+  .inputs,
+  .answer {
+    gap: var(--space-6);
+    padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  }
+  .deck {
+    gap: var(--space-7);
+  }
+}
+
+/* Under 1280 the answer comes first and the stage is a strip. */
+@media (max-width: 1279px) {
+  .screen {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .main {
+    grid-template: "answer" auto "inputs" auto "stage" 440px "deck" auto / minmax(0, 1fr);
+  }
+  .inputs,
+  .answer {
+    padding: var(--space-5);
+    overflow: visible;
+  }
+  .deck {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 var(--space-5);
+  }
+  .fill {
+    height: 260px;
+  }
+}
