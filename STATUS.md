@@ -26,7 +26,7 @@ Updated 31/12/2026.
 
 - 404 tests passed, parity included. Typecheck and build are clean.
 - In Chrome, with the build served under the live site's path: loaded once, the server stopped, the page reloaded, and a fresh Vaal Regalia solved in 0.1 seconds.
-- One script over the page, every dialog and every tab at 320, 375, 768, 1280, 1440 and 1920 wide: no sideways scroll, no text cut off by its box, no control without a name. Every line of text on the page and in the target and profile dialogs has at least 4.5 to 1 contrast.
+- One script over the page, every dialog and every tab at 320, 375, 768, 1280, 1440 and 1920 wide: no sideways scroll, no text cut off by its box, no control without a name. Text on the page, in the target dialog and on the profile's stash tab has at least 4.5 to 1 contrast.
 - Every must-have in `replica/features.csv` is `yes` but one, which is `partial` and waits on question 3.
 
 **Known limits:**
