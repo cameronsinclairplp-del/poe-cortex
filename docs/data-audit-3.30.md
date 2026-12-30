@@ -82,6 +82,7 @@ Useful for the sourcing guide at milestone 5: the recipes for the locks and othe
 - Screaming, Shrieking and Deafening ones, and those named "Essence of ...", work on normal or rare items.
 - Essences do not work on abyss jewels.
 - Transmutation, Alteration, Augmentation, Regal, Alchemy, Chaos, Exalted, Annulment and Scouring all do what the carried rules say.
+- Where a description says "random" and the data holds no weights, every candidate has an equal chance. That covers which mod an Orb of Annulment removes. Mods that are added use the roll weights.
 
 ## 7. Craft of Exile
 
