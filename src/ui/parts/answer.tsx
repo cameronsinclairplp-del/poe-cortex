@@ -1,5 +1,5 @@
 import type { Answer, RouteStep } from "../../stream/events.ts";
-import type { Check, MethodRow } from "../../stream/view.ts";
+import { timesText, type Check, type MethodRow } from "../../stream/view.ts";
 import { chanceText, cx, percent } from "../cx.ts";
 import { StatReadout } from "./readouts.tsx";
 import s from "./answer.module.css";
@@ -32,8 +32,6 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
       </div>
     );
   }
-  const gap = answer.runnerUp ? Math.round((answer.chance - answer.runnerUp.chance) * 100) : null;
-  const fresh = Math.round((answer.freshBaseChance - answer.chance) * 100);
   return (
     <div class={s.next}>
       <p class={s.action} role="status">
@@ -52,17 +50,17 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
       </div>
       <dl class={s.facts}>
         <dt>Runs out first</dt>
-        <dd>{answer.runsOutFirst ?? "Nothing in a typical craft"}</dd>
-        {answer.runnerUp && gap !== null && (
+        <dd>{answer.runsOutFirst ?? (answer.chance === null ? "Enter your counts to see" : "Nothing in a typical craft")}</dd>
+        {answer.runnerUp && (
           <>
             <dt>Runner-up</dt>
             <dd>
-              {answer.runnerUp.method}, <span class={s.num}>{gap}</span> points behind
+              {answer.runnerUp.method}, <span class={s.num}>{behind(answer.chance, answer.runnerUp.chance, answer.runnerUp.times)}</span>
             </dd>
           </>
         )}
         <dt>Fresh base instead</dt>
-        <dd>{fresh === 0 ? "Same chance, so use this one" : `${Math.abs(fresh)} points ${fresh > 0 ? "better" : "worse"}`}</dd>
+        <dd>{freshText(answer)}</dd>
         <dt>Lowest item level</dt>
         <dd>
           <span class={s.num}>{answer.lowestIlvl.level}</span>, {answer.lowestIlvl.because.charAt(0).toLowerCase() + answer.lowestIlvl.because.slice(1)}
@@ -73,6 +71,20 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
       ))}
     </div>
   );
+}
+
+function behind(best: number | null, chance: number | null, times: number | null): string {
+  if (best !== null && chance !== null) return `${Math.round((best - chance) * 100)} points behind`;
+  return times === null ? "cannot finish" : `${timesText(times)} the use`;
+}
+
+function freshText({ chance, freshBaseChance, freshBaseTimes }: Answer): string {
+  if (chance !== null && freshBaseChance !== null) {
+    const fresh = Math.round((freshBaseChance - chance) * 100);
+    return fresh === 0 ? "Same chance, so use this one" : `${Math.abs(fresh)} points ${fresh > 0 ? "better" : "worse"}`;
+  }
+  if (freshBaseTimes === null) return "This is one";
+  return freshBaseTimes > 1.02 ? `Takes ${timesText(freshBaseTimes)} as much` : "Takes about the same";
 }
 
 export function RouteLadder({ route, current }: { route: readonly RouteStep[]; current: string | null }) {
@@ -102,15 +114,16 @@ export function RouteLadder({ route, current }: { route: readonly RouteStep[]; c
 }
 
 export function MethodTable({ rows }: { rows: readonly MethodRow[] }) {
-  const best = rows.find((r) => r.best)?.chance ?? 0;
+  const best = rows.find((r) => r.best)?.chance ?? null;
+  const never = (r: MethodRow): boolean => r.chance === 0 || (r.chance === null && r.times === null);
   return (
     <table class={s.methods}>
       <caption class="sr-only">The best route for each method, on the same stash</caption>
       <thead>
         <tr>
           <th scope="col">Method</th>
-          <th scope="col">Finishes</th>
-          <th scope="col">Behind by</th>
+          {best !== null && <th scope="col">Finishes</th>}
+          <th scope="col">{best !== null ? "Behind by" : "Uses"}</th>
         </tr>
       </thead>
       <tbody>
@@ -120,8 +133,10 @@ export function MethodTable({ rows }: { rows: readonly MethodRow[] }) {
               {r.method}
               <span class={s.uses}>{r.uses}</span>
             </th>
-            <td>{r.chance === 0 ? "Never" : chanceText(r.chance)}</td>
-            <td class={cx(r.close && !r.best && s.words)}>{r.best ? "Chosen" : r.close ? "Too close to call" : Math.round((best - r.chance) * 100)}</td>
+            {best !== null && <td>{never(r) ? "Never" : chanceText(r.chance ?? 0)}</td>}
+            <td class={cx(r.close && !r.best && s.words)}>
+              {r.best ? "Chosen" : r.close ? "Too close to call" : best !== null ? Math.round((best - (r.chance ?? 0)) * 100) : never(r) ? "Never finishes" : timesText(r.times!)}
+            </td>
           </tr>
         ))}
       </tbody>

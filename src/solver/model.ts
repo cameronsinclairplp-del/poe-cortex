@@ -220,10 +220,29 @@ export class Model {
   // Reading a state
   // -------------------------------------------------------------------------
 
+  /** How many wanted mods the whole target asks for. */
+  get wanted(): number {
+    return this.#needs.reduce((a, n) => a + n.k, 0);
+  }
+
+  /** The groups `progress` reports, by option. */
+  alike(option: number): readonly number[] {
+    return this.#alike.find((g) => g.includes(option))!;
+  }
+
   /** Wanted mods still to come. 0 is finished. */
   missing(code: number): number {
     const { st } = this.#unpack(code);
     return this.#needs.reduce((a, n) => a + Math.max(0, n.k - n.options.filter((i) => isOk(st[i]!)).length), 0);
+  }
+
+  /**
+   * Wanted mods in groups that no move can tell apart, with how many of each group are on the item.
+   * A state holds only that count for a group, so nothing may name one of its mods as being there.
+   */
+  progress(code: number): { options: readonly number[]; on: number }[] {
+    const { st } = this.#unpack(code);
+    return this.#alike.map((g) => ({ options: g, on: g.filter((i) => isOk(st[i]!)).length }));
   }
 
   finished(code: number): boolean {
@@ -235,6 +254,22 @@ export class Model {
     const s = this.#unpack(code);
     const bad = (side: Side): number => this.#taken(s, side) - this.options.filter((o, i) => o.side === side && isOk(s.st[i]!)).length;
     return bad("prefix") * 10 + bad("suffix");
+  }
+
+  /** What a player can count on the item, beyond the wanted mods it has. */
+  seen(code: number): { roomPrefix: number; roomSuffix: number; badPrefix: number; badSuffix: number; low: number; bench: number } {
+    const s = this.#unpack(code);
+    const bad = this.junk(code);
+    return {
+      roomPrefix: this.#room(s, "prefix"), roomSuffix: this.#room(s, "suffix"),
+      badPrefix: Math.floor(bad / 10), badSuffix: bad % 10,
+      // Too low a tier, in the way of a mod that is still needed.
+      low: this.#needs.reduce((a, n) => {
+        const met = n.options.filter((i) => isOk(s.st[i]!)).length >= n.k;
+        return met ? a : a + n.options.filter((i) => s.st[i] !== ABSENT && !isOk(s.st[i]!)).length;
+      }, 0),
+      bench: this.#craftedCount(s),
+    };
   }
 
   rarity(code: number): 0 | 1 | 2 {

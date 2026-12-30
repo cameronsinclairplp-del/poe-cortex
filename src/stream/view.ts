@@ -21,7 +21,8 @@ export interface TapeRow {
 export interface MethodRow {
   method: string;
   role: BuilderId;
-  chance: number;
+  chance: number | null;
+  times: number | null;
   uses: string;
   close: boolean;
   best: boolean;
@@ -61,6 +62,8 @@ export const TAPE_ROWS = 200;
 const count = (n: number): string => n.toLocaleString("en-AU");
 const percent = (p: number): string => `${Math.round(p * 100)}%`;
 const odds = (p: number): string => `${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`;
+/** How much more a route takes than the best one. */
+export const timesText = (n: number): string => (n < 9.95 ? `${n.toFixed(1)} times` : `${count(Math.round(n))} times`);
 /** Whole points, unless that would round a real chance down to nothing. */
 const share = (p: number): string => (p > 0 && p < 0.01 ? odds(p) : percent(p));
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
@@ -108,7 +111,7 @@ export function applyEvent(v: View, e: SolveEvent): View {
     case "off":
       return { ...v, crew: crew(e.role, e.unconfirmed ? "flagged" : "done", e.reason) };
     case "sweep": {
-      if (e.role !== "boss") return { ...v, phase: "solving", crew: crew(e.role, "working", `Solving its own route, sweep ${e.sweep}`) };
+      if (e.role !== "boss") return { ...v, phase: v.answer ? v.phase : "solving", crew: crew(e.role, "working", `Solving its own route, sweep ${e.sweep}`) };
       return { ...v, phase: "solving", sweep: e.sweep, change: e.change, crew: crew("boss", "working", `Solving ${plural(v.states, "state")}, sweep ${e.sweep}`) };
     }
     case "answer": {
@@ -129,10 +132,13 @@ export function applyEvent(v: View, e: SolveEvent): View {
       };
     }
     case "critic": {
-      const methods = [...v.methods, { method: e.method, role: e.role, chance: e.chance, uses: e.uses, close: e.close, best: e.best }];
-      const gap = v.answer ? Math.round((v.answer.chance - e.chance) * 100) : 0;
-      const line = e.best ? `${e.method}: ${share(e.chance)}, the one to beat` : e.close ? `${e.method}: ${share(e.chance)}, too close to call` : `${e.method}: ${share(e.chance)}, ${plural(gap, "point")} behind`;
-      return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: e.chance === 0 ? "Cannot finish on its own" : `${share(e.chance)} to finish` } } };
+      const methods = [...v.methods, { method: e.method, role: e.role, chance: e.chance, times: e.times, uses: e.uses, close: e.close, best: e.best }];
+      const never = e.chance === 0 || (e.chance === null && e.times === null);
+      const score = never ? "cannot finish" : e.chance !== null ? share(e.chance) : e.best ? "uses the least" : `${timesText(e.times!)} the use`;
+      const gap = e.chance !== null && v.answer?.chance != null ? `, ${plural(Math.round((v.answer.chance - e.chance) * 100), "point")} behind` : "";
+      const line = `${e.method}: ${score}${e.best ? ", the one to beat" : never ? "" : e.close ? ", too close to call" : gap}`;
+      const own = never ? "Cannot finish on its own" : e.chance !== null ? `${share(e.chance)} to finish` : e.best ? "Its route is the best" : `${timesText(e.times!)} the use of the best`;
+      return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: own } } };
     }
     case "check": {
       const checks = [...v.checks, { name: e.name, result: e.result, detail: e.detail }];
@@ -150,7 +156,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
     }
     case "needs": {
       const short = e.needs.filter((n) => n.typical !== null && n.have !== null && n.have < n.typical).length;
-      const line = short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
+      const asked = e.needs.filter((n) => n.have === null).length;
+      const line = asked === e.needs.length ? `Needs your count of ${plural(asked, "ingredient")}` : short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
       return { ...v, needs: e.needs, curve: e.curve, curveOf: e.curveOf, crew: crew("quartermaster", "done", line) };
     }
     case "plan":
@@ -171,8 +178,10 @@ function criticSummary(v: View): string {
   const rivals = v.methods.filter((m) => !m.best);
   const best = v.methods.find((m) => m.best);
   if (!best || rivals.length === 0) return "No other route to compare";
-  const next = Math.max(...rivals.map((m) => m.chance));
-  return `${plural(rivals.length, "rival")} scored, ${plural(Math.round((best.chance - next) * 100), "point")} behind`;
+  const scored = plural(rivals.length, "rival");
+  if (best.chance !== null) return `${scored} scored, ${plural(Math.round((best.chance - Math.max(...rivals.map((m) => m.chance ?? 0))) * 100), "point")} behind`;
+  const nearest = Math.min(...rivals.map((m) => m.times ?? Infinity));
+  return nearest === Infinity ? `${scored} scored, none can finish` : `${scored} scored, the nearest at ${timesText(nearest)} the use`;
 }
 
 export function foldEvents(events: Iterable<SolveEvent>): View {

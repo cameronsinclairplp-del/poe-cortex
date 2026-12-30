@@ -152,7 +152,7 @@ export function DesignPage() {
             <MethodTable rows={SETTLED.methods} />
           </State>
           <State name="Methods, too close to call">
-            <MethodTable rows={SETTLED.methods.map((m) => (m.best ? m : { ...m, close: m.chance > 0, chance: m.chance > 0 ? ANSWER.chance - 0.004 : 0 }))} />
+            <MethodTable rows={SETTLED.methods.map((m) => (m.best ? m : { ...m, close: (m.chance ?? 0) > 0, chance: (m.chance ?? 0) > 0 ? (ANSWER.chance ?? 0) - 0.004 : 0 }))} />
           </State>
         </Part>
 

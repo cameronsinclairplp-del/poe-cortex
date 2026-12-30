@@ -15,8 +15,8 @@ export const ROLES: readonly RoleId[] = ["boss", ...BUILDERS, "simulators", "cri
 // ---------------------------------------------------------------------------
 
 export type RarityCode = 0 | 1 | 2;
-/** 0 none, 1 prefixes locked, 2 suffixes locked. */
-export type LockCode = 0 | 1 | 2;
+/** 0 none, 1 prefixes locked, 2 suffixes locked, 3 both. */
+export type LockCode = 0 | 1 | 2 | 3;
 
 export interface ItemState {
   /** Wanted mods not on the item yet. 0 is finished. */
@@ -64,14 +64,16 @@ export interface Answer {
   /** The next step in a few words. */
   next: string;
   why: string;
-  /** Chance of finishing with the stash entered. */
-  chance: number;
+  /** Chance of finishing with the stash entered. null until counts are entered. */
+  chance: number | null;
   /** The ingredient a typical craft uses up first, or null when the stash covers it. */
   runsOutFirst: string | null;
-  runnerUp: { method: string; chance: number } | null;
+  runnerUp: { method: string; chance: number | null; times: number | null } | null;
   route: RouteStep[];
-  /** Chance from a fresh base, to set against the item in hand. */
-  freshBaseChance: number;
+  /** Chance from a fresh base, to set against the item in hand. null until counts are entered. */
+  freshBaseChance: number | null;
+  /** What a fresh base would take, against the item in hand: 2 is twice as much. null when they are the same item. */
+  freshBaseTimes: number | null;
   lowestIlvl: { level: number; because: string };
 }
 
@@ -120,11 +122,15 @@ export type SolveEvent = { t: number } & (
   | { kind: "sweep"; role: "boss" | BuilderId; sweep: number; change: number; changed: Uint32Array }
   | { kind: "answer"; answer: Answer }
   | { kind: "simulate"; done: number; total: number; finished: number; paths: CraftPath[] }
-  | { kind: "critic"; method: string; role: BuilderId; chance: number; uses: string; close: boolean; best: boolean }
+  /**
+   * One method's own best route. `times` is what it takes against the best route: 2 is twice as much,
+   * null when it cannot finish. `chance` is null until counts are entered.
+   */
+  | { kind: "critic"; method: string; role: BuilderId; chance: number | null; times: number | null; uses: string; close: boolean; best: boolean }
   | { kind: "check"; name: string; result: CheckResult; detail: string; done: number; total: number }
   | { kind: "needs"; needs: Need[]; curve: CurvePoint[]; curveOf: string }
   /** The settled plan: the route's states in order, and the best move in every state. */
-  | { kind: "plan"; route: number[]; moves: string[]; best: Uint8Array }
+  | { kind: "plan"; route: number[]; moves: string[]; best: Uint16Array }
   | { kind: "error"; message: string }
   | { kind: "done" }
 );

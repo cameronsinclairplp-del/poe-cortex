@@ -34,6 +34,8 @@ export interface Rollout {
   /** used[k][i]: how many of ingredient k craft i spent. */
   used: Float64Array[];
   paths: SampledPath[];
+  /** How many moves were made from each state, over all crafts. Repeats count where they began. */
+  moves: Float64Array;
 }
 
 const PATH_LENGTH = 24;
@@ -121,6 +123,7 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
   const cost = new Float64Array(options.crafts);
   const steps = new Float64Array(options.crafts);
   const paths: SampledPath[] = [];
+  const moves = new Float64Array(g.codes.length);
   const maxDraws = options.maxDraws ?? 40_000_000;
   const every = Math.max(1, Math.ceil(options.crafts / 400));
   const batch = Math.max(1, Math.ceil(options.crafts / BATCHES));
@@ -137,6 +140,7 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
         times += extra;
         if (extra > 0 && path) path.push(pickFrom(node.stay, rng));
       }
+      moves[i]! += times;
       i = pickFrom(node.leave, rng);
       path?.push(i);
       cost[c]! += node.cost * times;
@@ -156,5 +160,5 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
       fresh = [];
     }
   }
-  return { crafts: c, cost: cost.slice(0, c), steps: steps.slice(0, c), ingredients: names, used: used.map((u) => u.slice(0, c)), paths };
+  return { crafts: c, cost: cost.slice(0, c), steps: steps.slice(0, c), ingredients: names, used: used.map((u) => u.slice(0, c)), paths, moves };
 }

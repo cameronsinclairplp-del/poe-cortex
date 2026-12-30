@@ -131,7 +131,7 @@ export function SwarmStage({ player, view, fallback = false, onStats, emptyText 
   const [hover, setHover] = useState<{ id: number; code: number } | null>(null);
   const [drawn, setDrawn] = useState<{ lights: number; drawn: number } | null>(null);
   const [about, setAbout] = useState(false);
-  const plan = useRef<{ moves: string[]; best: Uint8Array } | null>(null);
+  const plan = useRef<{ moves: string[]; best: Uint16Array } | null>(null);
   const marks = useRef<Record<string, HTMLElement | null>>({});
   const useFlat = fallback || !webgl;
 
