@@ -2,7 +2,7 @@ import styles from "./App.module.css";
 
 const base = import.meta.env.BASE_URL;
 
-// Holding page until the solver is in (BRIEF.md section 15, milestone 3). The main screen is built,
+// Holding page until the solver is in (BRIEF.md section 15, milestone 4). The main screen is built,
 // but it only runs from the sample stream, and the product page never shows the sample.
 export function App() {
   return (

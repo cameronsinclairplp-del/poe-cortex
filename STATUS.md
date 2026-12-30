@@ -7,7 +7,7 @@ Updated 30/12/2026.
 | 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
 | 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
-| 3 | Exact solver | **Next** |
+| 3 | Moves and item states | **Next** |
 | 4 to 8 | | Not started |
 
 ## Milestone 2

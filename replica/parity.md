@@ -47,16 +47,16 @@ Missing, in build order
 - [must] target: Lowest item level the target needs, no  (From the mods' required levels)
 - [must] target: Show the state count and refuse above the cap with the reason, no
 - [must] target: Tick up to four must-have mods each with a lowest tier, no
-- [must] data: Data and price dates shown on screen, partial  (built and run from the sample stream; the solver is milestone 3)
+- [must] data: Data and price dates shown on screen, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [must] solver: Abyss jewels, partial  (Cameron's build wears six; data parser and odds done; the solver is milestone 4)
-- [must] theatre: Callouts for your item and the finished state, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Crew panel with live status built from real events, partial  (Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Odds curve with your stash marked on it, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Reviewer flags shown when a check fails or a rule is unconfirmed, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Simulated crafts shown as sparks along the route, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Swarm lights follow the real solve sweep by sweep, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: Swarm with one light for each possible item state, partial  (built and run from the sample stream; the solver is milestone 3)
-- [must] theatre: The answer shows as soon as it is known, partial  (The show never blocks it; built and run from the sample stream; the solver is milestone 3)
+- [must] theatre: Callouts for your item and the finished state, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Crew panel with live status built from real events, partial  (Boss builders simulators critic reviewer quartermaster; built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Odds curve with your stash marked on it, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Reviewer flags shown when a check fails or a rule is unconfirmed, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Simulated crafts shown as sparks along the route, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Swarm lights follow the real solve sweep by sweep, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: Swarm with one light for each possible item state, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [must] theatre: The answer shows as soon as it is known, partial  (The show never blocks it; built and run from the sample stream; the real stream is milestone 6)
 - [should] input: Paste anywhere on the page to load an item, no
 - [should] platform: Installs as an app and works offline, no
 - [should] solver: Bench rerolls of three mods and one mod, no  (Off until confirmed in game)
@@ -66,8 +66,8 @@ Missing, in build order
 - [should] sourcing: Essence upgrade path, no
 - [should] sourcing: Where each bench craft unlocks, no
 - [should] target: A bench craft as part of the target, no
-- [should] theatre: Hover a light to see that item state and its best move, partial  (built and run from the sample stream; the solver is milestone 3)
-- [should] theatre: Tape of simulated crafts, partial  (built and run from the sample stream; the solver is milestone 3)
+- [should] theatre: Hover a light to see that item state and its best move, partial  (built and run from the sample stream; the real stream is milestone 6)
+- [should] theatre: Tape of simulated crafts, partial  (built and run from the sample stream; the real stream is milestone 6)
 - [could] input: Import from a pobb.in link, no  (Fall back to pasting the code if the browser is refused)
 - [could] platform: Share link that restores the item and target, no
 - [could] solver: Eldritch implicits, no
