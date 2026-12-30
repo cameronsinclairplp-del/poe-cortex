@@ -28,22 +28,22 @@ Eldritch implicits,solver,could,yes,no,
 Odds within 5% of Craft of Exile on every parity scenario,solver,must,yes,yes,15 of 15: ten gear three jewel two alteration
 Same inputs and seed give the same answer,solver,must,yes,yes,
 First answer inside 5 seconds for a three mod body armour,solver,should,yes,yes,0.13 to 0.21 s in the browser worker
-Chance of finishing with the currency you will spend,ssf,must,yes,no,The headline number
-Asks for counts of only the currencies in the route,ssf,must,yes,no,
-Names what runs out first,ssf,must,yes,no,
-Re-plans around a shortage,ssf,must,yes,no,
-Spare bases counted as a currency,ssf,must,yes,no,
-Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,no,Kept in the browser
-Turn off a currency or method you cannot get,ssf,must,yes,no,
-Shortfall list of need have and short,ssf,must,yes,no,
-Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,no,
+Chance of finishing with the currency you will spend,ssf,must,yes,partial,In the solve and its events; on screen at milestone 6
+Asks for counts of only the currencies in the route,ssf,must,yes,partial,No chance is given until everything a typical craft uses has a count; on screen at milestone 6
+Names what runs out first,ssf,must,yes,partial,From the simulated crafts; on screen at milestone 6
+Re-plans around a shortage,ssf,must,yes,partial,A route is solved for every stock level a craft runs into; on screen at milestone 6
+Spare bases counted as a currency,ssf,must,yes,partial,Counted for each base type; on screen at milestone 7
+Saved profile of counts unlocked bench crafts and the mechanics you do,ssf,must,yes,partial,Saved in the browser and read by the solve; on screen at milestone 7
+Turn off a currency or method you cannot get,ssf,must,yes,partial,Works in the solve; on screen at milestone 7
+Shortfall list of need have and short,ssf,must,yes,partial,Need and have are in the events; on screen at milestone 6
+Stash planner within 3 points of the exact answer on the small test cases,ssf,must,yes,yes,Worst 2.21 points over 135 random crafts it was not tuned on; most start from an item in hand
 No trade selling or prices on screen,ssf,must,yes,no,
-Export and import the profile,ssf,could,yes,no,
-Where each currency and essence comes from with its source cited,sourcing,must,yes,no,Hand-checked; cite or leave out
-Where the base drops and the area level needed,sourcing,must,yes,no,From base drop level and the target's item level
-Where each bench craft unlocks,sourcing,should,yes,no,
-Essence upgrade path,sourcing,should,yes,no,
-Unchecked sourcing notes marked as unchecked,sourcing,must,yes,no,
+Export and import the profile,ssf,could,yes,partial,Reads and writes the file; what it does not know is dropped; on screen at milestone 7
+Where each currency and essence comes from with its source cited,sourcing,must,yes,partial,119 of 122 cited; Sacred Orb and Essences of Desolation and Trickery listed as missing; on screen at milestone 6
+Where the base drops and the area level needed,sourcing,must,yes,partial,From base drop level and the target's item level; on screen at milestone 6
+Where each bench craft unlocks,sourcing,should,yes,partial,660 of 743 from the cited page; the rest say nothing; on screen at milestone 7
+Essence upgrade path,sourcing,should,yes,partial,From the tiers in the game data; on screen at milestone 6
+Unchecked sourcing notes marked as unchecked,sourcing,must,yes,partial,Every entry is unchecked until Cameron confirms it; on screen at milestone 6
 Swarm with one light for each possible item state,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
 Swarm lights follow the real solve sweep by sweep,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6
 Simulated crafts shown as sparks along the route,theatre,must,yes,partial,built and run from the sample stream; the real stream is milestone 6

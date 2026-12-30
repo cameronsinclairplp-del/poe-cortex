@@ -42,6 +42,20 @@ A crafted or essence mod counts as the tier its value reaches on the normal ladd
 
 Leaving a move out can make a route look dearer than it is. It never makes one look cheaper.
 
+### Moves with a switch
+
+Five of these can be switched on in the profile, because each has one plain reading that can be played out. All are off to begin with. A route that uses one is flagged by the Reviewer, with the reading it rests on. The list the code reads is `src/solver/unconfirmed.ts`.
+
+| No. | Switch | What it is taken to mean |
+| --- | --- | --- |
+| 5 | Essences whose mod the base or item level cannot roll | The essence puts its mod on anyway |
+| 21 | Rerolls on a fractured item | The fractured mod counts as one of the mods the reroll gives |
+| 22 | Scouring that leaves a mod behind | The item keeps the rarity it had |
+| 23 | Adding a mod to a locked item with room on the locked side | The new mod can land on either side |
+| 24 | Bench crafts on magic items | The craft goes on if its side is free, and the item stays magic |
+
+The rest have no switch: rerolls on a locked item, Q3, Q4 and 6. Two readings give different odds there, or there is no data, so there is nothing sensible to switch on.
+
 Items refused outright, with the reason shown: unique, corrupted, mirrored, influenced (the exarch and eater implicits are fine), and bases whose own text changes how many mods they hold, such as the Helical Ring.
 
 ## The old VERIFY list

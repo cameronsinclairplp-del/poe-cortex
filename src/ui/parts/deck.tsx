@@ -1,7 +1,7 @@
 import { area, curveMonotoneX, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { CurvePoint } from "../../stream/events.ts";
+import { STUCK, type CurvePoint } from "../../stream/events.ts";
 import type { TapeRow } from "../../stream/view.ts";
 import { count, cx, percent } from "../cx.ts";
 import s from "./deck.module.css";
@@ -29,7 +29,7 @@ export function Tape({ rows, crafts }: { rows: readonly TapeRow[]; crafts: { don
             <tr key={r.craft} class={cx(r.ranOut !== null && s.ranOut)}>
               <td>{count(r.craft)}</td>
               <td>{count(r.steps)}</td>
-              <td>{r.ranOut === null ? "Finished" : `Ran out, ${r.ranOut} last`}</td>
+              <td>{r.ranOut === null ? "Finished" : r.ranOut === STUCK ? "Stuck, no move left" : `Ran out, ${r.ranOut} last`}</td>
             </tr>
           ))}
         </tbody>

@@ -5,7 +5,7 @@
 // Where each rule comes from is in docs/moves-3.30.md. Every function returns a new item and throws
 // when the game would refuse the click.
 
-import { ABYSS_JEWEL, buildPool, poolModById } from "./pool.ts";
+import { ABYSS_JEWEL, buildPool } from "./pool.ts";
 import type { Rng } from "./rng.ts";
 import {
   AFFIX_COUNT_WEIGHTS, JEWEL_AFFIX_COUNT_WEIGHTS, RARE_JEWEL_SLOTS_PER_SIDE, RARE_SLOTS_PER_SIDE, pickAffixCount,
@@ -181,11 +181,22 @@ export function chaos(wb: Workbench, item: Held, rng: Rng): Held {
 /** Below Screaming an essence only works on a normal item. The item text says so. */
 export const essenceNeedsNormal = (e: EssenceRecord): boolean => e.level >= 1 && e.level <= 4;
 
+/** The mod an essence forces, even one this base or item level cannot roll. */              // VERIFY 5
+function forcedMod(wb: Workbench, id: string): HeldMod {
+  const known = wb.pool.pool.find((m) => m.id === id) ?? buildPool(wb.file, wb.base, 1000).pool.find((m) => m.id === id);
+  if (known) return fromPool(known);
+  const m = wb.file.mods.find((x) => x.id === id) ?? refuse(`${id} is not in the data`);
+  return { id, side: m.side, groups: m.groups, type: m.type, tier: null, crafted: false, fractured: false, meta: null };
+}
+
 export function essence(wb: Workbench, item: Held, e: EssenceRecord, rng: Rng): Held {
   if (essenceNeedsNormal(e) ? item.rarity !== 0 : item.rarity === 1) refuse(essenceNeedsNormal(e) ? "needs a normal item" : "needs a normal or rare item");
   if (item.mods.some((m) => m.meta)) refuse("an essence cannot be used on an item with a steering bench mod");
-  const forced = fromPool(poolModById(wb.pool, e.mod_id));
-  return reroll(wb, [...kept(item), forced], 2, rng, e.item_level_restriction ?? undefined);
+  const forced = forcedMod(wb, e.mod_id);
+  const keep = kept(item);
+  if (keep.some((m) => m.groups.some((g) => forced.groups.includes(g)))) refuse("a mod of that group is already on it");
+  if (keep.filter((m) => m.side === forced.side).length >= slotsPerSide(wb.base.item_class, 2)) refuse(`no room for a ${forced.side}`);
+  return reroll(wb, [...keep, forced], 2, rng, e.item_level_restriction ?? undefined);
 }
 
 function addOne(wb: Workbench, item: Held, rarity: 1 | 2, rng: Rng): Held {
@@ -244,8 +255,9 @@ export function benchOption(wb: Workbench, modId: string): BenchOption {
 
 export function craft(wb: Workbench, item: Held, option: BenchOption): Held {
   const { mod, meta } = option;
-  // No source found for what a bench craft does to a normal or magic item.                  // VERIFY 24
-  if (item.rarity !== 2) refuse("needs a rare item");
+  // No source found for what a bench craft does to a magic item. The solver leaves it out
+  // unless it is switched on.                                                              // VERIFY 24
+  if (item.rarity === 0) refuse("needs a magic or rare item");
   if (mod.required_level > wb.ilvl) refuse("item level too low");
   const crafted = item.mods.filter((m) => m.crafted).length;
   if (crafted >= (hasMeta(item, "multimod") ? 3 : 1)) refuse("no crafted mod slot left");

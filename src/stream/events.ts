@@ -91,13 +91,16 @@ export interface Need {
   source: { text: string; cite: string | null; checked: string | null } | null;
 }
 
+/** How a craft ended when nothing had run out, but no move led anywhere. */
+export const STUCK = "no move left";
+
 export interface CraftPath {
   /** Which simulated craft, from 1. */
   craft: number;
   /** States passed through, first to last. A sample when the craft was long. */
   states: number[];
   steps: number;
-  /** null when it finished, or the ingredient that ran out. */
+  /** null when it finished, the ingredient that ran out, or `STUCK`. */
   ranOut: string | null;
 }
 
@@ -125,6 +128,8 @@ export type SolveEvent = { t: number } & (
   /** One pass of the solve. `change` is the biggest move in any state's value, `changed` who moved. */
   | { kind: "sweep"; role: "boss" | BuilderId; sweep: number; change: number; changed: Uint32Array }
   | { kind: "answer"; answer: Answer }
+  /** One more way of spending the stash, tried: its chance, and the best so far. */
+  | { kind: "search"; tried: number; chance: number; best: number }
   | { kind: "simulate"; done: number; total: number; finished: number; paths: CraftPath[] }
   /**
    * One method's own best route. `times` is what it takes against the best route: 2 is twice as much,

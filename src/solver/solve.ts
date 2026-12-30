@@ -10,8 +10,11 @@ import { BUILDERS, packState, type Answer, type BuilderId, type CurvePoint, type
 import { buildGraph, MAX_STATES, type Graph } from "./graph.ts";
 import { Model, SPARE_BASE, TargetError } from "./model.ts";
 import { builderMay, solveGraph, visits, type Costs, type Solution } from "./policy.ts";
-import { rollout, type Rollout } from "./rollout.ts";
+import { rollout, type Rollout, type SampledPath } from "./rollout.ts";
 import { routeSteps } from "./route.ts";
+import { planStash, playMethod, type Plan, type Stash } from "./stash.ts";
+import { nameOf, UNCONFIRMED, type UnconfirmedId } from "./unconfirmed.ts";
+import { baseSource, sourceOf } from "../sourcing/sourcing.ts";
 import { SAME } from "../stream/view.ts";
 import { CLICK, type Patience } from "./weights.ts";
 import { list, Words } from "./words.ts";
@@ -26,6 +29,16 @@ export interface SolveRequest {
   weights: Readonly<Record<string, number>>;
   /** Ingredients not to use. */
   off?: readonly string[];
+  /**
+   * How many of each ingredient there are to spend. One left out has not been entered. A chance is
+   * given once everything a typical craft uses has a count; anything else left out counts as none.
+   */
+  stash?: Stash;
+  methodsOff?: readonly BuilderId[];
+  /** Bench mods not unlocked yet, by id. */
+  benchLocked?: readonly string[];
+  /** Unconfirmed moves switched on. */
+  allow?: readonly UnconfirmedId[];
   patience: Patience;
   seed: number;
   crafts?: number;
@@ -41,6 +54,10 @@ const CLOSE = 1.02;
 /** Crafts played out before a spread, or a comparison with the solve, means anything. */
 const ENOUGH = 100;
 
+const ruleOf = (id: UnconfirmedId): string => {
+  const { rule } = UNCONFIRMED.find((u) => u.id === id)!;
+  return rule.charAt(0).toLowerCase() + rule.slice(1);
+};
 const count = (n: number): string => n.toLocaleString("en-AU");
 
 export function solve(req: SolveRequest, emit: (e: SolveEvent) => void, now: () => number = () => performance.now()): void {
@@ -59,7 +76,10 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   const crafts = req.crafts ?? 20_000;
   const base = file.bases.find((b) => b.id === req.baseId);
   if (!base) throw new TargetError("That base is not in the data.");
-  const model = new Model({ file, base, ilvl, target, ...(req.start ? { start: req.start } : {}) });
+  const model = new Model({
+    file, base, ilvl, target,
+    ...(req.start ? { start: req.start } : {}), allow: req.allow ?? [], methodsOff: req.methodsOff ?? [], benchLocked: req.benchLocked ?? [],
+  });
   const words = new Words(file, model);
   send({ kind: "start", seed, wanted: model.wanted, crafts });
 
@@ -71,74 +91,205 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   send({ kind: "origin", state: 0 });
   const off = new Set(req.off ?? []);
   const costs: Costs = { of: (n) => (off.has(n) ? Infinity : (req.weights[n] ?? 1)), click: CLICK[req.patience] };
-  const working = reportTables(g, costs, send);
+  const working = reportTables(g, costs, req.methodsOff ?? [], send);
 
-  // --- The solve ------------------------------------------------------------
-  const best = solveGraph(g, costs, { onSweep: (sweep, change, changed) => send({ kind: "sweep", role: "boss", sweep, change, changed }) });
-  const V = best.value[0]!;
+  // --- The solve, as if nothing runs out -------------------------------------
+  const plain = solveGraph(g, costs, { onSweep: (sweep, change, changed) => send({ kind: "sweep", role: "boss", sweep, change, changed }) });
+  const V = plain.value[0]!;
+  const sure = V < Infinity;
   const lowest = lowestIlvl(req, model, words);
-  if (V === Infinity) throw new TargetError(whyNot(ilvl, lowest, off.size > 0));
-  const used = averageUse(g, best);
+  const stash: Stash = Object.fromEntries(Object.entries(req.stash ?? {}).map(([n, k]) => [n, Number.isNaN(k) ? 0 : Math.max(0, Math.min(MAX_COUNT, Math.floor(k)))]));
+  const counted = Object.values(stash).some((n) => n > 0);
+  const stuck = (): TargetError => new TargetError(whyNot(ilvl, lowest, off.size > 0 || (req.methodsOff ?? []).length > 0 || (req.benchLocked ?? []).length > 0));
+  // With counts, a gamble that is not sure to finish is still worth working out.
+  if (!sure && !counted) throw stuck();
+
+  const freshAt = g.index.get(model.fresh)!;
   const answer: Answer = {
-    ...firstMove(g, best, words, model),
+    ...firstMove(g, plain, words, model),
     chance: null,
     runsOutFirst: null,
     runnerUp: null,
-    route: routeSteps(g, best, visits(g, best, 0), 0, words),
+    route: sure ? routeSteps(g, plain, visits(g, plain, 0), 0, words) : [],
     freshBaseChance: null,
-    ...freshBase(g, best, off.has(SPARE_BASE) ? Infinity : costs.of(SPARE_BASE) + costs.click, V),
+    ...freshBase(g, plain, off.has(SPARE_BASE) ? Infinity : costs.of(SPARE_BASE) + costs.click, V),
     lowestIlvl: { level: lowest.level, because: lowest.because },
   };
-  send({ kind: "answer", answer });
+  if (sure) send({ kind: "answer", answer: { ...answer } });
 
-  // --- The spread -----------------------------------------------------------
-  const sim = rollout(g, best, 0, {
-    seed, crafts,
-    onBatch: (done, paths) => send({ kind: "simulate", done, total: crafts, finished: done, paths: paths.map((p) => ({ ...p, ranOut: null })) }),
-  });
-  if (sim.crafts < crafts) send({ kind: "simulate", done: sim.crafts, total: sim.crafts, finished: sim.crafts, paths: [] });
+  // --- What a craft takes ----------------------------------------------------
+  // Played now, because which counts to ask for depends on it. Told below, unless a stash takes over.
+  const batches: { done: number; paths: SampledPath[] }[] = [];
+  const sim = sure ? rollout(g, plain, 0, { seed, crafts, onBatch: (done, paths) => batches.push({ done, paths }) }) : null;
+  let used = sure ? averageUse(g, plain) : new Map<string, number>();
+  let takes = sim ? needsOf(sim, used, costs) : { needs: [], curve: [], curveOf: "" };
+  const unasked = takes.needs.filter((n) => n.typical !== null && stash[n.ingredient] === undefined);
+
+  // --- The best use of the stash ---------------------------------------------
+  let plan: Plan | null = null;
+  const place = (p: Plan): void => {
+    answer.chance = p.score.chance;
+    answer.runsOutFirst = p.score.runsOutFirst;
+    if (p.score.finished === 0) {
+      if (!sure) throw stuck();
+      const possible = p.route.act[0]! >= 0;
+      answer.why = `${possible ? `None of ${count(p.score.crafts)} simulated crafts finished with what you have` : "What you have cannot finish this"}. This is the route once you have more`;
+      return;
+    }
+    Object.assign(answer, firstMove(g, p.route, words, model, "The best route found for what you have"));
+    answer.route = routeSteps(g, p.route, visits(g, p.route, 0), 0, words);
+  };
+  if (V > 0 && unasked.length === 0 && (counted || sure) && req.stash) {
+    plan = planStash(g, costs, 0, stash, {
+      seed, crafts,
+      onFirst: (p) => {
+        if (p.score.finished === 0) return;
+        place(p);
+        send({ kind: "answer", answer: { ...answer } });
+      },
+      onTry: (tried, chance, best) => send({ kind: "search", tried, chance, best }),
+    });
+  }
 
   // --- Each method on its own -----------------------------------------------
   // A finished item has nothing to contest.
   if (V > 0) {
-    const rivals = working.map((role) => {
+    const rivals = working.map((role): Rival => {
       const own = solveGraph(g, costs, { builder: role, onSweep: (sweep, change, changed) => send({ kind: "sweep", role, sweep, change, changed }) });
       const v = own.value[0]!;
-      return { method: METHOD[role], role, times: v === Infinity ? null : v / V, uses: v === Infinity ? "Not sure to finish on its own" : usesText(averageUse(g, own), costs) };
+      const played = plan && playMethod(g, role, g.codes.length > BIG ? [costs] : [costs, plan.weights], 0, stash, { seed, crafts });
+      return {
+        method: METHOD[role], role, times: v === Infinity || !sure ? null : v / V, chance: played?.score.chance ?? null, plan: played,
+        uses: v === Infinity ? "Not sure to finish on its own" : usesText(averageUse(g, own), costs),
+      };
     });
-    rivals.sort((a, b) => (a.times ?? Infinity) - (b.times ?? Infinity));
-    // Several methods can share the best route. It belongs to the one whose moves it makes.
-    const role = mainRole(g, best);
-    const same = rivals.filter((r) => r.times !== null && r.times < SAME);
-    const winner = same.find((r) => r.role === role) ?? same[0];
-    if (!winner) send({ kind: "critic", method: "Methods together", role, chance: null, times: 1, uses: usesText(used, costs), close: false, best: true });
-    else rivals.sort((a, b) => Number(b === winner) - Number(a === winner));
-    for (const r of rivals) send({ kind: "critic", ...r, chance: null, close: r.times !== null && r.times >= SAME && r.times < CLOSE, best: r === winner });
-    const second = rivals.find((r) => r.times !== null && r.times >= SAME);
-    if (second) answer.runnerUp = { method: second.method, chance: null, times: second.times };
+    // The planner searches over every method at once. If one alone still does better, it wins.
+    for (const r of rivals) if (plan && r.plan && r.plan.score.chance > plan.score.chance + noise(plan, r.plan)) plan = r.plan;
+    if (plan) {
+      place(plan);
+      // Sent now, so each method is set against the chance it is measured by.
+      send({ kind: "answer", answer: { ...answer } });
+    }
+    contest(rivals, mainRole(g, plan && plan.score.finished > 0 ? plan.route : plain), plan, usesText(used, costs), answer, send);
+  }
+
+  // --- The spread -----------------------------------------------------------
+  if (plan) {
+    for (const b of plan.score.batches) send({ kind: "simulate", done: b.done, total: plan.score.crafts, finished: b.finished, paths: b.paths });
+  } else if (sim) {
+    for (const b of batches) send({ kind: "simulate", done: b.done, total: crafts, finished: b.done, paths: b.paths.map((p) => ({ ...p, ranOut: null })) });
+    if (sim.crafts < crafts) send({ kind: "simulate", done: sim.crafts, total: sim.crafts, finished: sim.crafts, paths: [] });
+  }
+
+  const shown = plan && plan.score.finished > 0 ? plan.route : plain;
+  // Every unconfirmed rule a number on the screen rests on, not only those on the route's first page.
+  const rests = usedMoves(g, shown);
+  for (const id of plan?.score.unconfirmed ?? []) rests.add(id);
+  if (plan) {
+    // Starting again takes one of the spare bases.
+    const spare = stash[SPARE_BASE] ?? 0;
+    if (freshAt !== 0 && spare > 0 && !off.has(SPARE_BASE)) {
+      const other = plan.from(freshAt, { ...stash, [SPARE_BASE]: spare - 1 });
+      answer.freshBaseChance = other.chance;
+      for (const id of other.unconfirmed) rests.add(id);
+      answer.freshBase = null;
+    } else if (freshAt !== 0 && !off.has(SPARE_BASE)) Object.assign(answer, { freshBaseTimes: null, freshBase: stash[SPARE_BASE] === undefined ? "No spare base counted" : "You have no spare base" });
+    // What the route shown takes, when it has what it needs.
+    const { weights, builder } = plan;
+    const own = solveGraph(g, weights, { ...(builder ? { builder } : {}), can: (v) => Object.keys(v.uses).every((n) => (stash[n] ?? 0) > 0) });
+    if (plan.score.finished > 0 && own.value[0]! < Infinity) {
+      used = averageUse(g, own);
+      takes = needsOf(rollout(g, own, 0, { seed, crafts }), used, weights);
+      for (const id of usedMoves(g, own)) rests.add(id);
+    }
+    // And what it falls back on, once something runs out. Where the route is not sure to finish on
+    // this stash, that is no fallback but the route itself, so it says how many.
+    const certain = plan.score.finished > 0 && own.value[0]! < Infinity;
+    const listed = new Set(takes.needs.filter((n) => n.typical !== null).map((n) => n.ingredient));
+    const more = plan.score.finished > 0 ? spentOf(plan).filter((n) => !listed.has(n.ingredient)).map((n) => (certain ? { ...n, typical: null, ninety: null } : n)) : [];
+    const added = new Set(more.map((n) => n.ingredient));
+    takes = { ...takes, needs: [...takes.needs.filter((n) => !added.has(n.ingredient)), ...more] };
   }
 
   // --- The checks -----------------------------------------------------------
-  check(g, best, sim, V, req.start, send);
+  check(g, plain, sim, V, req, rests, send);
 
   // --- What it takes --------------------------------------------------------
-  const { needs, curve, curveOf } = needsOf(sim, used, costs);
-  send({ kind: "needs", needs, curve, curveOf });
+  const needs = takes.needs.map((n): Need => ({
+    ...n, have: stash[n.ingredient] ?? null,
+    source: n.ingredient === SPARE_BASE ? baseSource(base, lowest.level) : sourceOf(n.ingredient, file),
+  }));
+  send({ kind: "needs", needs, curve: takes.curve, curveOf: takes.curveOf });
   send({ kind: "answer", answer: { ...answer } });
 
   const moves: string[] = ["Finished", "Cannot finish from here"];
   const at = new Map<number, number>();
   const pick = Uint16Array.from(g.codes, (_, i) => {
     if (g.finished[i]) return 0;
-    const m = best.moveOf(i);
+    const m = shown.moveOf(i);
     if (!m) return 1;
-    const k = g.actMove[best.act[i]!]!;
+    const k = g.actMove[shown.act[i]!]!;
     let n = at.get(k);
     if (n === undefined) at.set(k, (n = moves.push(words.move(m.move, m.variant)) - 1));
     return n;
   });
-  send({ kind: "plan", route: typicalPath(sim), moves, best: pick });
+  const done = plan?.score.paths.filter((p) => p.ranOut === null) ?? [];
+  send({ kind: "plan", route: typicalPath(done.length > 0 ? done : (sim?.paths ?? [])), moves, best: pick });
   send({ kind: "done" });
+}
+
+/** More of one thing than anyone has. It stands in for no limit. */
+const MAX_COUNT = 1_000_000;
+
+/** Above this many states each method is scored with one set of weights, to keep the wait down. */
+const BIG = 10_000;
+
+interface Rival {
+  method: string;
+  role: BuilderId;
+  times: number | null;
+  chance: number | null;
+  uses: string;
+  plan: Plan | null;
+}
+
+/** Two chances nearer than this could be luck. */
+const noise = (a: Plan, b: Plan): number => 2 * Math.hypot(a.score.noise, b.score.noise);
+
+/** Reports how each method does against the best route, and names the runner-up. */
+function contest(rivals: Rival[], role: BuilderId, plan: Plan | null, uses: string, answer: Answer, send: (e: Body<SolveEvent>) => void): void {
+  // On a stash the chance decides. Without one, what it takes.
+  const same = (r: Rival): boolean => (plan ? r.plan !== null && r.chance! > 0 && plan.score.chance - r.chance! <= noise(plan, r.plan) : r.times !== null && r.times < SAME);
+  const behind = (r: Rival): number => (plan ? -r.chance! : (r.times ?? Infinity));
+  rivals.sort((a, b) => behind(a) - behind(b));
+  // Several methods can share the best route. It belongs to the one whose moves it makes.
+  const winner = rivals.filter(same).find((r) => r.role === role) ?? (plan ? undefined : rivals.find(same));
+  if (!winner) send({ kind: "critic", method: "Methods together", role, chance: plan?.score.chance ?? null, times: plan ? null : 1, uses, close: false, best: true });
+  else rivals.sort((a, b) => Number(b === winner) - Number(a === winner));
+  for (const r of rivals) {
+    const close = r !== winner && (plan ? same(r) : r.times !== null && r.times >= SAME && r.times < CLOSE);
+    send({ kind: "critic", method: r.method, role: r.role, chance: r.chance, times: r.times, uses: r.uses, close, best: r === winner });
+  }
+  const second = plan ? rivals.find((r) => r !== winner && r.chance! > 0) : rivals.find((r) => r.times !== null && r.times >= SAME);
+  answer.runnerUp = second ? { method: second.method, chance: second.chance, times: second.times } : null;
+}
+
+/** Every kind of move a route can make. */
+function usedMoves(g: Graph, s: Solution): Set<UnconfirmedId> {
+  const out = new Set<UnconfirmedId>();
+  visits(g, s, 0).forEach((many, i) => {
+    const id = many > 0 ? s.moveOf(i)!.move.unconfirmed : undefined;
+    if (id) out.add(id);
+  });
+  return out;
+}
+
+/** What crafts with this stash spent, leaving out what nine in ten never touched. */
+function spentOf(plan: Plan): Need[] {
+  return [...plan.score.used]
+    .map(([ingredient, u]) => ({ ingredient, s: u.slice().sort() }))
+    .filter(({ s }) => quantile(s, 0.9) > 0)
+    .map(({ ingredient, s }) => ({ ingredient, typical: quantile(s, 0.5), ninety: quantile(s, 0.9), have: null, source: null }));
 }
 
 // ---------------------------------------------------------------------------
@@ -167,7 +318,7 @@ function hash(code: number): number {
 // ---------------------------------------------------------------------------
 
 /** Tells how many odds tables each method has, with its best single try. Returns the methods with any. */
-function reportTables(g: Graph, costs: Costs, send: (e: Body<SolveEvent>) => void): BuilderId[] {
+function reportTables(g: Graph, costs: Costs, methodsOff: readonly BuilderId[], send: (e: Body<SolveEvent>) => void): BuilderId[] {
   const tables = new Map<BuilderId, Set<number>>(BUILDERS.map((b) => [b, new Set()]));
   const top = new Map<BuilderId, { hit: number; label: string }>();
   const allowed = new Set<BuilderId>();
@@ -188,34 +339,38 @@ function reportTables(g: Graph, costs: Costs, send: (e: Body<SolveEvent>) => voi
   }
   for (const role of BUILDERS) {
     const n = tables.get(role)!.size;
-    if (n === 0) send({ kind: "off", role, reason: "Nothing it can do on this base", unconfirmed: false });
+    if (methodsOff.includes(role)) send({ kind: "off", role, reason: "Switched off", unconfirmed: false });
+    else if (n === 0) send({ kind: "off", role, reason: "Nothing it can do on this base", unconfirmed: false });
     else if (!allowed.has(role)) send({ kind: "off", role, reason: "Switched off", unconfirmed: false });
     else send({ kind: "table", role, label: top.get(role)?.label ?? "Odds worked out", done: n, total: n, hit: top.get(role)?.hit ?? null });
   }
   return BUILDERS.filter((b) => allowed.has(b) && g.kinds.some((m) => builderMay(b, m)));
 }
 
-function check(g: Graph, s: Solution, sim: Rollout, V: number, start: Held | undefined, send: (e: Body<SolveEvent>) => void): void {
+function check(g: Graph, s: Solution, sim: Rollout | null, V: number, req: SolveRequest, unconfirmed: ReadonlySet<UnconfirmedId>, send: (e: Body<SolveEvent>) => void): void {
   let worst = 0;
   for (const t of g.tables) {
     let sum = 0;
     for (const p of t.chance) sum += p;
     worst = Math.max(worst, Math.abs(sum - 1));
   }
-  const mean = sim.cost.reduce((a, b) => a + b, 0) / sim.crafts;
-  const enough = sim.crafts >= ENOUGH;
-  const spread = Math.sqrt(sim.cost.reduce((a, b) => a + (b - mean) ** 2, 0) / sim.crafts / sim.crafts);
-  const apart = Math.abs(mean - V);
-  const held = start?.mods.some((m) => m.fractured);
-  const locked = start?.mods.some((m) => m.meta === "prefixes-locked" || m.meta === "suffixes-locked");
   const checks: Omit<Extract<SolveEvent, { kind: "check" }>, "t" | "kind" | "done" | "total">[] = [
     { name: "Odds add to 1", result: worst < 1e-9 ? "passed" : "failed", detail: `${count(g.tables.length)} tables, every one within one in a billion` },
     { name: "No better move anywhere", result: s.worstGap < 1e-6 ? "passed" : "failed", detail: `Every move in ${count(g.codes.length)} states compared` },
-    !enough
-      ? { name: "Simulated crafts agree with the solve", result: "unconfirmed", detail: `Only ${count(sim.crafts)} crafts were played out, too few to compare` }
-      : { name: "Simulated crafts agree with the solve", result: apart <= 4 * spread + 1e-6 * V ? "passed" : "failed", detail: `Apart by ${V > 0 ? ((apart / V) * 100).toFixed(1) : "0.0"}% over ${count(sim.crafts)} crafts` },
-    { name: "State count is under the limit", result: g.codes.length <= MAX_STATES ? "passed" : "failed", detail: `${count(g.codes.length)} of ${count(MAX_STATES)}` },
   ];
+  const name = "Simulated crafts agree with the solve";
+  if (!sim) checks.push({ name, result: "unconfirmed", detail: "Nothing is sure to finish this, so there is no average to compare" });
+  else if (sim.crafts < ENOUGH) checks.push({ name, result: "unconfirmed", detail: `Only ${count(sim.crafts)} crafts were played out, too few to compare` });
+  else {
+    const mean = sim.cost.reduce((a, b) => a + b, 0) / sim.crafts;
+    const spread = Math.sqrt(sim.cost.reduce((a, b) => a + (b - mean) ** 2, 0) / sim.crafts / sim.crafts);
+    const apart = Math.abs(mean - V);
+    checks.push({ name, result: apart <= 4 * spread + 1e-6 * V ? "passed" : "failed", detail: `Apart by ${V > 0 ? ((apart / V) * 100).toFixed(1) : "0.0"}% over ${count(sim.crafts)} crafts` });
+  }
+  checks.push({ name: "State count is under the limit", result: g.codes.length <= MAX_STATES ? "passed" : "failed", detail: `${count(g.codes.length)} of ${count(MAX_STATES)}` });
+  for (const id of unconfirmed) checks.push({ name: `Not confirmed for 3.30: ${nameOf(id)}`, result: "unconfirmed", detail: `You switched this on. Taken as: ${ruleOf(id)}` });
+  const held = req.start?.mods.some((m) => m.fractured) && !req.allow?.includes("fractured-reroll");
+  const locked = req.start?.mods.some((m) => m.meta === "prefixes-locked" || m.meta === "suffixes-locked");
   if (held || locked) {
     checks.push({
       name: held ? "Rerolls left out for a fractured item" : "Rerolls left out for a locked item", result: "unconfirmed",
@@ -229,7 +384,7 @@ function check(g: Graph, s: Solution, sim: Rollout, V: number, start: Held | und
 // The answer's parts
 // ---------------------------------------------------------------------------
 
-function firstMove(g: Graph, s: Solution, words: Words, model: Model): Pick<Answer, "next" | "why"> {
+function firstMove(g: Graph, s: Solution, words: Words, model: Model, because = "From here, no other move finishes for less on average"): Pick<Answer, "next" | "why"> {
   const m = s.moveOf(0);
   if (!m) return { next: "This item is finished", why: "Every mod you asked for is on it" };
   const next = words.move(m.move, m.variant);
@@ -239,7 +394,7 @@ function firstMove(g: Graph, s: Solution, words: Words, model: Model): Pick<Answ
   const sure = before.map((c, k) => (c.options.length === 1 && c.on === 0 && t.to.every((x) => model.progress(g.codes[x]!)[k]!.on === 1) ? c.options[0]! : -1)).filter((i) => i >= 0);
   if (sure.length > 0 && t.to.length > 1) return { next, why: `It always brings ${sure.map((i) => words.option(i)).join(" and ")}, so only the rest is left to luck` };
   if (m.move.kind === "spare-base") return { next, why: "Fixing this item takes more than starting over" };
-  return { next, why: "From here, no other move finishes for less on average" };
+  return { next, why: because };
 }
 
 /** Starting on a fresh base, the base itself included, against the item in hand. */
@@ -346,7 +501,7 @@ function mainRole(g: Graph, s: Solution): BuilderId {
 }
 
 /** The sampled craft whose length is nearest the middle one. */
-function typicalPath(r: Rollout): number[] {
-  const byLength = [...r.paths].sort((a, b) => a.steps - b.steps || a.craft - b.craft);
+function typicalPath(paths: readonly SampledPath[]): number[] {
+  const byLength = [...paths].sort((a, b) => a.steps - b.steps || a.craft - b.craft);
   return byLength[Math.floor(byLength.length / 2)]?.states ?? [0];
 }

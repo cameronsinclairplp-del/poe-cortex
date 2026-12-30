@@ -122,6 +122,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
       next.boss = { status: "done", line: `Route picked from ${plural(v.states, "state")}` };
       return { ...v, answer: e.answer, checking: true, crew: next };
     }
+    case "search":
+      return { ...v, phase: "solving", crew: crew("boss", "working", `Tried ${plural(e.tried, "way")} to spend your stash, best ${share(e.best)}`) };
     case "simulate": {
       const finishing = e.done > 0 ? e.finished / e.done : 0;
       const rows = e.paths.map((p): TapeRow => ({ craft: p.craft, steps: p.steps, ranOut: p.ranOut, lastState: p.states.at(-1) ?? 0 }));
@@ -137,10 +139,10 @@ export function applyEvent(v: View, e: SolveEvent): View {
       const methods = [...v.methods, { method: e.method, role: e.role, chance: e.chance, times: e.times, uses: e.uses, close: e.close, best: e.best }];
       const never = e.chance === 0 || (e.chance === null && e.times === null);
       const same = !e.best && e.times !== null && e.times < SAME;
-      const score = never ? (e.chance === 0 ? "cannot finish" : "not sure to finish") : same ? "the same route" : e.chance !== null ? share(e.chance) : e.best ? "uses the least" : `${timesText(e.times!)} the use`;
-      const gap = e.chance !== null && v.answer?.chance != null ? `, ${plural(Math.round((v.answer.chance - e.chance) * 100), "point")} behind` : "";
+      const score = never ? (e.chance === 0 ? "none finished" : "not sure to finish") : same ? "the same route" : e.chance !== null ? share(e.chance) : e.best ? "uses the least" : `${timesText(e.times!)} the use`;
+      const gap = e.chance !== null && v.answer?.chance != null ? `, ${plural(points(v.answer.chance - e.chance), "point")} behind` : "";
       const line = `${e.method}: ${score}${e.best ? ", the one to beat" : never || same ? "" : e.close ? ", too close to call" : gap}`;
-      const own = never ? (e.chance === 0 ? "Cannot finish on its own" : "Not sure to finish on its own") : same ? "Its route is the best too" : e.chance !== null ? `${share(e.chance)} to finish` : e.best ? "Its route is the best" : `${timesText(e.times!)} the use of the best`;
+      const own = never ? (e.chance === 0 ? "No craft finished on its own" : "Not sure to finish on its own") : same ? "Its route is the best too" : e.chance !== null ? `${share(e.chance)} to finish` : e.best ? "Its route is the best" : `${timesText(e.times!)} the use of the best`;
       return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: own } } };
     }
     case "check": {
@@ -159,8 +161,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
     }
     case "needs": {
       const short = e.needs.filter((n) => n.typical !== null && n.have !== null && n.have < n.typical).length;
-      const asked = e.needs.filter((n) => n.have === null).length;
-      const line = asked === e.needs.length ? `Needs your count of ${plural(asked, "ingredient")}` : short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
+      const asked = e.needs.filter((n) => n.typical !== null && n.have === null).length;
+      const line = asked > 0 ? `Needs your count of ${plural(asked, "ingredient")}` : short > 0 ? `Short of ${plural(short, "ingredient")}` : "Your stash covers a typical craft";
       return { ...v, needs: e.needs, curve: e.curve, curveOf: e.curveOf, crew: crew("quartermaster", "done", line) };
     }
     case "plan":
@@ -177,12 +179,15 @@ export function applyEvent(v: View, e: SolveEvent): View {
   }
 }
 
+/** How far behind, in whole points. A rival ahead by luck alone is level. */
+const points = (gap: number): number => Math.max(0, Math.round(gap * 100));
+
 function criticSummary(v: View): string {
   const rivals = v.methods.filter((m) => !m.best);
   const best = v.methods.find((m) => m.best);
   if (!best || rivals.length === 0) return "No other route to compare";
   const scored = plural(rivals.length, "rival");
-  if (best.chance !== null) return `${scored} scored, ${plural(Math.round((best.chance - Math.max(...rivals.map((m) => m.chance ?? 0))) * 100), "point")} behind`;
+  if (best.chance !== null) return `${scored} scored, ${plural(points(best.chance - Math.max(...rivals.map((m) => m.chance ?? 0))), "point")} behind`;
   const nearest = Math.min(...rivals.map((m) => m.times ?? Infinity));
   return nearest === Infinity ? `${scored} scored, none is sure to finish` : `${scored} scored, the nearest at ${timesText(nearest)} the use`;
 }

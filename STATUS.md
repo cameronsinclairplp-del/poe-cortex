@@ -9,8 +9,41 @@ Updated 30/12/2026.
 | 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
 | 3 | Moves and item states | **Done 30/12/2026**, tag `m3-moves-done`. Every rule is in `docs/moves-3.30.md` |
 | 4 | Solver, with its event stream | **Done 30/12/2026**, tag `m4-solver-done`. Not on the screen yet: that is milestone 6 |
-| 5 | Stash planner, profile, sourcing | **Next** |
-| 6 to 8 | | Not started |
+| 5 | Stash planner, profile, sourcing | **Done 30/12/2026**, tag `m5-stash-done`. The profile page is milestone 7 |
+| 6 | Crew and swarm on the real event stream | **Next** |
+| 7, 8 | | Not started |
+
+## Milestone 5
+
+**What was built:**
+
+- The stash planner (`src/solver/stash.ts`). It looks for the route that makes the most of what you have, plays 20,000 crafts with the stash counted down, and moves to the next best route each time something runs out. The chance is the share that finished.
+- The solve reads the stash (`src/solver/solve.ts`): the chance, what runs out first, what each method would manage alone on the same stash, and your item against a fresh base. No chance is given until everything a typical craft uses has a count.
+- The profile (`src/profile/profile.ts`): counts, spare bases for each base type, currency and methods switched off, bench crafts not unlocked, unconfirmed moves switched on, patience, and whether to skip the replay. It is saved in the browser and can be exported and imported. The page for it is milestone 7.
+- Sourcing (`data/sourcing.json`, `src/sourcing/sourcing.ts`). What the game data says is worked out; the rest is written by hand from a cited page.
+
+**Sources:** 119 of 122 ingredients have one. Missing: Sacred Orb, Essence of Desolation, Essence of Trickery. 660 of 743 bench crafts have a place they unlock; the other 83 are worded differently on the cited page, so they say nothing. Every hand-written entry reads "Not checked in game yet" until Cameron confirms it and fills in its `checked` date.
+
+**Proved:**
+
+- 347 tests passed, typecheck and build are clean. Parity with Craft of Exile is still 10 of 10.
+- Planner against the exact answer: 135 random small crafts it was not tuned on, most with an item in hand, all within 3 points. Worst 2.21, average 0.14. Every craft the review caught it on is now within 1 point, on five seeds each.
+- Timed in the browser worker on the home desktop. First answer, first chance, then everything: a three-mod plate 0.1, 0.4 and 5 seconds; a four-mod plate 0.2, 0.6 and 5; a ring with eight options, 36,000 states, 1.0, 5.6 and 64. The ring uses about 0.7 GB.
+
+**Adversarial review:** one, by a fresh agent told to break it. It reproduced 11 faults. Ten are fixed, each with a test. The last was a list of small ones, and what is left of it is under "Known limits". The ones that mattered:
+
+- The planner was 4 to 9 points under the exact answer on some rare items already in hand. It moved one weight at a time and got stuck. It now also starts from weights drawn at random and follows the best few.
+- A route that leaned on an unconfirmed rule only after something ran out carried no flag. Every rule used by any simulated craft is flagged now.
+- "Runs out first" could name something still in the stash. It now means none left, or too few for the move the route wants.
+- A craft with stock left but no move to make read as "ran out". It now says it is stuck.
+- 100,000 alterations took 412 seconds. It takes about 8.
+
+**Known limits:**
+
+- On crafts too big for the exact answer, how far the plan is from the best is not known. The biggest ring gets only two tries at its plan.
+- Where a base with one of four special tags drops (abyss jewels are one) has no source yet, so the screen says it is not known. The tags are in `data/sourcing.json` under `missingBases`.
+- The 83 bench crafts with no unlock place cannot be marked as locked. Milestone 7, with the profile page.
+- The game data gives Shrieking essences an area level of 73. The cited page only mentions upgrading and corrupting, so the text says only that. One for Cameron to settle in game.
 
 ## Milestone 4
 
@@ -55,7 +88,7 @@ It tried 1,216 random crafts against its own solver, and 8 simulator comparisons
 - All three of Cameron's items turn into states with the right moves on offer.
 - A three-pick body armour has 2,604 states and its tables take about a third of a second.
 
-**Left out until confirmed:** `docs/moves-3.30.md` has the list. Leaving a move out can make a route look dearer than it is, never cheaper. A switch to turn an unconfirmed move on is not built yet; it belongs with the profile in milestone 5.
+**Left out until confirmed:** `docs/moves-3.30.md` has the list. Leaving a move out can make a route look dearer than it is, never cheaper. Five of them can be switched on in the profile since milestone 5.
 
 **Checking that ran:** one focused check, as above. The adversarial review comes with the solver.
 
