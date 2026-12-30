@@ -8,8 +8,40 @@ Updated 30/12/2026.
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
 | 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
 | 3 | Moves and item states | **Done 30/12/2026**, tag `m3-moves-done`. Every rule is in `docs/moves-3.30.md` |
-| 4 | Solver, with its event stream | **Next** |
-| 5 to 8 | | Not started |
+| 4 | Solver, with its event stream | **Done 30/12/2026**, tag `m4-solver-done`. Not on the screen yet: that is milestone 6 |
+| 5 | Stash planner, profile, sourcing | **Next** |
+| 6 to 8 | | Not started |
+
+## Milestone 4
+
+**What was built:** the solver (`src/solver/policy.ts`), the 20,000-craft simulator (`rollout.ts`), scarcity weights seeded from the price snapshot (`weights.ts`), the route in words (`route.ts`, `words.ts`), and one entry point that reports everything through the event stream (`solve.ts`), run in a Web Worker (`worker.ts`, `client.ts`).
+
+**Proved:**
+
+- 292 tests passed, typecheck and build are clean. Parity with Craft of Exile is still 10 of 10.
+- The simulated average matches the solved value on a plate, a ring, a Ghastly Eye and a wand, within 4 standard errors. The ring looked 3 sigma low on one seed, so it was run again on 60 seeds of 250,000 crafts: the gap was under 0.1%.
+- The solved route, played move by move on real items with the real engine for 400,000 moves, costs what the solve says on all four.
+- No one-method route ever beats the full solve, and no state has a better move than the one picked.
+- Every direction in the route text was read back the way a player would read it, 569,000 results over four crafts, and sends them where the solve goes. Rare results that take too many words are sent to a paste.
+- Timed in the browser worker on the home desktop, first answer then everything: a three-mod plate 0.09 to 0.16 and 0.14 to 0.21 seconds; a four-mod plate 0.13 and 0.5; six perfect mods on a plate, 22,000 states, 1.8 and 5.2; a ring with eight options, 36,000 states, 1.0 and 4.4. The aim was a first answer inside 5.
+
+**Differs from the brief:**
+
+- One worker, not a pool of up to eight. A whole solve takes under half a second for a three-mod plate, and sending the state tables to other workers would cost more than it saves. The stash planner can start more if it needs them.
+- The solve works out each choice of moves exactly, then improves it, in place of plain value iteration. It ends at the same answer in 5 to 10 rounds where a 5,000-roll craft would take thousands. Each round is one sweep on the screen.
+- No chance of finishing is stated yet. That needs stash counts, which are milestone 5, so the stream carries none and the parts ask for counts instead. Methods are compared by how much they use: "1.2 times the use".
+
+**Adversarial review:** one, by a fresh agent told to break it. It reproduced 16 faults and all are fixed, each with a test in `test/solver/review.test.ts`. The ones that mattered:
+
+- A craft that goes round one loop many thousands of times stopped being worked out too early and came out at 42% of its true value, with a check that still passed. The evaluation is now exact and has no loop to settle (`src/solver/chain.ts`). The same change took one craft from 241 seconds to 0.14.
+- A method that needs millions of steps crashed the simulator.
+- A mod could be named after one that cannot roll on that base, such as Energy Shield for Armour.
+- Now and then a result was sent to the wrong step, because only results the sample had met were described.
+- A shared route was credited to a method with no part in it, and a method that is not certain to finish was said never to.
+
+It tried 1,216 random crafts against its own solver, and 8 simulator comparisons against its own step-by-step play, and could not break either.
+
+**Known limit:** a step's percentages are averages over every state that uses the step, so a single item can be better or worse than the figure beside it.
 
 ## Milestone 3
 

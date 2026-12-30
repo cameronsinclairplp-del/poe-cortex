@@ -104,7 +104,7 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
     why: "It always brings the life mod, so only the two resistances are left to luck",
     chance,
     runsOutFirst: GREED,
-    runnerUp: { method: "Chaos and alchemy", chance: chaosOnly },
+    runnerUp: { method: "Chaos and alchemy", chance: chaosOnly, times: null },
     route: [
       {
         id: "greed",
@@ -126,6 +126,8 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
       },
     ],
     freshBaseChance: chance,
+    freshBaseTimes: null,
+    freshBase: null,
     lowestIlvl: { level: 81, because: "Life tier 2 starts there" },
   };
   out.push({ kind: "answer", t: 1_960, answer });
@@ -154,10 +156,10 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
   }
 
   // --- Critic, quartermaster, reviewer -----------------------------------------
-  out.push({ kind: "critic", t: 2_720, method: "Greed, then chaos", role: "essence", chance, uses: `${SAMPLE_STASH.greed} Greed`, close: false, best: true });
-  out.push({ kind: "critic", t: 2_770, method: "Chaos and alchemy", role: "chaos", chance: chaosOnly, uses: `${SAMPLE_STASH.chaos} Chaos`, close: false, best: false });
-  out.push({ kind: "critic", t: 2_810, method: "Exalt and annul", role: "exalt", chance: 0.004, uses: "3 Exalted", close: false, best: false });
-  out.push({ kind: "critic", t: 2_850, method: "Bench and locks", role: "bench", chance: 0, uses: "Cannot reach life tier 2", close: false, best: false });
+  out.push({ kind: "critic", t: 2_720, method: "Greed, then chaos", role: "essence", chance, times: null, uses: `${SAMPLE_STASH.greed} Greed`, close: false, best: true });
+  out.push({ kind: "critic", t: 2_770, method: "Chaos and alchemy", role: "chaos", chance: chaosOnly, times: null, uses: `${SAMPLE_STASH.chaos} Chaos`, close: false, best: false });
+  out.push({ kind: "critic", t: 2_810, method: "Exalt and annul", role: "exalt", chance: 0.004, times: null, uses: "3 Exalted", close: false, best: false });
+  out.push({ kind: "critic", t: 2_850, method: "Bench and locks", role: "bench", chance: 0, times: null, uses: "Cannot reach life tier 2", close: false, best: false });
 
   const curve: CurvePoint[] = [];
   for (let used = 0; used <= ninety + 16; used += 2) curve.push({ used, chance: within(SAMPLE_ODDS.greed, used) });
@@ -175,7 +177,7 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
 
   // --- The settled plan ----------------------------------------------------------
   const moves = [`Use a ${GREED}`, "Finished", "Orb of Scouring, then an essence"];
-  const best = new Uint8Array(states);
+  const best = new Uint16Array(states);
   for (let i = 0; i < states; i++) {
     const s = unpackState(codes[i]!);
     best[i] = s.missing === 0 ? 1 : s.rarity === 1 ? 2 : 0;

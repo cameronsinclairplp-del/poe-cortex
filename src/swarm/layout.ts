@@ -57,7 +57,7 @@ export function placeStates(codes: Uint32Array, hashes: Uint32Array, maxMissing:
 }
 
 const RARITY = ["Normal", "Magic", "Rare"] as const;
-const LOCK = ["", ", prefixes locked", ", suffixes locked"] as const;
+const LOCK = ["", ", prefixes locked", ", suffixes locked", ", both sides locked"] as const;
 
 /** A state in words, for the label under the pointer. */
 export function describeState(code: number): string {

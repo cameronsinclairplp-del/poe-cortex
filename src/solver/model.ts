@@ -93,6 +93,8 @@ export interface Option extends SimplePick {
   side: Side;
   /** Which pick it belongs to. */
   pick: number;
+  /** The text of a mod it means, as this base rolls it. */
+  text: string;
 }
 
 interface State {
@@ -173,7 +175,7 @@ export class Model {
     target.forEach((pick, i) => {
       const list = "kOf" in pick ? pick.options : [pick];
       const k = "kOf" in pick ? pick.kOf : 1;
-      if (k < 1 || k > list.length) throw new TargetError(`Asks for ${k} of ${list.length}.`);
+      if (!Number.isInteger(k) || k < 1 || k > list.length) throw new TargetError(`Asks for ${k} of ${list.length}, which is not a number of mods.`);
       const at: number[] = [];
       for (const o of list) {
         const like = all.filter((m) => m.group === o.group && (!o.side || m.side === o.side));
@@ -185,13 +187,22 @@ export class Model {
         const types = new Set(like.map((m) => m.type));
         if (!o.type && types.size > 1) throw new TargetError(`${o.group} covers ${types.size} different stats here. Say which.`);
         if (options.some((x) => x.group === o.group)) throw new TargetError(`${o.group} is picked twice. An item holds one mod of a group.`);
+        if (!Number.isInteger(o.minTier) || o.minTier < 1) throw new TargetError(`${o.group} asks for tier ${o.minTier}. Tier 1 is the best there is.`);
+        const side = [...sides][0]!;
+        const type = o.type ?? (types.size === 1 ? [...types][0]! : undefined);
         at.push(options.length);
-        options.push({ ...o, side: [...sides][0]!, pick: i });
+        options.push({ ...o, side, pick: i, text: (type && like.some((m) => m.type === type) ? file.mods[like.find((m) => m.type === type)!.index]! : forced[0])?.text ?? o.group, ...(type ? { type } : {}) });
       }
       this.#needs.push({ k, options: at });
     });
     if (options.length > MAX_OPTIONS) throw new TargetError(`That names ${options.length} mods. ${MAX_OPTIONS} is the most.`);
     this.options = options;
+    for (const side of ["prefix", "suffix"] as const) {
+      // Fewest that must be on this side, however the choices fall.
+      const must = this.#needs.reduce((a, n) => a + Math.max(0, n.k - n.options.filter((i) => options[i]!.side !== side).length), 0);
+      const slots = slotsPerSide(this.itemClass, 2);
+      if (must > slots) throw new TargetError(`That asks for ${must} ${side === "prefix" ? "prefixes" : "suffixes"}. This item holds ${slots}.`);
+    }
 
     for (const m of all) {
       const tags = file.mods[m.index]!.implicit_tags;
@@ -220,10 +231,29 @@ export class Model {
   // Reading a state
   // -------------------------------------------------------------------------
 
+  /** How many wanted mods the whole target asks for. */
+  get wanted(): number {
+    return this.#needs.reduce((a, n) => a + n.k, 0);
+  }
+
+  /** The groups `progress` reports, by option. */
+  alike(option: number): readonly number[] {
+    return this.#alike.find((g) => g.includes(option))!;
+  }
+
   /** Wanted mods still to come. 0 is finished. */
   missing(code: number): number {
     const { st } = this.#unpack(code);
     return this.#needs.reduce((a, n) => a + Math.max(0, n.k - n.options.filter((i) => isOk(st[i]!)).length), 0);
+  }
+
+  /**
+   * Wanted mods in groups that no move can tell apart, with how many of each group are on the item.
+   * A state holds only that count for a group, so nothing may name one of its mods as being there.
+   */
+  progress(code: number): { options: readonly number[]; on: number }[] {
+    const { st } = this.#unpack(code);
+    return this.#alike.map((g) => ({ options: g, on: g.filter((i) => isOk(st[i]!)).length }));
   }
 
   finished(code: number): boolean {
@@ -235,6 +265,22 @@ export class Model {
     const s = this.#unpack(code);
     const bad = (side: Side): number => this.#taken(s, side) - this.options.filter((o, i) => o.side === side && isOk(s.st[i]!)).length;
     return bad("prefix") * 10 + bad("suffix");
+  }
+
+  /** What a player can count on the item, beyond the wanted mods it has. */
+  seen(code: number): { roomPrefix: number; roomSuffix: number; badPrefix: number; badSuffix: number; low: number; bench: number } {
+    const s = this.#unpack(code);
+    const bad = this.junk(code);
+    return {
+      roomPrefix: this.#room(s, "prefix"), roomSuffix: this.#room(s, "suffix"),
+      badPrefix: Math.floor(bad / 10), badSuffix: bad % 10,
+      // Too low a tier, in the way of a mod that is still needed.
+      low: this.#needs.reduce((a, n) => {
+        const met = n.options.filter((i) => isOk(s.st[i]!)).length >= n.k;
+        return met ? a : a + n.options.filter((i) => s.st[i] !== ABSENT && !isOk(s.st[i]!)).length;
+      }, 0),
+      bench: this.#craftedCount(s),
+    };
   }
 
   rarity(code: number): 0 | 1 | 2 {

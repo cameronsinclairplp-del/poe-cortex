@@ -7,10 +7,11 @@
 import { describe, expect, it } from "vitest";
 import * as real from "../../src/engine/craft.ts";
 import { buildPool, findBase } from "../../src/engine/pool.ts";
-import { makeRng, type Rng } from "../../src/engine/rng.ts";
+import { makeRng } from "../../src/engine/rng.ts";
 import type { Target } from "../../src/engine/types.ts";
 import { Model, type Move, type MoveKind, type Outcomes } from "../../src/solver/model.ts";
 import { loadPoolFileFor } from "../helpers/data.ts";
+import { perform } from "../helpers/perform.ts";
 
 const STEPS = Number(process.env.STEPS ?? 200_000);
 
@@ -48,35 +49,6 @@ function setUp(c: Case) {
   const base = findBase(file, c.base);
   const wb: real.Workbench = { file, base, ilvl: c.ilvl, pool: buildPool(file, base, c.ilvl) };
   return { wb, model: new Model({ file, base, ilvl: c.ilvl, target: c.target }) };
-}
-
-/** Do a table's move to a real item. */
-function perform(wb: real.Workbench, item: real.Held, move: Move, rng: Rng): real.Held {
-  switch (move.kind) {
-    case "transmute": return real.transmute(wb, item, rng);
-    case "alteration": return real.alteration(wb, item, rng);
-    case "augment": return real.augment(wb, item, rng);
-    case "regal": return real.regal(wb, item, rng);
-    case "alchemy": return real.alchemy(wb, item, rng);
-    case "chaos": return real.chaos(wb, item, rng);
-    case "exalt": return real.exalt(wb, item, rng);
-    case "annul": return real.annul(wb, item, rng);
-    case "scour": return real.scour(wb, item);
-    case "remove-crafted": return real.removeCrafted(wb, item);
-    case "spare-base": return real.bareItem();
-    case "essence": return real.essence(wb, item, wb.file.essences.find((e) => e.id === move.variants[0]!.id)!, rng);
-    case "bench": {
-      // A filler mod stands for any of its kind: use the first the real item can take.
-      for (const v of move.variants) {
-        try {
-          return real.craft(wb, item, real.benchOption(wb, v.id));
-        } catch (e) {
-          if (!/group/.test(String(e))) throw e;
-        }
-      }
-      throw new Error("no variant fits");
-    }
-  }
 }
 
 describe.each(CASES)("$name", (c) => {
