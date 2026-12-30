@@ -1,0 +1,15 @@
+# source: https://github.com/Furizaa/poe-graft/blob/ba041c050dd832ad2e604fd2665a0ef49f546bb3/crates/core/tests/fixtures/captures/spike-17/33-beryl.txt
+# posted: August 2026. Ctrl+Alt+C text as published in that repo's test data; nothing changed
+# note: magic abyss jewel, one prefix
+Item Class: Abyss Jewels
+Rarity: Magic
+Beryl Ghastly Eye Jewel
+--------
+Abyss
+--------
+Item Level: 83
+--------
+{ Prefix Modifier "Beryl" (Tier: 4) — Mana }
++20(20-23) to maximum Mana
+--------
+Place into an Abyssal Socket on an Item or into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

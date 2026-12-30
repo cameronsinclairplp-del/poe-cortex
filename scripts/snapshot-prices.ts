@@ -1,7 +1,7 @@
 // scripts/snapshot-prices.ts — poe.ninja -> public/prices/<league>.json
 //
 // Usage:
-//   npm run snapshot-prices                          # league Allflame
+//   npm run snapshot-prices                          # the current league (LEAGUE below)
 //   npm run snapshot-prices -- --league Standard
 //   npm run snapshot-prices -- --force               # ignore the 30-minute guard, revalidate every URL
 //   npm run snapshot-prices -- --accept-shrink       # accept a section under half its previous size
@@ -54,6 +54,9 @@ import type {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
+
+/** poe.ninja's id for the current challenge league. The one place to change it: deploy.yml passes no league. */
+const LEAGUE = "Covens";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CACHE_DIR = resolve(ROOT, ".cache", "ninja");
@@ -591,7 +594,7 @@ async function loadPrevious(path: string): Promise<PriceSnapshot | null> {
 }
 
 /**
- * poe.ninja league ids are case-sensitive ("Allflame"); users are not. Before any network call,
+ * poe.ninja league ids are case-sensitive ("Covens"); users are not. Before any network call,
  * match a differently-cased --league against the snapshot files already in public/prices so the
  * guard and the fallback find the right file. The leagues endpoint confirms the id afterwards.
  */
@@ -609,7 +612,7 @@ const staleCountOf = (s: PriceSnapshot): number => [s.currency, s.essence, s.fos
 
 /**
  * Pretty-print the snapshot but keep each BaseType line on one line: 16,000+ lines pretty-printed
- * would be 3 MB, and the file is committed every 6 hours. The result is re-parsed and compared
+ * would be 3 MB, and the file ships with every deploy. The result is re-parsed and compared
  * with the object before it is returned, so a serialisation slip can never reach disk.
  */
 function serialiseSnapshot(snapshot: PriceSnapshot): string {
@@ -636,13 +639,13 @@ function parseCli(): { league: string; force: boolean; acceptShrink: boolean } {
   try {
     const { values } = parseArgs({
       options: {
-        league: { type: "string", default: "Allflame" },
+        league: { type: "string", default: LEAGUE },
         force: { type: "boolean", default: false },
         "accept-shrink": { type: "boolean", default: false },
       },
       strict: true,
     });
-    const league = (values.league ?? "Allflame").trim();
+    const league = (values.league ?? LEAGUE).trim();
     if (!league) throw new Error("--league must not be empty");
     return { league, force: values.force ?? false, acceptShrink: values["accept-shrink"] ?? false };
   } catch (err) {

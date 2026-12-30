@@ -4,7 +4,7 @@
 // can reproduce poc/results.json bit for bit with the same seed. Anything here that the game
 // data or the brief does not state is marked // VERIFY, exactly as in the POC.
 
-import { poolModById } from "./pool.ts";
+import { ABYSS_JEWEL, poolModById } from "./pool.ts";
 import { makeRng, type Rng } from "./rng.ts";
 import type { KOfPick, PoolInfo, PoolMod, SimplePick, Target, TargetPick } from "./types.ts";
 
@@ -20,12 +20,26 @@ export const AFFIX_COUNT_WEIGHTS: ReadonlyArray<readonly [count: number, weight:
   [6, 1],
 ];
 
-/** Exactly one rng() call. Walks AFFIX_COUNT_WEIGHTS in order; falls back to 4 like the POC. */
-export function pickAffixCount(rng: Rng): number {
-  const total = AFFIX_COUNT_WEIGHTS.reduce((s, [, w]) => s + w, 0);
+/**
+ * A rare abyss jewel gets three mods 65% of the time and four 35%, at most two a side. Confirmed
+ * 30/12/2026 by three Craft of Exile readings on 3.30 (test/parity/scenarios-3.30.json): three mods
+ * only, four only, or three a side each miss at least one of them by more than 5%.
+ */
+export const JEWEL_AFFIX_COUNT_WEIGHTS: ReadonlyArray<readonly [count: number, weight: number]> = [
+  [3, 65],
+  [4, 35],
+];
+
+/** Slots a side on a rare. */
+export const RARE_SLOTS_PER_SIDE = 3;
+export const RARE_JEWEL_SLOTS_PER_SIDE = 2;
+
+/** Exactly one rng() call. Walks the weights in order; falls back to the first count, 4 on gear, like the POC. */
+export function pickAffixCount(rng: Rng, weights: typeof AFFIX_COUNT_WEIGHTS = AFFIX_COUNT_WEIGHTS): number {
+  const total = weights.reduce((s, [, w]) => s + w, 0);
   let r = rng() * total;
-  for (const [n, w] of AFFIX_COUNT_WEIGHTS) if ((r -= w) < 0) return n;
-  return 4;
+  for (const [n, w] of weights) if ((r -= w) < 0) return n;
+  return weights[0]![0];
 }
 
 /**
@@ -33,12 +47,14 @@ export function pickAffixCount(rng: Rng): number {
  * then the remaining slots are filled by weighted draws from what is still eligible.
  * Returns the list of mods on the item.
  *
- * One draw at a time, weighted, no repeated group, max 3 per side. The eligible list and its
+ * One draw at a time, weighted, no repeated group, max 3 per side (2 on an abyss jewel). The eligible list and its
  * weight total are rebuilt in poolInfo.pool order before every draw, as in the POC.
  */
 export function rollRare(poolInfo: PoolInfo, rng: Rng, forced: readonly PoolMod[] = []): PoolMod[] {
   const { pool } = poolInfo;
-  const n = pickAffixCount(rng); // VERIFY: forced essence mod counts inside n (assumed here)
+  const isJewel = poolInfo.base.item_class === ABYSS_JEWEL;
+  const slots = isJewel ? RARE_JEWEL_SLOTS_PER_SIDE : RARE_SLOTS_PER_SIDE;
+  const n = pickAffixCount(rng, isJewel ? JEWEL_AFFIX_COUNT_WEIGHTS : AFFIX_COUNT_WEIGHTS); // VERIFY: forced essence mod counts inside n (assumed here)
   const item: PoolMod[] = [];
   const usedGroups = new Set<string>();
   // The item's tag set grows as placed mods add tags (adds_tags). Nothing reads it yet: weights
@@ -65,8 +81,8 @@ export function rollRare(poolInfo: PoolInfo, rng: Rng, forced: readonly PoolMod[
     for (const m of pool) {
       if (m.essenceOnly) continue;
       if (usedGroups.has(m.group)) continue;
-      if (m.side === "prefix" && prefixes >= 3) continue;
-      if (m.side === "suffix" && suffixes >= 3) continue;
+      if (m.side === "prefix" && prefixes >= slots) continue;
+      if (m.side === "suffix" && suffixes >= slots) continue;
       elig.push(m);
       total += m.weight;
     }

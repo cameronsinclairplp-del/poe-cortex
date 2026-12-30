@@ -1,7 +1,7 @@
 // Price snapshot contract between scripts/snapshot-prices.ts (producer) and the browser (consumer).
 //
 // One PriceSnapshot per league, written pretty-printed to public/prices/<league>.json (the league
-// id verbatim, e.g. public/prices/Allflame.json). The browser never calls poe.ninja itself: it
+// id verbatim, e.g. public/prices/Covens.json). The browser never calls poe.ninja itself: it
 // loads this file, so every price it shows is at most as fresh as the last snapshot run.
 //
 // Pure type file: no runtime code, no imports. It is compiled under both tsconfig.json (DOM) and
@@ -67,7 +67,7 @@ export type ExchangeSectionKey = "currency" | "essence" | "fossil" | "resonator"
 /** public/prices/<league>.json */
 export interface PriceSnapshot {
   schema: 1;
-  /** poe.ninja league id, e.g. "Allflame". */
+  /** poe.ninja league id, e.g. "Covens". */
   league: string;
   /** ISO 8601: when the snapshot file was written. */
   generated: string;

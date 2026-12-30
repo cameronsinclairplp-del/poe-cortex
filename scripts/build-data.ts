@@ -1,8 +1,8 @@
 // scripts/build-data.ts — milestone 1 data build: RePoE fork -> public/data/
 //
 // What it produces
-//   One gzipped PoolFile (see src/engine/types.ts) per item class that has at least one released,
-//   domain "item" base and at least one rollable prefix/suffix mod:
+//   One gzipped PoolFile (see src/engine/types.ts) per item class that has at least one released
+//   gear or abyss jewel base and at least one rollable prefix/suffix mod:
 //     public/data/<Item_Class>.json.gz   bases, mods, per-tag-set weights + tier ladders, essences,
 //                                        bench options, the 25 fossils
 //     public/data/index.json             DataIndex: every class file and every base it contains,
@@ -27,7 +27,9 @@
 //   3. BRIEF.md §7.1: Astral Plate ilvl 86 has 109 rollable mods; life T1 = +(175-189) at L86,
 //      T2 = 160-174 at L81; fire res T1 = 46-48 at L84.
 //
-// Nothing in the output is invented: every field is copied from RePoE, and the derived fields
+//   4. no published mod text still carries 3.30's "[key|shown]" markup.
+//
+// Nothing in the output is invented: every field is copied from RePoE (mod text less its markup), and the derived fields
 // (weights, tiers) are computed with the same functions the engine uses at runtime. Three selection
 // decisions are ours and are logged: classes whose item_classes.json category is null are skipped
 // (HiddenItem: 55 "Random ..." gamble/idol placeholders that can never be pasted or crafted), a
@@ -41,6 +43,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 
 import { buildPool, findBase, resolveGenMultiplier, resolveWeight } from "../src/engine/pool.ts";
 import { poolFileName } from "../src/engine/types.ts";
+import { stripMarkup } from "../src/parse/text.ts";
 import type {
   BaseRecord,
   BenchRecord,
@@ -271,8 +274,10 @@ async function loadRepoeData(opts: Options): Promise<RepoeData> {
     if (Number.isNaN(ms)) continue;
     if (!newest || ms > newest.ms) newest = { ms, text };
   }
+  const mods = take<Record<string, RawMod>>("mods");
+  for (const m of Object.values(mods)) if (m.text) m.text = stripMarkup(m.text);
   return {
-    mods: take<Record<string, RawMod>>("mods"),
+    mods,
     bases: take<Record<string, RawBase>>("base_items"),
     essences: take<Record<string, RawEssence>>("essences"),
     fossils: take<Record<string, RawFossil>>("fossils"),
@@ -305,11 +310,16 @@ interface Candidate {
  */
 const isRoyaleMod = (id: string): boolean => id.includes("Royale");
 
-/** Every item-domain prefix/suffix mod except the Royale ones, in mods.json key order. This order is kept in every PoolFile. */
-function itemPrefixSuffixMods(mods: Record<string, RawMod>): Candidate[] {
+/** The domains whose bases get a class file. A base only rolls mods of its own domain. */
+const BASE_DOMAINS = ["item", "abyss_jewel"] as const;
+type BaseDomain = (typeof BASE_DOMAINS)[number];
+const isBaseDomain = (d: string | undefined): d is BaseDomain => (BASE_DOMAINS as readonly (string | undefined)[]).includes(d);
+
+/** Every prefix/suffix mod of a domain except the Royale ones, in mods.json key order. This order is kept in every PoolFile. */
+function prefixSuffixMods(mods: Record<string, RawMod>, domain: BaseDomain): Candidate[] {
   const out: Candidate[] = [];
   for (const [id, raw] of Object.entries(mods)) {
-    if (raw.domain !== "item") continue;
+    if (raw.domain !== domain) continue;
     if (raw.generation_type !== "prefix" && raw.generation_type !== "suffix") continue;
     if (isRoyaleMod(id)) continue;
     out.push({ id, side: raw.generation_type, raw });
@@ -317,7 +327,7 @@ function itemPrefixSuffixMods(mods: Record<string, RawMod>): Candidate[] {
   return out;
 }
 
-/** The Royale-only item-domain prefix/suffix mods itemPrefixSuffixMods() left out, for the log. */
+/** The Royale-only item-domain prefix/suffix mods prefixSuffixMods() left out, for the log. */
 function excludedRoyaleMods(mods: Record<string, RawMod>): string[] {
   return Object.entries(mods)
     .filter(([id, raw]) => raw.domain === "item" && isSide(raw.generation_type) && isRoyaleMod(id))
@@ -329,11 +339,11 @@ interface RawBaseEntry {
   raw: RawBase;
 }
 
-/** Released, domain "item" bases grouped by item class, classes sorted by name. */
+/** Released gear and abyss jewel bases grouped by item class, classes sorted by name. */
 function releasedBasesByClass(bases: Record<string, RawBase>): Map<string, RawBaseEntry[]> {
   const byClass = new Map<string, RawBaseEntry[]>();
   for (const [id, raw] of Object.entries(bases)) {
-    if (raw.release_state !== "released" || raw.domain !== "item") continue;
+    if (raw.release_state !== "released" || !isBaseDomain(raw.domain)) continue;
     const list = byClass.get(raw.item_class) ?? [];
     list.push({ id, raw });
     byClass.set(raw.item_class, list);
@@ -567,7 +577,7 @@ function veiledMods(mods: Record<string, RawMod>): VeiledModRecord[] {
 }
 
 /** Domains whose prefix/suffix mods can sit on a piece of equipment. */
-const EQUIPMENT_DOMAINS: ReadonlySet<string> = new Set(["item", "crafted", "unveiled", "delve", "mercenary", "ducat_crafted"]);
+const EQUIPMENT_DOMAINS: ReadonlySet<string> = new Set(["item", "crafted", "unveiled", "delve", "mercenary", "ducat_crafted", "abyss_jewel"]);
 
 /** Every equipment-domain prefix/suffix that no class file lists (see OtherModsFile). mods.json order. */
 function otherMods(mods: Record<string, RawMod>, builds: readonly ClassBuild[]): OtherModRecord[] {
@@ -644,7 +654,7 @@ interface ClassBuild {
 interface BuildContext {
   generated: string;
   source: PoolFile["source"];
-  candidates: Candidate[];
+  candidates: Record<BaseDomain, Candidate[]>;
   mods: Record<string, RawMod>;
   itemClasses: Record<string, RawItemClass>;
   essences: Record<string, RawEssence>;
@@ -719,6 +729,12 @@ function buildClassFile(itemClass: string, classBases: readonly RawBaseEntry[], 
     implicitMods: 0,
   };
 
+  // A class's bases share one domain, and that domain's mods are all they can roll.
+  const domains = [...new Set(classBases.map((b) => b.raw.domain))];
+  const domain = domains[0];
+  if (domains.length !== 1 || !isBaseDomain(domain)) throw new Error(`${itemClass}: bases in domains ${domains.join(", ")}`);
+  const candidates = ctx.candidates[domain];
+
   // Distinct tag arrays among the bases, in order of first appearance.
   const tagSetIndex = new Map<string, number>();
   const tagSetDrafts: { tags: string[]; base_ids: string[] }[] = [];
@@ -740,7 +756,7 @@ function buildClassFile(itemClass: string, classBases: readonly RawBaseEntry[], 
   // because their spawn_weights happen to be all-zero today.
   const rawWeights: number[][] = tagSetDrafts.map(({ tags }) => {
     const tagSet = new Set(tags);
-    return ctx.candidates.map((c) =>
+    return candidates.map((c) =>
       c.raw.is_essence_only ? 0 : resolveWeight(c.raw.spawn_weights, tagSet) * resolveGenMultiplier(c.raw.generation_weights, tagSet),
     );
   });
@@ -749,7 +765,7 @@ function buildClassFile(itemClass: string, classBases: readonly RawBaseEntry[], 
   // Select mods: rollable on some tag set, or forced by an essence on this class. Keep mods.json order.
   const forced = forcedModsForClass(ctx.essences, itemClass, stats);
   const selected: number[] = [];
-  ctx.candidates.forEach((c, ci) => {
+  candidates.forEach((c, ci) => {
     const rollable = rollsSomewhere(ci);
     const essences = forced.get(c.id);
     if (essences) (c.raw.is_essence_only ? stats.forcedEssenceOnly : stats.forcedRegular).push(c.id);
@@ -760,8 +776,8 @@ function buildClassFile(itemClass: string, classBases: readonly RawBaseEntry[], 
   });
   if (stats.rollableMods === 0) return null;
 
-  const mods: ModRecord[] = selected.map((ci) => toModRecord(at(ctx.candidates, ci)));
-  stats.nullTextMods = selected.filter((ci) => at(ctx.candidates, ci).raw.text == null).length;
+  const mods: ModRecord[] = selected.map((ci) => toModRecord(at(candidates, ci)));
+  stats.nullTextMods = selected.filter((ci) => at(candidates, ci).raw.text == null).length;
   const modIds = new Set(mods.map((m) => m.id));
 
   const tag_sets: TagSetRecord[] = tagSetDrafts.map((draft, ti) => {
@@ -777,7 +793,7 @@ function buildClassFile(itemClass: string, classBases: readonly RawBaseEntry[], 
   const implicit_mods = implicitModsForClass(ctx.mods, bases, itemClass);
   const crafted_mods = craftedModsForClass(ctx.mods, bench, itemClass);
   const unveiled_mods = unveiledModsForClass(ctx.mods, tagSetDrafts);
-  const influence_mods = influenceModsForClass(ctx.candidates, modIds, influence_tags);
+  const influence_mods = influenceModsForClass(candidates, modIds, influence_tags);
 
   stats.tagSets = tag_sets.length;
   stats.mods = mods.length;
@@ -1056,9 +1072,9 @@ async function main(): Promise<void> {
     console.log("\n  WARNING: no input carried a Last-Modified header; stamping the files with the run time instead");
   }
   const source: PoolFile["source"] = { repoe: REPOE, mods_last_modified: data.modsLastModified, data_last_modified: data.dataLastModified };
-  const candidates = itemPrefixSuffixMods(data.mods);
+  const candidates = { item: prefixSuffixMods(data.mods, "item"), abyss_jewel: prefixSuffixMods(data.mods, "abyss_jewel") };
   const royaleMods = excludedRoyaleMods(data.mods);
-  console.log(`\nmods.json: ${fmtInt(Object.keys(data.mods).length)} mods, ${fmtInt(candidates.length)} item-domain prefix/suffix candidates`);
+  console.log(`\nmods.json: ${fmtInt(Object.keys(data.mods).length)} mods, ${fmtInt(candidates.item.length)} item-domain and ${fmtInt(candidates.abyss_jewel.length)} abyss jewel prefix/suffix candidates`);
   console.log(`  Royale-only mods excluded from every file: ${royaleMods.length} (${royaleMods.join(", ")})`);
   if (royaleMods.length !== 4) console.log(`  WARNING: expected the 4 Royale-only prefix/suffix mods known on 05/09/2026, found ${royaleMods.length}`);
   console.log(`data version (generated): ${generated} from Last-Modified ${data.dataLastModified ?? "(none)"}`);
@@ -1141,6 +1157,8 @@ async function main(): Promise<void> {
   checkInfluenceNames(builds);
   const otherReread = JSON.parse(gunzipSync(readFileSync(resolve(OUT_DIR, OTHER_MODS_FILE))).toString("utf8")) as OtherModsFile;
   if (otherReread.schema !== 2 || otherReread.mods.length !== other.mods.length) throw new Error(`round trip of ${OTHER_MODS_FILE} does not match what was written`);
+  const marked = [...builds.flatMap(({ file }) => [...file.mods, ...file.crafted_mods, ...file.unveiled_mods, ...file.influence_mods, ...Object.values(file.implicit_mods)]), ...other.mods].filter((m) => /[[\]|]/.test(m.text));
+  if (marked.length) throw new Error(`${marked.length} mod texts still carry markup, e.g. ${JSON.stringify(marked[0]!.text)}`);
   let basesChecked = 0;
   for (const file of reread.values()) {
     verifyAgainstRuntime(file);

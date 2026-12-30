@@ -1,0 +1,59 @@
+{
+  "league": "Covens",
+  "read": "30/12/2026",
+  "source": "https://www.craftofexile.com/?game=poe1, showing 'Current patch Covens 3.30'",
+  "note": "Read for the 3.30 audit. scenarios.json holds the ten older ones and is never edited. coe_p is the calculator's own figure, to the digits it prints.",
+  "spot_checks": [
+    { "id": "astral-chaos-life1", "coe_p": 0.04002, "read_again": 0.04002 },
+    { "id": "astral-chaos-life2-fire2", "coe_p": 0.00631, "read_again": 0.00631 }
+  ],
+  "jewels": [
+    {
+      "id": "ghastly-chaos-life2",
+      "base": "Ghastly Eye Jewel", "ilvl": 86,
+      "method": { "kind": "chaos" },
+      "target": [{ "group": "AbyssJewelLife", "side": "prefix", "minTier": 2 }],
+      "coe_setup": "Ghastly Eye Jewel ilvl 86, Chaos Orb. Target: maximum Life T1 or T2 (+31 or better).",
+      "coe_p": 0.06295
+    },
+    {
+      "id": "ghastly-chaos-life2-minionspeed",
+      "base": "Ghastly Eye Jewel", "ilvl": 86,
+      "method": { "kind": "chaos" },
+      "sims": 2000000,
+      "target": [
+        { "group": "AbyssJewelLife", "side": "prefix", "minTier": 2 },
+        { "group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1 }
+      ],
+      "coe_setup": "As above, AND Minions have (4-6)% increased Attack and Cast Speed. This is the one that tells the mod count apart: three mods only would give 0.265%, four only 0.514%. Low p: 2M rolls.",
+      "coe_p": 0.0035
+    },
+    {
+      "id": "searching-chaos-life2",
+      "base": "Searching Eye Jewel", "ilvl": 86,
+      "method": { "kind": "chaos" },
+      "target": [{ "group": "AbyssJewelLife", "side": "prefix", "minTier": 2 }],
+      "coe_setup": "Searching Eye Jewel ilvl 86, Chaos Orb. Target: maximum Life T1 or T2 (+31 or better).",
+      "coe_p": 0.05585
+    }
+  ],
+  "alteration": [
+    {
+      "id": "astral-alt-life1",
+      "base": "Astral Plate", "ilvl": 86,
+      "target": [{ "group": "IncreasedLife", "side": "prefix", "minTier": 1 }],
+      "coe_setup": "Astral Plate ilvl 86, Orb of Alteration, advanced method None. Target: maximum Life T1.",
+      "coe_p": 0.01581
+    },
+    {
+      "id": "astral-alt-life2-fire2",
+      "base": "Astral Plate", "ilvl": 86,
+      "target": [
+        { "group": "IncreasedLife", "side": "prefix", "minTier": 2 },
+        { "group": "FireResistance", "side": "suffix", "minTier": 2 }
+      ],
+      "coe_setup": "Astral Plate ilvl 86, Orb of Alteration, advanced method None. Target: maximum Life T1 or T2 AND Fire Resistance T1 or T2. The page prints 0.075% and 1 in 1,325; the second is the finer figure.",
+      "coe_p": 0.000755
+    }
+  ]
+}

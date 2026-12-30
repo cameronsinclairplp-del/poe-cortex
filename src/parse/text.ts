@@ -10,6 +10,22 @@ const RANGE_RE = /\(\s*[+-]?\d+(?:\.\d+)?(?:\s*-\s*[+-]?\d+(?:\.\d+)?)?\s*\)/g;
 /** An unsigned number; the sign stays in the template ("+# to" vs "-# to"). */
 const NUMBER_RE = /\d+(?:\.\d+)?/g;
 
+/** The innermost "[key|shown]" or "[word]"; keys look like "PlayerItemRarity" or "Wrath::22". */
+const MARKUP_RE = /\[(?:[^[\]|]*\|)?([^[\]|]*)\]/g;
+
+/**
+ * Remove the keyword markup RePoE's text carries since 3.30: "[PlayerItemRarity|Item Rarity]" is
+ * shown as "Item Rarity" and "[Onslaught]" as "Onslaught". build-data runs this on every mod text,
+ * so nothing after it sees a bracket. Repeats until nothing changes, because one can hold another.
+ */
+export function stripMarkup(text: string): string {
+  for (let out = text; ; text = out) {
+    // The inner bracket goes first, which leaves "[key|DNT Unleash Power]" for the next pass.
+    out = text.replace(MARKUP_RE, "$1");
+    if (out === text) return out;
+  }
+}
+
 /** Reduce a stat line or a whole mod text to its shape: every number and range becomes "#". */
 export function templateOf(text: string): string {
   return text

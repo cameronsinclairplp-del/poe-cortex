@@ -14,7 +14,7 @@ import {
   parseItem,
   parseItemText,
 } from "../../src/parse/itemText.ts";
-import { rangesContained, rangesOf, stripTrailers, templateOf, valuesOf } from "../../src/parse/text.ts";
+import { rangesContained, rangesOf, stripMarkup, stripTrailers, templateOf, valuesOf } from "../../src/parse/text.ts";
 import { loadIndex, loadOtherMods, loadPoolFileByClass, parseItemFromText, readFixture } from "../helpers/data.ts";
 
 /** The pasted text of a fixture without its "#" provenance lines. */
@@ -82,6 +82,14 @@ describe("text helpers", () => {
     expect(rangesContained([[13, 15]], valuesOf("+(13-15)% to Fire and Chaos Resistances"))).toBe(true);
     expect(rangesContained([[13, 15]], valuesOf("+(11-12)% to Fire and Chaos Resistances"))).toBe(false);
     expect(rangesContained([], valuesOf("anything"))).toBe(true);
+  });
+
+  it("stripMarkup keeps the words the game shows and drops the 3.30 keyword markup", () => {
+    expect(stripMarkup("+(19-24)% to [PlayerItemRarity|Item Rarity]")).toBe("+(19-24)% to Item Rarity");
+    expect(stripMarkup("(13-16)% chance to gain [Onslaught] for 4 seconds on Kill")).toBe("(13-16)% chance to gain Onslaught for 4 seconds on Kill");
+    expect(stripMarkup("Grants Level 22 [Wrath::22|Wrath]\nEnemies [Blind|Blinded] by you")).toBe("Grants Level 22 Wrath\nEnemies Blinded by you");
+    expect(stripMarkup("Grants Level 10 [UnleashPower::10|[DNT] Unleash Power]")).toBe("Grants Level 10 DNT Unleash Power");
+    expect(stripMarkup("+(100-114) to maximum Life")).toBe("+(100-114) to maximum Life");
   });
 
   it("stripTrailers removes the game's line markers and reports them", () => {
@@ -293,34 +301,42 @@ describe("resolveItem cases without a real paste yet", () => {
   // Format of the two synthetic mods below: the quiver fixture's real metamod line is
   //   { Master Crafted Suffix Modifier "of Spellcraft" }
   //   Cannot roll Attack Modifiers — Unscalable Value
-  // and "of Prefixes" / "Suffixed" are the RePoE names of the other two lock metamods.
-  it('"Prefixes Cannot Be Changed" (synthetic, from the real metamod format): prefixes-locked, crafted, fills a suffix', () => {
+  // and "of Prefixes" / "Suffixed" are the RePoE names of the lock metamods.
+  // 3.30 has three locks a side: one mod, two mods, all of them. They share a name and a RePoE group,
+  // so only the text and the stat tell them apart.
+  it.each([
+    ["1 Prefix Modifier cannot be changed", 1, "StrMasterItemGenerationCannotChangeOnePrefixesB"],
+    ["2 Prefix Modifiers cannot be changed", 2, "StrMasterItemGenerationCannotChangeTwoPrefixesB"],
+    ["Prefix Modifiers cannot be changed", "all", "StrMasterItemGenerationCannotChangePrefixesB"],
+  ] as const)('prefix lock "%s" (synthetic): count %s, crafted, fills a suffix', (line, count, modId) => {
     const host = glovesWithOpenSlots();
     expect(parseItemFromText(host)).toMatchObject({ openPrefixes: 1, openSuffixes: 1, metamods: [] });
-    const text = replaceOnce(host, "\nSearing Exarch Item", '\n{ Master Crafted Suffix Modifier "of Prefixes" }\nPrefixes Cannot Be Changed — Unscalable Value\nSearing Exarch Item');
+    const text = replaceOnce(host, "\nSearing Exarch Item", `\n{ Master Crafted Suffix Modifier "of Prefixes" }\n${line} — Unscalable Value\nSearing Exarch Item`);
     const item = parseItemFromText(text);
     const meta = item.mods.find((m) => m.name === "of Prefixes")!;
-    expect(meta.kind).toBe("crafted");
-    expect(meta.modId).toBe("StrMasterItemGenerationCannotChangePrefixes");
+    expect(meta).toMatchObject({ kind: "crafted", modId, text: line });
     expect(meta.flags.crafted).toBe(true);
-    expect(meta.text).toBe("Prefixes Cannot Be Changed");
-    expect(item.metamods).toEqual(["prefixes-locked"]);
+    expect(item.metamods).toEqual([{ kind: "prefixes-locked", count }]);
     expect(item.openSuffixes).toBe(0);
     expect(item.openPrefixes).toBe(1);
   });
 
-  it('"Suffixes Cannot Be Changed" and multimod (synthetic): suffixes-locked + multimod', () => {
+  it.each([
+    ["1 Suffix Modifier cannot be changed", 1, "DexMasterItemGenerationCannotChangeOneSuffixesB"],
+    ["2 Suffix Modifiers cannot be changed", 2, "DexMasterItemGenerationCannotChangeTwoSuffixesB"],
+    ["Suffix Modifiers cannot be changed", "all", "DexMasterItemGenerationCannotChangeSuffixesB"],
+  ] as const)('suffix lock "%s" beside multimod (synthetic): count %s', (line, count, modId) => {
     const text = replaceOnce(
       glovesWithOpenSlots(),
       "\nSearing Exarch Item",
-      '\n{ Master Crafted Suffix Modifier "of Crafting" }\nCan have up to 3 Crafted Modifiers — Unscalable Value\n{ Master Crafted Prefix Modifier "Suffixed" }\nSuffixes Cannot Be Changed — Unscalable Value\nSearing Exarch Item',
+      `\n{ Master Crafted Suffix Modifier "of Crafting" }\nCan have up to 3 Crafted Modifiers — Unscalable Value\n{ Master Crafted Prefix Modifier "Suffixed" }\n${line} — Unscalable Value\nSearing Exarch Item`,
     );
     const item = parseItemFromText(text);
-    expect(item.metamods.sort()).toEqual(["multimod", "suffixes-locked"]);
+    expect(item.metamods).toEqual([{ kind: "multimod" }, { kind: "suffixes-locked", count }]);
     expect(item.mods.filter((m) => m.flags.crafted).map((m) => m.modId)).toEqual([
       "EinharMasterEvasionAndEnergyShieldPercent3",
       "StrIntMasterItemGenerationCanHaveMultipleCraftedMods",
-      "DexMasterItemGenerationCannotChangeSuffixes",
+      modId,
     ]);
     expect(item.openPrefixes).toBe(0);
     expect(item.openSuffixes).toBe(0);

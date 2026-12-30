@@ -19,13 +19,13 @@ export interface StatRange {
   max: number;
 }
 
-/** An explicit prefix/suffix mod from mods.json (domain "item"). */
+/** An explicit prefix/suffix mod from mods.json (domain "item"; "abyss_jewel" in the AbyssJewel file). */
 export interface ModRecord {
   /** RePoE mod id (the mods.json key). Mod identity everywhere in this project. */
   id: string;
   /** Affix name, e.g. "Prime". */
   name: string;
-  /** Full stat text. Hybrid mods have several lines separated by "\n"; the engine shows the first. */
+  /** Full stat text, keyword markup removed. Hybrid mods have several lines separated by "\n"; the engine shows the first. */
   text: string;
   side: "prefix" | "suffix";
   /** RePoE groups. Group identity is groups[0] (CLAUDE.md conventions). Never empty in current data. */
@@ -220,7 +220,7 @@ export interface PoolFile {
   item_class: string;
   /** item_classes.json influence_tags for this class (six: crusader, elder, basilisk = Hunter, eyrie = Redeemer, shaper, adjudicator = Warlord). */
   influence_tags: string[];
-  /** Released, domain "item" bases of this class. */
+  /** Released bases of this class (domain "item"; "abyss_jewel" for the five eye jewels). */
   bases: BaseRecord[];
   /**
    * In mods.json key order (a subset preserving relative order). Contains every item-domain
@@ -259,7 +259,7 @@ export interface PoolFile {
 
 /**
  * public/data/other_mods.json.gz: every prefix/suffix mod of the equipment domains (item, crafted,
- * unveiled, delve, mercenary, ducat_crafted) that no class file lists. Nothing here can be rolled
+ * unveiled, delve, mercenary, ducat_crafted, abyss_jewel) that no class file lists. Nothing here can be rolled
  * by the engine (no base has a positive weight for it, or it comes from a system v1 does not model:
  * Incursion, Delve fossils, Betrayal, the mercenary gear of 3.26, Aspect crafts, elevated mods on
  * other classes). The parser uses it to name such a mod on a pasted item instead of failing.

@@ -1,0 +1,15 @@
+# source: https://github.com/Furizaa/poe-graft/blob/ba041c050dd832ad2e604fd2665a0ef49f546bb3/crates/core/tests/fixtures/captures/spike-17/37-fuelling.txt
+# posted: August 2026. Ctrl+Alt+C text as published in that repo's test data; nothing changed
+# note: magic abyss jewel, one minion prefix
+Item Class: Abyss Jewels
+Rarity: Magic
+Fuelling Ghastly Eye Jewel
+--------
+Abyss
+--------
+Item Level: 83
+--------
+{ Prefix Modifier "Fuelling" (Tier: 3) — Life, Minion }
+Minions Regenerate 22(22-30) Life per second
+--------
+Place into an Abyssal Socket on an Item or into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

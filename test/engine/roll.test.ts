@@ -196,6 +196,20 @@ describe("AFFIX_COUNT_WEIGHTS / pickAffixCount", () => {
 });
 
 describe("rollRare", () => {
+  it("gives a rare abyss jewel three or four mods, at most two a side", () => {
+    const jewel = { ...POOL_86, base: { ...POOL_86.base, item_class: "AbyssJewel" } };
+    const rng = makeRng(1);
+    const counts = new Map<number, number>();
+    for (let i = 0; i < 3000; i++) {
+      const item = rollRare(jewel, rng);
+      counts.set(item.length, (counts.get(item.length) ?? 0) + 1);
+      expect(item.filter((m) => m.side === "prefix").length).toBeLessThanOrEqual(2);
+      expect(item.filter((m) => m.side === "suffix").length).toBeLessThanOrEqual(2);
+    }
+    expect([...counts.keys()].sort()).toEqual([3, 4]);
+    expect((counts.get(4) ?? 0) / 3000).toBeCloseTo(0.35, 1);
+  });
+
   const ROLLS = 3000;
 
   it("never repeats a group, never exceeds 3 per side, and returns 4 to 6 mods when the pool can supply them", () => {

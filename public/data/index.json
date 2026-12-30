@@ -1,12 +1,19 @@
 {
   "schema": 2,
-  "generated": "2026-09-04T22:58:29.000Z",
+  "generated": "2026-12-28T06:44:23.000Z",
   "source": {
     "repoe": "https://repoe-fork.github.io",
-    "mods_last_modified": "Fri, 04 Sep 2026 22:58:29 GMT",
-    "data_last_modified": "Fri, 04 Sep 2026 22:58:29 GMT"
+    "mods_last_modified": "Mon, 28 Dec 2026 06:43:35 GMT",
+    "data_last_modified": "Mon, 28 Dec 2026 06:44:23 GMT"
   },
   "classes": [
+    {
+      "item_class": "AbyssJewel",
+      "name": "Abyss Jewels",
+      "file": "AbyssJewel.json.gz",
+      "bases": 5,
+      "mods": 490
+    },
     {
       "item_class": "Amulet",
       "name": "Amulets",
@@ -19,7 +26,7 @@
       "name": "Belts",
       "file": "Belt.json.gz",
       "bases": 16,
-      "mods": 205
+      "mods": 206
     },
     {
       "item_class": "Body Armour",
@@ -185,9 +192,39 @@
   ],
   "other_mods": {
     "file": "other_mods.json.gz",
-    "mods": 2095
+    "mods": 2146
   },
   "bases": [
+    {
+      "name": "Murderous Eye Jewel",
+      "id": "Metadata/Items/Jewels/JewelAbyssMelee",
+      "item_class": "AbyssJewel",
+      "drop_level": 1
+    },
+    {
+      "name": "Searching Eye Jewel",
+      "id": "Metadata/Items/Jewels/JewelAbyssRanged",
+      "item_class": "AbyssJewel",
+      "drop_level": 1
+    },
+    {
+      "name": "Hypnotic Eye Jewel",
+      "id": "Metadata/Items/Jewels/JewelAbyssCaster",
+      "item_class": "AbyssJewel",
+      "drop_level": 1
+    },
+    {
+      "name": "Ghastly Eye Jewel",
+      "id": "Metadata/Items/Jewels/JewelAbyssSummoner",
+      "item_class": "AbyssJewel",
+      "drop_level": 1
+    },
+    {
+      "name": "Assembled Eye Jewel",
+      "id": "Metadata/Items/Jewels/JewelAbyssConglomerate",
+      "item_class": "AbyssJewel",
+      "drop_level": 1
+    },
     {
       "name": "Paua Amulet",
       "id": "Metadata/Items/Amulets/Amulet1",
@@ -834,13 +871,13 @@
       "name": "Stygian Vise",
       "id": "Metadata/Items/Belts/BeltAbyss",
       "item_class": "Belt",
-      "drop_level": 1
+      "drop_level": 75
     },
     {
       "name": "Cord Belt",
       "id": "Metadata/Items/Belts/BeltFaridun",
       "item_class": "Belt",
-      "drop_level": 1
+      "drop_level": 75
     },
     {
       "name": "Plate Vest",
