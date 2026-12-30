@@ -60,4 +60,4 @@ Items refused outright, with the reason shown: unique, corrupted, mirrored, infl
 
 ## One approximation
 
-A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. In the check this never showed above noise.
+A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. It does not show from a fresh base. From a part-built or fractured item the adversarial review found the solved average up to 1.7% off what real items cost, well inside the 5% allowed against Craft of Exile.

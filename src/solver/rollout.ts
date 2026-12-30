@@ -34,11 +34,10 @@ export interface Rollout {
   /** used[k][i]: how many of ingredient k craft i spent. */
   used: Float64Array[];
   paths: SampledPath[];
-  /** How many moves were made from each state, over all crafts. Repeats count where they began. */
-  moves: Float64Array;
 }
 
 const PATH_LENGTH = 24;
+const PATH_START = 4;
 const BATCHES = 40;
 
 interface Pick {
@@ -123,7 +122,6 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
   const cost = new Float64Array(options.crafts);
   const steps = new Float64Array(options.crafts);
   const paths: SampledPath[] = [];
-  const moves = new Float64Array(g.codes.length);
   const maxDraws = options.maxDraws ?? 40_000_000;
   const every = Math.max(1, Math.ceil(options.crafts / 400));
   const batch = Math.max(1, Math.ceil(options.crafts / BATCHES));
@@ -133,32 +131,38 @@ export function rollout(g: Graph, s: Solution, start: number, options: RolloutOp
   while (c < options.crafts && draws < maxDraws) {
     let i = start;
     const path: number[] | null = c % every === 0 ? [start] : null;
-    for (let node = nodeOf(i); node; node = nodeOf(i)) {
+    const add = (state: number): void => {
+      // Keep how it began and how it ended. The middle of a long craft is not worth the room.
+      if (path && path.push(state) > PATH_LENGTH) path.splice(PATH_START, 1);
+    };
+    let node = nodeOf(i);
+    for (; node && draws < maxDraws; node = nodeOf(i)) {
       let times = 1;
       if (node.stay) {
         const extra = Math.floor(Math.log(1 - rng()) / Math.log(node.again));
         times += extra;
-        if (extra > 0 && path) path.push(pickFrom(node.stay, rng));
+        if (extra > 0 && path) add(pickFrom(node.stay, rng));
       }
-      moves[i]! += times;
       i = pickFrom(node.leave, rng);
-      path?.push(i);
+      add(i);
       cost[c]! += node.cost * times;
       steps[c]! += times;
       for (const [k, many] of node.uses) used[k]![c]! += many * times;
       draws++;
     }
+    // Out of time part way through a craft. It is not counted.
+    if (node) break;
     c++;
     if (path) {
-      const states = path.length <= PATH_LENGTH ? path : [...path.slice(0, 4), ...path.slice(4 - PATH_LENGTH)];
-      const p = { craft: c, states, steps: steps[c - 1]! };
+      const p = { craft: c, states: path, steps: steps[c - 1]! };
       paths.push(p);
       fresh.push(p);
     }
-    if (options.onBatch && (c % batch === 0 || c === options.crafts || draws >= maxDraws)) {
+    if (options.onBatch && (c % batch === 0 || c === options.crafts)) {
       options.onBatch(c, fresh);
       fresh = [];
     }
   }
-  return { crafts: c, cost: cost.slice(0, c), steps: steps.slice(0, c), ingredients: names, used: used.map((u) => u.slice(0, c)), paths, moves };
+  if (options.onBatch && fresh.length > 0) options.onBatch(c, fresh);
+  return { crafts: c, cost: cost.slice(0, c), steps: steps.slice(0, c), ingredients: names, used: used.map((u) => u.slice(0, c)), paths };
 }

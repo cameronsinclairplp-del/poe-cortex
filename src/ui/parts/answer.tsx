@@ -1,5 +1,5 @@
 import type { Answer, RouteStep } from "../../stream/events.ts";
-import { timesText, type Check, type MethodRow } from "../../stream/view.ts";
+import { SAME, timesText, type Check, type MethodRow } from "../../stream/view.ts";
 import { chanceText, cx, percent } from "../cx.ts";
 import { StatReadout } from "./readouts.tsx";
 import s from "./answer.module.css";
@@ -75,15 +75,15 @@ export function NextStepCard({ answer, checking, checks, waiting }: NextStepProp
 
 function behind(best: number | null, chance: number | null, times: number | null): string {
   if (best !== null && chance !== null) return `${Math.round((best - chance) * 100)} points behind`;
-  return times === null ? "cannot finish" : `${timesText(times)} the use`;
+  return times === null ? "not sure to finish" : `${timesText(times)} the use`;
 }
 
-function freshText({ chance, freshBaseChance, freshBaseTimes }: Answer): string {
+function freshText({ chance, freshBaseChance, freshBaseTimes, freshBase }: Answer): string {
   if (chance !== null && freshBaseChance !== null) {
     const fresh = Math.round((freshBaseChance - chance) * 100);
     return fresh === 0 ? "Same chance, so use this one" : `${Math.abs(fresh)} points ${fresh > 0 ? "better" : "worse"}`;
   }
-  if (freshBaseTimes === null) return "This is one";
+  if (freshBaseTimes === null) return freshBase ?? "Not worked out";
   return freshBaseTimes > 1.02 ? `Takes ${timesText(freshBaseTimes)} as much` : "Takes about the same";
 }
 
@@ -135,7 +135,7 @@ export function MethodTable({ rows }: { rows: readonly MethodRow[] }) {
             </th>
             {best !== null && <td>{never(r) ? "Never" : chanceText(r.chance ?? 0)}</td>}
             <td class={cx(r.close && !r.best && s.words)}>
-              {r.best ? "Chosen" : r.close ? "Too close to call" : best !== null ? Math.round((best - (r.chance ?? 0)) * 100) : never(r) ? "Never finishes" : timesText(r.times!)}
+              {r.best ? "Chosen" : r.times !== null && r.times < SAME ? "The same route" : r.close ? "Too close to call" : best !== null ? Math.round((best - (r.chance ?? 0)) * 100) : never(r) ? "Not sure to finish" : timesText(r.times!)}
             </td>
           </tr>
         ))}

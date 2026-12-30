@@ -2,12 +2,11 @@
 //
 // Repeating "for each state, take the best move given today's values" gets there, but a craft that
 // needs 5,000 rolls needs thousands of passes. So each pass is followed by working out exactly what
-// the current choices cost. Those costs hang on a handful of rerolls that everything falls back to:
-// write every state's value in terms of theirs, and what is left is a small set of equations.
-// The passes stop when no state has a better move, which is the same answer.
+// the current choices cost (chain.ts). The passes stop when no state has a better move, which is the same answer.
 
 import type { BuilderId } from "../stream/events.ts";
 import type { Graph, MoveKindRef } from "./graph.ts";
+import { solveChain, type Chain } from "./chain.ts";
 import type { Variant } from "./model.ts";
 
 export interface Costs {
@@ -33,6 +32,7 @@ export interface Solution {
   sweeps: number;
   /** The most any state could still gain by one different move, as a share of its value. */
   worstGap: number;
+  chain: Chain;
 }
 
 export interface SolveOptions {
@@ -89,8 +89,10 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
 
   let sweeps = 0;
   let worstGap = 0;
-  while (sweeps < MAX_SWEEPS) {
-    const next = evaluate(g, act, live, kindCost);
+  let chain: Chain;
+  for (;;) {
+    chain = solveChain(g, act, kindCost);
+    const next = chain.value;
     sweeps++;
     let change = 0;
     const changed: number[] = [];
@@ -111,29 +113,32 @@ export function solveGraph(g: Graph, costs: Costs, options: SolveOptions = {}): 
       const now = value[i]!;
       let best = now;
       let pick = -1;
+      let worked = Infinity;
       for (let a = g.actFrom[i]!; a < g.actFrom[i + 1]!; a++) {
         const c = kindCost[g.actMove[a]!]!;
         const t = g.actTable[a]!;
         if (c === Infinity || !usable[t]) continue;
         const q = c + lead(t, sweeps);
+        if (a === act[i]) worked = q;
         if (q < best) {
           best = q;
           pick = a;
         }
       }
       const gap = (now - best) / (1 + Math.abs(now));
-      if (gap > worstGap) worstGap = gap;
+      // Also counts a value that is not what its own move costs, so a bad solve cannot pass.
+      worstGap = Math.max(worstGap, gap, Math.abs(now - worked) / (1 + Math.abs(now)));
       // Switching on rounding noise could go round for ever.
       if (pick >= 0 && gap > 1e-10) {
         act[i] = pick;
         switched++;
       }
     }
-    if (switched === 0) break;
+    if (switched === 0 || sweeps === MAX_SWEEPS) break;
   }
 
   return {
-    value, act, sweeps, worstGap,
+    value, act, sweeps, worstGap, chain,
     moveOf: (i) => {
       const a = act[i]!;
       if (a < 0) return null;
@@ -186,83 +191,7 @@ function firstRoute(g: Graph, kindCost: Float64Array): Int32Array {
   }
 }
 
-/** Exactly what the chosen moves cost, from every state. */
-function evaluate(g: Graph, act: Int32Array, live: readonly number[], kindCost: Float64Array): Float64Array<ArrayBuffer> {
-  const n = g.codes.length;
-  // The rerolls in use. Everything else is written in terms of them.
-  const hub = new Map<number, number>();
-  for (const i of live) {
-    const t = g.actTable[act[i]!]!;
-    if (g.tables[t]!.shared && !hub.has(t)) hub.set(t, hub.size);
-  }
-  const K = hub.size;
-  const W = K + 1;
-  // Row i: the cost before the first reroll, then the chance that each reroll is the one reached.
-  const row = new Float64Array(n * W);
-  const inner: number[] = [];
-  for (const i of live) {
-    const h = hub.get(g.actTable[act[i]!]!);
-    if (h === undefined) inner.push(i);
-    else {
-      row[i * W] = kindCost[g.actMove[act[i]!]!]!;
-      row[i * W + 1 + h] = 1;
-    }
-  }
-  const sum = new Float64Array(W);
-  for (let pass = 0; pass < 200_000; pass++) {
-    let moved = 0;
-    for (const i of inner) {
-      const { to, chance } = g.tables[g.actTable[act[i]!]!]!;
-      sum.fill(0);
-      sum[0] = kindCost[g.actMove[act[i]!]!]!;
-      for (let j = 0; j < to.length; j++) {
-        const p = chance[j]!;
-        const o = to[j]! * W;
-        for (let k = 0; k < W; k++) sum[k]! += p * row[o + k]!;
-      }
-      for (let k = 0; k < W; k++) {
-        const d = Math.abs(sum[k]! - row[i * W + k]!) / (1 + Math.abs(sum[k]!));
-        if (d > moved) moved = d;
-        row[i * W + k] = sum[k]!;
-      }
-    }
-    if (moved < 1e-14) break;
-  }
-
-  // Each reroll's own expected cost to come: h = m + M h.
-  const A: number[][] = [];
-  for (const [t, h] of hub) {
-    const { to, chance } = g.tables[t]!;
-    const line = new Array<number>(W).fill(0);
-    for (let j = 0; j < to.length; j++) for (let k = 0; k < W; k++) line[k]! += chance[j]! * row[to[j]! * W + k]!;
-    A[h] = [...Array.from({ length: K }, (_, k) => (k === h ? 1 : 0) - line[k + 1]!), line[0]!];
-  }
-  const h = eliminate(A);
-
-  const value = new Float64Array(n).fill(Infinity);
-  for (let i = 0; i < n; i++) if (g.finished[i]) value[i] = 0;
-  for (const i of live) {
-    let v = row[i * W]!;
-    for (let k = 0; k < K; k++) v += row[i * W + 1 + k]! * h[k]!;
-    value[i] = v;
-  }
-  return value;
-}
-
-/** Gauss-Jordan with row swaps. The last column is the right-hand side. */
-function eliminate(A: number[][]): number[] {
-  const K = A.length;
-  for (let c = 0; c < K; c++) {
-    let p = c;
-    for (let r = c + 1; r < K; r++) if (Math.abs(A[r]![c]!) > Math.abs(A[p]![c]!)) p = r;
-    [A[c], A[p]] = [A[p]!, A[c]!];
-    const d = A[c]![c]!;
-    for (let k = c; k <= K; k++) A[c]![k]! /= d;
-    for (let r = 0; r < K; r++) {
-      const f = A[r]![c]!;
-      if (r === c || f === 0) continue;
-      for (let k = c; k <= K; k++) A[r]![k]! -= f * A[c]![k]!;
-    }
-  }
-  return A.map((r) => r[K]!);
+/** How many times the route makes the move of each state, on average, starting from one of them. */
+export function visits(_: Graph, s: Solution, start: number): Float64Array {
+  return s.chain.visits(start);
 }

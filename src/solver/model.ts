@@ -93,6 +93,8 @@ export interface Option extends SimplePick {
   side: Side;
   /** Which pick it belongs to. */
   pick: number;
+  /** The text of a mod it means, as this base rolls it. */
+  text: string;
 }
 
 interface State {
@@ -173,7 +175,7 @@ export class Model {
     target.forEach((pick, i) => {
       const list = "kOf" in pick ? pick.options : [pick];
       const k = "kOf" in pick ? pick.kOf : 1;
-      if (k < 1 || k > list.length) throw new TargetError(`Asks for ${k} of ${list.length}.`);
+      if (!Number.isInteger(k) || k < 1 || k > list.length) throw new TargetError(`Asks for ${k} of ${list.length}, which is not a number of mods.`);
       const at: number[] = [];
       for (const o of list) {
         const like = all.filter((m) => m.group === o.group && (!o.side || m.side === o.side));
@@ -185,13 +187,22 @@ export class Model {
         const types = new Set(like.map((m) => m.type));
         if (!o.type && types.size > 1) throw new TargetError(`${o.group} covers ${types.size} different stats here. Say which.`);
         if (options.some((x) => x.group === o.group)) throw new TargetError(`${o.group} is picked twice. An item holds one mod of a group.`);
+        if (!Number.isInteger(o.minTier) || o.minTier < 1) throw new TargetError(`${o.group} asks for tier ${o.minTier}. Tier 1 is the best there is.`);
+        const side = [...sides][0]!;
+        const type = o.type ?? (types.size === 1 ? [...types][0]! : undefined);
         at.push(options.length);
-        options.push({ ...o, side: [...sides][0]!, pick: i });
+        options.push({ ...o, side, pick: i, text: (type && like.some((m) => m.type === type) ? file.mods[like.find((m) => m.type === type)!.index]! : forced[0])?.text ?? o.group, ...(type ? { type } : {}) });
       }
       this.#needs.push({ k, options: at });
     });
     if (options.length > MAX_OPTIONS) throw new TargetError(`That names ${options.length} mods. ${MAX_OPTIONS} is the most.`);
     this.options = options;
+    for (const side of ["prefix", "suffix"] as const) {
+      // Fewest that must be on this side, however the choices fall.
+      const must = this.#needs.reduce((a, n) => a + Math.max(0, n.k - n.options.filter((i) => options[i]!.side !== side).length), 0);
+      const slots = slotsPerSide(this.itemClass, 2);
+      if (must > slots) throw new TargetError(`That asks for ${must} ${side === "prefix" ? "prefixes" : "suffixes"}. This item holds ${slots}.`);
+    }
 
     for (const m of all) {
       const tags = file.mods[m.index]!.implicit_tags;

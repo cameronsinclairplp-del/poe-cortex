@@ -62,6 +62,8 @@ export const TAPE_ROWS = 200;
 const count = (n: number): string => n.toLocaleString("en-AU");
 const percent = (p: number): string => `${Math.round(p * 100)}%`;
 const odds = (p: number): string => `${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`;
+/** Below this, a method's own best route is the best route itself. */
+export const SAME = 1 + 1e-6;
 /** How much more a route takes than the best one. */
 export const timesText = (n: number): string => (n < 9.95 ? `${n.toFixed(1)} times` : `${count(Math.round(n))} times`);
 /** Whole points, unless that would round a real chance down to nothing. */
@@ -134,10 +136,11 @@ export function applyEvent(v: View, e: SolveEvent): View {
     case "critic": {
       const methods = [...v.methods, { method: e.method, role: e.role, chance: e.chance, times: e.times, uses: e.uses, close: e.close, best: e.best }];
       const never = e.chance === 0 || (e.chance === null && e.times === null);
-      const score = never ? "cannot finish" : e.chance !== null ? share(e.chance) : e.best ? "uses the least" : `${timesText(e.times!)} the use`;
+      const same = !e.best && e.times !== null && e.times < SAME;
+      const score = never ? (e.chance === 0 ? "cannot finish" : "not sure to finish") : same ? "the same route" : e.chance !== null ? share(e.chance) : e.best ? "uses the least" : `${timesText(e.times!)} the use`;
       const gap = e.chance !== null && v.answer?.chance != null ? `, ${plural(Math.round((v.answer.chance - e.chance) * 100), "point")} behind` : "";
-      const line = `${e.method}: ${score}${e.best ? ", the one to beat" : never ? "" : e.close ? ", too close to call" : gap}`;
-      const own = never ? "Cannot finish on its own" : e.chance !== null ? `${share(e.chance)} to finish` : e.best ? "Its route is the best" : `${timesText(e.times!)} the use of the best`;
+      const line = `${e.method}: ${score}${e.best ? ", the one to beat" : never || same ? "" : e.close ? ", too close to call" : gap}`;
+      const own = never ? (e.chance === 0 ? "Cannot finish on its own" : "Not sure to finish on its own") : same ? "Its route is the best too" : e.chance !== null ? `${share(e.chance)} to finish` : e.best ? "Its route is the best" : `${timesText(e.times!)} the use of the best`;
       return { ...v, methods, crew: { ...crew("critic", "working", line), [e.role]: { status: "done", line: own } } };
     }
     case "check": {
@@ -181,7 +184,7 @@ function criticSummary(v: View): string {
   const scored = plural(rivals.length, "rival");
   if (best.chance !== null) return `${scored} scored, ${plural(Math.round((best.chance - Math.max(...rivals.map((m) => m.chance ?? 0))) * 100), "point")} behind`;
   const nearest = Math.min(...rivals.map((m) => m.times ?? Infinity));
-  return nearest === Infinity ? `${scored} scored, none can finish` : `${scored} scored, the nearest at ${timesText(nearest)} the use`;
+  return nearest === Infinity ? `${scored} scored, none is sure to finish` : `${scored} scored, the nearest at ${timesText(nearest)} the use`;
 }
 
 export function foldEvents(events: Iterable<SolveEvent>): View {

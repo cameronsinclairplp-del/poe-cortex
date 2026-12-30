@@ -73,7 +73,6 @@ describe("the stream", () => {
 
   it("gives an answer in words, with no price or weight in it", () => {
     const { answer } = foldEvents(events);
-    process.stdout.write(`${JSON.stringify({ ...answer }, null, 1)}\n${of(events, "critic").map((c) => `${c.method}: ${c.times?.toFixed(2)} (${c.uses})`).join("\n")}\n${JSON.stringify(of(events, "needs")[0]!.needs)}\n`);
     expect(answer!.next.length).toBeGreaterThan(5);
     expect(answer!.route[0]!.outcomes.length).toBeGreaterThan(0);
     expect(answer!.lowestIlvl.level).toBe(81);
@@ -105,7 +104,6 @@ describe("the route, as steps to follow", () => {
 
   it.each(cases)("never gives one result two different next steps: %s", (_, e) => {
     const { route } = of(e, "answer")[0]!.answer;
-    route.forEach((step, k) => process.stdout.write(`${k + 1}. ${step.action}\n${step.outcomes.map((o) => `     ${o.chance === null ? "" : `${(o.chance * 100).toFixed(1)}% `}${o.when} -> ${o.then}`).join("\n")}\n`));
     for (const step of route) {
       const when = step.outcomes.map((o) => o.when);
       expect(new Set(when).size, `${step.action}: ${when.join(" | ")}`).toBe(when.length);

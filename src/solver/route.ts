@@ -1,23 +1,24 @@
 // The plan as steps a person can follow: each different move once, and what to do on each result.
-// Everything here is read off the solved route and how often the simulated crafts used it.
+// Everything here is read off the solved route and exactly how often it uses each state, so a result
+// no simulated craft happened to land on still gets the right next step.
 
 import type { Outcome, RouteStep } from "../stream/events.ts";
 import type { Graph } from "./graph.ts";
 import type { Solution } from "./policy.ts";
-import type { Rollout } from "./rollout.ts";
 import { list, type Words } from "./words.ts";
 
 const MAX_STEPS = 12;
 
-export function routeSteps(g: Graph, s: Solution, r: Rollout, start: number, words: Words): RouteStep[] {
+/** `visits` is how many times a craft makes each state's move, on average. */
+export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: number, words: Words): RouteStep[] {
   const stepOf = (i: number): number => (s.act[i]! < 0 ? -1 : g.actMove[s.act[i]!]!);
 
-  // How often each move is made, and where it leads, over the simulated crafts.
+  // How often each move is made, and where it leads.
   const made = new Map<number, number>();
   const leads = new Map<number, Map<number, number>>();
   const uses = new Map<string, { step: number; table: number; many: number }>();
-  for (let i = 0; i < r.moves.length; i++) {
-    const many = r.moves[i]!;
+  for (let i = 0; i < visits.length; i++) {
+    const many = visits[i]!;
     if (many === 0) continue;
     const step = stepOf(i);
     made.set(step, (made.get(step) ?? 0) + many);
@@ -46,7 +47,7 @@ export function routeSteps(g: Graph, s: Solution, r: Rollout, start: number, wor
     for (const [step] of [...next].sort((a, b) => b[1] - a[1])) if (!order.includes(step)) order.push(step);
   }
   // A move made in fewer than one craft in 200 is noise on the page. Pasting the item covers it.
-  const kept = order.filter((step, k) => k === 0 || made.get(step)! >= r.crafts / 200).slice(0, MAX_STEPS);
+  const kept = order.filter((step, k) => k === 0 || made.get(step)! >= 1 / 200).slice(0, MAX_STEPS);
   const number = new Map(kept.map((step, k) => [step, k + 1]));
 
   return kept.map((step) => {
@@ -68,21 +69,13 @@ export function routeSteps(g: Graph, s: Solution, r: Rollout, start: number, wor
       return { id: String(step), action, outcomes: [only] };
     }
     const told = tellApart(g, groups, words);
-    // The result with the most to describe is the one left as "anything else".
-    let rest = -2;
-    let most = 1;
-    for (const [to, t] of told) {
-      if (to !== 0 && (t.when.length > most || (t.when.length === most && to === here))) {
-        rest = to;
-        most = t.when.length;
-      }
-    }
-    const last = (to: number): number => (to === 0 ? 0 : to === rest ? 2 : 1);
+    const rest = pickRest(told, here);
+    const last = (to: number): number => (to === 0 ? 0 : to === rest ? 3 : to === PASTE ? 2 : 1);
     const outcomes = [...told]
       .sort(([a, x], [b, y]) => last(a) - last(b) || y.p - x.p)
       .map(([to, t]): Outcome => ({
         chance: t.p,
-        when: to === 0 ? "Every mod you asked for is on it" : to === rest ? "Anything else" : sentence(t.when),
+        when: to === 0 ? "Every mod you asked for is on it" : to === rest ? "Anything else" : sentence(t),
         then: go(to),
         ...(to === 0 ? { ends: "finished" as const } : {}),
       }));
@@ -125,6 +118,23 @@ const FACT_SETS = Array.from({ length: 2 ** FACTS.length }, (_, bits) => FACTS.f
   .filter((f) => f.length <= 3)
   .sort((a, b) => a.length - b.length);
 
+/** The most ways of describing one result before it stops being something a person can check. */
+const MAX_WAYS = 4;
+
+interface Way {
+  /** Mods on it. */
+  name: string;
+  /** How many of the wanted mods that is. */
+  on: number;
+  /** What else to check. */
+  facts: string;
+  p: number;
+}
+interface Told {
+  p: number;
+  ways: Way[];
+}
+
 /**
  * Words for each result that no other result shares, so nobody has to guess which one they are
  * looking at. Results that cannot be told apart in a few words are sent back to a paste.
@@ -143,70 +153,113 @@ function tellApart(g: Graph, groups: Map<number, Group>, words: Words): Map<numb
       else rows.set(key, { to, p, seen, mods, on: progress.reduce((a, c) => a + c.on, 0) });
     }
   }
-
   const out = new Map<number, Told>();
-  const told = (to: number, p: number): Told => {
-    let t = out.get(to);
-    if (!t) out.set(to, (t = { p: 0, when: [] }));
-    t.p += p;
-    return t;
-  };
-  if (groups.has(0)) told(0, groups.get(0)!.p);
-  const say = (list: Row[], name: (r: Row) => string): boolean => {
-    let best: Map<string, number> | null = null;
-    let size = 0;
-    for (const facts of FACT_SETS) {
-      if (best && facts.length > size) break;
-      const goes = wordsFor(list, facts, name);
-      if (goes && (!best || goes.size < best.size)) {
-        best = goes;
-        size = facts.length;
-      }
-    }
-    if (!best) return false;
-    for (const r of list) told(r.to, r.p);
-    for (const [text, to] of best) {
-      const [name, ...facts] = text.split(SPLIT);
-      const { when } = told(to, 0);
-      const same = when.find((w) => w.facts === facts.join(""));
-      if (same) same.names.push(name!);
-      else when.push({ names: [name!], facts: facts.join("") });
-    }
-    return true;
-  };
+  if (groups.has(0)) out.set(0, { p: groups.get(0)!.p, ways: [] });
   for (const [on, some] of groupBy([...rows.values()], (r) => r.on)) {
     // How many is enough to go on, most of the time. If not, which ones.
-    if (say(some, () => (on === 0 ? "None of your mods" : `${on} of your mods`))) continue;
-    for (const [mods, same] of groupBy(some, (r) => r.mods)) {
-      if (say(same, () => mods)) continue;
-      const paste = told(PASTE, same.reduce((a, r) => a + r.p, 0));
-      paste.when.push({ names: [mods], facts: "" });
-    }
+    const byCount = wordsFor(some);
+    if (byCount.clash === 0) tell(out, howMany(on), on, byCount);
+    else for (const [mods, same] of groupBy(some, (r) => r.mods)) tell(out, mods, on, wordsFor(same));
   }
   return out;
 }
 
-interface Told {
-  p: number;
-  /** Mods on it, and what else to check. */
-  when: { names: string[]; facts: string }[];
-}
-const SPLIT = "|";
-const sentence = (when: Told["when"]): string => {
-  const text = when.map(({ names, facts }) => names.join(", or ") + (facts && `, with ${facts}`)).join("; or ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
+const howMany = (on: number): string => (on === 0 ? "None of your mods" : `${on} of your mods`);
 
-/** What to call each row under these facts, or null when two results would sound the same. */
-function wordsFor(rows: readonly Row[], facts: readonly ((x: Seen) => string)[], name: (r: Row) => string): Map<string, number> | null {
-  const goes = new Map<string, number>();
-  for (const r of rows) {
-    const text = facts.length === 0 ? name(r) : `${name(r)}${SPLIT}${list(facts.map((f) => f(r.seen)))}`;
-    const known = goes.get(text);
-    if (known !== undefined && known !== r.to) return null;
-    goes.set(text, r.to);
+function tell(out: Map<number, Told>, name: string, on: number, { goes }: Wording): void {
+  for (const [facts, { to, p }] of goes) {
+    let t = out.get(to);
+    if (!t) out.set(to, (t = { p: 0, ways: [] }));
+    t.p += p;
+    t.ways.push({ name, on, facts, p });
   }
-  return goes;
+}
+
+/**
+ * Which result to leave as "anything else": the one with the most to describe. Where another still
+ * has too much to read, its likeliest ways stay and the others go to a paste, which is never wrong.
+ */
+function pickRest(told: Map<number, Told>, here: number): number {
+  let rest = -2;
+  let most = 1;
+  for (const [to, t] of told) {
+    if (to > 0 && (t.ways.length > most || (t.ways.length === most && to === here))) {
+      rest = to;
+      most = t.ways.length;
+    }
+  }
+  const long = [...told].filter(([to, t]) => to !== 0 && to !== rest && t.ways.length > MAX_WAYS);
+  if (long.length === 0) return rest;
+  const paste = told.get(PASTE) ?? { p: 0, ways: [] };
+  told.delete(PASTE);
+  const move = (t: Told, keep: (w: Way, k: number) => boolean): void => {
+    t.ways.sort((a, b) => b.p - a.p);
+    const kept = t.ways.filter(keep);
+    paste.ways.push(...t.ways.filter((w) => !kept.includes(w)));
+    t.ways = kept;
+    const p = kept.reduce((a, w) => a + w.p, 0);
+    paste.p += t.p - p;
+    t.p = p;
+  };
+  for (const [to, t] of long) if (to !== PASTE) move(t, (_, k) => k < MAX_WAYS);
+  // "2 of your mods, but not listed here" would cover some of the rest too, so those go with it.
+  const counts = new Set(paste.ways.map((w) => w.on));
+  if (rest > 0) {
+    const t = told.get(rest)!;
+    move(t, (w) => !counts.has(w.on));
+    if (t.ways.length === 0) {
+      told.delete(rest);
+      rest = PASTE;
+    }
+  }
+  paste.ways = [...counts].sort((a, b) => a - b).map((on) => ({ name: `${howMany(on)}, but not listed here`, on, facts: "", p: 0 }));
+  told.set(PASTE, paste);
+  return rest;
+}
+
+function sentence({ ways }: Told): string {
+  const byFacts = new Map<string, string[]>();
+  for (const w of ways) byFacts.set(w.facts, [...(byFacts.get(w.facts) ?? []), w.name]);
+  const text = [...byFacts].map(([facts, names]) => names.join(", or ") + (facts && `, with ${facts}`)).join("; or ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+interface Wording {
+  /** What to check, and where it sends you. */
+  goes: Map<string, { to: number; p: number }>;
+  /** How much of it these words cannot tell apart. Those go to a paste. */
+  clash: number;
+}
+
+/** The fewest facts that tell these rows apart. */
+function wordsFor(rows: readonly Row[]): Wording {
+  let best: Wording | null = null;
+  let size = 0;
+  for (const facts of FACT_SETS) {
+    if (best?.clash === 0 && facts.length > size) break;
+    const goes = new Map<string, { to: number; p: number }>();
+    const mixed = new Set<string>();
+    for (const r of rows) {
+      const text = list(facts.map((f) => f(r.seen)));
+      const known = goes.get(text);
+      if (!known) goes.set(text, { to: r.to, p: r.p });
+      else {
+        known.p += r.p;
+        if (known.to !== r.to) mixed.add(text);
+      }
+    }
+    // Any mix at all counts, however unlikely, so a clean set of words is always preferred.
+    let clash = 0;
+    for (const text of mixed) {
+      clash += goes.get(text)!.p + 1e-12;
+      goes.get(text)!.to = PASTE;
+    }
+    if (!best || clash < best.clash || (clash === best.clash && goes.size < best.goes.size)) {
+      best = { goes, clash };
+      size = facts.length;
+    }
+  }
+  return best!;
 }
 
 function groupBy<K>(rows: readonly Row[], key: (r: Row) => K): Map<K, Row[]> {

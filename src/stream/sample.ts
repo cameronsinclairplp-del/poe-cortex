@@ -127,6 +127,7 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
     ],
     freshBaseChance: chance,
     freshBaseTimes: null,
+    freshBase: null,
     lowestIlvl: { level: 81, because: "Life tier 2 starts there" },
   };
   out.push({ kind: "answer", t: 1_960, answer });

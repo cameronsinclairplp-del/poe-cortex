@@ -8,12 +8,13 @@ import { buildPool } from "../engine/pool.ts";
 import type { PoolFile, SimplePick, Target } from "../engine/types.ts";
 import { BUILDERS, packState, type Answer, type BuilderId, type CurvePoint, type LockCode, type Need, type SolveEvent } from "../stream/events.ts";
 import { buildGraph, MAX_STATES, type Graph } from "./graph.ts";
-import { Model, TargetError } from "./model.ts";
-import { builderMay, solveGraph, type Costs, type Solution } from "./policy.ts";
+import { Model, SPARE_BASE, TargetError } from "./model.ts";
+import { builderMay, solveGraph, visits, type Costs, type Solution } from "./policy.ts";
 import { rollout, type Rollout } from "./rollout.ts";
 import { routeSteps } from "./route.ts";
+import { SAME } from "../stream/view.ts";
 import { CLICK, type Patience } from "./weights.ts";
-import { Words } from "./words.ts";
+import { list, Words } from "./words.ts";
 
 export interface SolveRequest {
   file: PoolFile;
@@ -37,6 +38,8 @@ const METHOD: Record<BuilderId, string> = {
 };
 /** Routes nearer than this take the same, near enough. */
 const CLOSE = 1.02;
+/** Crafts played out before a spread, or a comparison with the solve, means anything. */
+const ENOUGH = 100;
 
 const count = (n: number): string => n.toLocaleString("en-AU");
 
@@ -73,18 +76,18 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   // --- The solve ------------------------------------------------------------
   const best = solveGraph(g, costs, { onSweep: (sweep, change, changed) => send({ kind: "sweep", role: "boss", sweep, change, changed }) });
   const V = best.value[0]!;
-  if (V === Infinity) throw new TargetError("Nothing you have switched on is sure to reach this target from this item.");
-  const pilot = rollout(g, best, 0, { seed: seed ^ 0x5eed, crafts: Math.min(2_000, crafts), maxDraws: 2_000_000 });
-  const freshAt = g.index.get(model.fresh)!;
+  const lowest = lowestIlvl(req, model, words);
+  if (V === Infinity) throw new TargetError(whyNot(ilvl, lowest, off.size > 0));
+  const used = averageUse(g, best);
   const answer: Answer = {
     ...firstMove(g, best, words, model),
     chance: null,
     runsOutFirst: null,
     runnerUp: null,
-    route: routeSteps(g, best, pilot, 0, words),
+    route: routeSteps(g, best, visits(g, best, 0), 0, words),
     freshBaseChance: null,
-    freshBaseTimes: freshAt === 0 || V === 0 ? null : best.value[freshAt]! / V,
-    lowestIlvl: lowestIlvl(req, model, words),
+    ...freshBase(g, best, off.has(SPARE_BASE) ? Infinity : costs.of(SPARE_BASE) + costs.click, V),
+    lowestIlvl: { level: lowest.level, because: lowest.because },
   };
   send({ kind: "answer", answer });
 
@@ -96,28 +99,30 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   if (sim.crafts < crafts) send({ kind: "simulate", done: sim.crafts, total: sim.crafts, finished: sim.crafts, paths: [] });
 
   // --- Each method on its own -----------------------------------------------
-  const rivals: { method: string; role: BuilderId; times: number | null; uses: string }[] = [];
-  for (const role of working) {
-    const own = solveGraph(g, costs, { builder: role, onSweep: (sweep, change, changed) => send({ kind: "sweep", role, sweep, change, changed }) });
-    const v = own.value[0]!;
-    const uses = v === Infinity ? "Cannot reach the target" : usesText(rollout(g, own, 0, { seed, crafts: Math.min(2_000, crafts), maxDraws: 1_000_000 }), costs);
-    rivals.push({ method: METHOD[role], role, times: v === Infinity ? null : V === 0 ? 1 : v / V, uses });
+  // A finished item has nothing to contest.
+  if (V > 0) {
+    const rivals = working.map((role) => {
+      const own = solveGraph(g, costs, { builder: role, onSweep: (sweep, change, changed) => send({ kind: "sweep", role, sweep, change, changed }) });
+      const v = own.value[0]!;
+      return { method: METHOD[role], role, times: v === Infinity ? null : v / V, uses: v === Infinity ? "Not sure to finish on its own" : usesText(averageUse(g, own), costs) };
+    });
+    rivals.sort((a, b) => (a.times ?? Infinity) - (b.times ?? Infinity));
+    // Several methods can share the best route. It belongs to the one whose moves it makes.
+    const role = mainRole(g, best);
+    const same = rivals.filter((r) => r.times !== null && r.times < SAME);
+    const winner = same.find((r) => r.role === role) ?? same[0];
+    if (!winner) send({ kind: "critic", method: "Methods together", role, chance: null, times: 1, uses: usesText(used, costs), close: false, best: true });
+    else rivals.sort((a, b) => Number(b === winner) - Number(a === winner));
+    for (const r of rivals) send({ kind: "critic", ...r, chance: null, close: r.times !== null && r.times >= SAME && r.times < CLOSE, best: r === winner });
+    const second = rivals.find((r) => r.times !== null && r.times >= SAME);
+    if (second) answer.runnerUp = { method: second.method, chance: null, times: second.times };
   }
-  rivals.sort((a, b) => (a.times ?? Infinity) - (b.times ?? Infinity));
-  const same = rivals.find((r) => r.times !== null && r.times < 1 + 1e-6);
-  if (V > 0 && !same) {
-    const role = mainRole(best, sim);
-    send({ kind: "critic", method: "Methods together", role, chance: null, times: 1, uses: usesText(sim, costs), close: false, best: true });
-  }
-  for (const r of rivals) send({ kind: "critic", ...r, chance: null, close: r !== same && r.times !== null && r.times < CLOSE, best: r === same });
-  const second = rivals.find((r) => r !== same && r.times !== null);
-  if (second) answer.runnerUp = { method: second.method, chance: null, times: second.times };
 
   // --- The checks -----------------------------------------------------------
   check(g, best, sim, V, req.start, send);
 
   // --- What it takes --------------------------------------------------------
-  const { needs, curve, curveOf } = needsOf(sim, costs);
+  const { needs, curve, curveOf } = needsOf(sim, used, costs);
   send({ kind: "needs", needs, curve, curveOf });
   send({ kind: "answer", answer: { ...answer } });
 
@@ -198,23 +203,26 @@ function check(g: Graph, s: Solution, sim: Rollout, V: number, start: Held | und
     worst = Math.max(worst, Math.abs(sum - 1));
   }
   const mean = sim.cost.reduce((a, b) => a + b, 0) / sim.crafts;
+  const enough = sim.crafts >= ENOUGH;
   const spread = Math.sqrt(sim.cost.reduce((a, b) => a + (b - mean) ** 2, 0) / sim.crafts / sim.crafts);
   const apart = Math.abs(mean - V);
   const held = start?.mods.some((m) => m.fractured);
   const locked = start?.mods.some((m) => m.meta === "prefixes-locked" || m.meta === "suffixes-locked");
-  const list: Omit<Extract<SolveEvent, { kind: "check" }>, "t" | "kind" | "done" | "total">[] = [
+  const checks: Omit<Extract<SolveEvent, { kind: "check" }>, "t" | "kind" | "done" | "total">[] = [
     { name: "Odds add to 1", result: worst < 1e-9 ? "passed" : "failed", detail: `${count(g.tables.length)} tables, every one within one in a billion` },
     { name: "No better move anywhere", result: s.worstGap < 1e-6 ? "passed" : "failed", detail: `Every move in ${count(g.codes.length)} states compared` },
-    { name: "Simulated crafts agree with the solve", result: apart <= 4 * spread + 1e-6 * V ? "passed" : "failed", detail: `Apart by ${V > 0 ? ((apart / V) * 100).toFixed(1) : "0.0"}% over ${count(sim.crafts)} crafts` },
+    !enough
+      ? { name: "Simulated crafts agree with the solve", result: "unconfirmed", detail: `Only ${count(sim.crafts)} crafts were played out, too few to compare` }
+      : { name: "Simulated crafts agree with the solve", result: apart <= 4 * spread + 1e-6 * V ? "passed" : "failed", detail: `Apart by ${V > 0 ? ((apart / V) * 100).toFixed(1) : "0.0"}% over ${count(sim.crafts)} crafts` },
     { name: "State count is under the limit", result: g.codes.length <= MAX_STATES ? "passed" : "failed", detail: `${count(g.codes.length)} of ${count(MAX_STATES)}` },
-    held || locked
-      ? {
-          name: held ? "Rerolls left out for a fractured item" : "Rerolls left out for a locked item", result: "unconfirmed",
-          detail: `How many mods a reroll adds beside a ${held ? "fractured" : "locked"} one is not confirmed for 3.30, so a better route could exist`,
-        }
-      : { name: "Every rule on the route is confirmed", result: "passed", detail: "Moves with an unconfirmed rule are left out" },
   ];
-  list.forEach((c, i) => send({ kind: "check", ...c, done: i + 1, total: list.length }));
+  if (held || locked) {
+    checks.push({
+      name: held ? "Rerolls left out for a fractured item" : "Rerolls left out for a locked item", result: "unconfirmed",
+      detail: `How many mods a reroll adds beside a ${held ? "fractured" : "locked"} one is not confirmed for 3.30, so a better route could exist`,
+    });
+  }
+  checks.forEach((c, i) => send({ kind: "check", ...c, done: i + 1, total: checks.length }));
 }
 
 // ---------------------------------------------------------------------------
@@ -234,78 +242,104 @@ function firstMove(g: Graph, s: Solution, words: Words, model: Model): Pick<Answ
   return { next, why: "From here, no other move finishes for less on average" };
 }
 
+/** Starting on a fresh base, the base itself included, against the item in hand. */
+function freshBase(g: Graph, s: Solution, spare: number, V: number): Pick<Answer, "freshBaseTimes" | "freshBase"> {
+  const fresh = s.value[g.index.get(g.model.fresh)!]!;
+  const why = V === 0 ? "Not needed: this one is finished" : g.index.get(g.model.fresh) === 0 ? "This is one" : fresh === Infinity ? "Not sure to finish" : spare === Infinity ? "Spare bases are switched off" : null;
+  return why ? { freshBaseTimes: null, freshBase: why } : { freshBaseTimes: (spare + fresh) / V, freshBase: null };
+}
+
+interface Lowest {
+  level: number;
+  because: string;
+  /** The pick that sets it, in words. */
+  pick: string;
+}
+
 /** The lowest item level where every pick can roll. */
-function lowestIlvl(req: SolveRequest, model: Model, words: Words): Answer["lowestIlvl"] {
+function lowestIlvl(req: SolveRequest, model: Model, words: Words): Lowest {
   const base = req.file.bases.find((b) => b.id === req.baseId)!;
-  const pool = buildPool(req.file, base, 1000).pool;
-  let out = { level: 1, because: "Any level can roll these" };
+  const pool = buildPool(req.file, base, 1000).pool.filter((m) => !m.essenceOnly);
+  let out: Lowest = { level: 1, because: "Any level can roll these", pick: "" };
+  const essence: string[] = [];
   let at = 0;
   for (const pick of req.target) {
     const options: readonly SimplePick[] = "kOf" in pick ? pick.options : [pick];
     const k = "kOf" in pick ? pick.kOf : 1;
     const levels = options.map((o, i) => {
-      const side = model.options[at + i]!.side;
-      const good = pool.filter((m) => !m.essenceOnly && m.group === o.group && m.side === side && (!o.type || m.type === o.type) && m.tier !== null && m.tier <= o.minTier);
+      const { side, type } = model.options[at + i]!;
+      const good = pool.filter((m) => m.group === o.group && m.side === side && (!type || m.type === type) && m.tier !== null && m.tier <= o.minTier);
+      if (good.length === 0) essence.push(words.option(at + i));
       return { i: at + i, tier: o.minTier, level: good.length > 0 ? Math.min(...good.map((m) => m.level)) : 1 };
     });
     at += options.length;
     const need = levels.sort((a, b) => a.level - b.level)[k - 1]!;
-    if (need.level > out.level) out = { level: need.level, because: `${words.option(need.i)} tier ${need.tier} starts there` };
+    const name = `${words.option(need.i)} tier ${need.tier}`;
+    if (need.level > out.level) out = { level: need.level, because: `${name} starts there`, pick: name };
   }
+  if (out.level === 1 && essence.length > 0) out.because = `Only an essence brings ${list(essence)}, whatever the level`;
   return out;
+}
+
+/** Why nothing gets there, as near as can be told. */
+function whyNot(ilvl: number, lowest: Lowest, switchedOff: boolean): string {
+  if (lowest.level > ilvl) return `An item level ${ilvl} base cannot roll ${lowest.pick}. That needs item level ${lowest.level}.`;
+  if (switchedOff) return "Nothing you have switched on is sure to reach this target from this item.";
+  return "No move worked out here is sure to reach this target from this item.";
 }
 
 const quantile = (sorted: Float64Array, q: number): number => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] ?? 0;
 
-/** Which ingredient the route leans on: the one that makes up most of its weighted use. */
-function mainIngredient(r: Rollout, costs: Costs): number {
-  let best = -1;
-  let most = -1;
-  r.ingredients.forEach((name, k) => {
-    const c = costs.of(name) * r.used[k]!.reduce((a, b) => a + b, 0);
-    if (c > most) {
-      most = c;
-      best = k;
-    }
+/** How many of each ingredient the route spends on average. Worked out, not sampled. */
+function averageUse(g: Graph, s: Solution): Map<string, number> {
+  const out = new Map<string, number>();
+  visits(g, s, 0).forEach((many, i) => {
+    if (many > 0) for (const [name, n] of Object.entries(s.moveOf(i)!.variant.uses)) out.set(name, (out.get(name) ?? 0) + many * n);
   });
-  return best;
+  return out;
 }
 
-function needsOf(r: Rollout, costs: Costs): { needs: Need[]; curve: CurvePoint[]; curveOf: string } {
-  const sorted = r.used.map((u) => u.slice().sort());
-  const needs = r.ingredients.map((ingredient, k): Need => {
-    const ninety = quantile(sorted[k]!, 0.9);
+/** Ingredients by how much of the weighted use each makes up. */
+const byWeight = (used: Map<string, number>, costs: Costs): string[] =>
+  [...used].sort(([a, x], [b, y]) => costs.of(b) * y - costs.of(a) * x || (a < b ? -1 : 1)).map(([name]) => name);
+
+function needsOf(r: Rollout, used: Map<string, number>, costs: Costs): { needs: Need[]; curve: CurvePoint[]; curveOf: string } {
+  const order = byWeight(used, costs);
+  const sorted = new Map(r.ingredients.map((name, k) => [name, r.used[k]!.slice().sort()]));
+  const enough = r.crafts >= ENOUGH;
+  const needs = order.map((ingredient): Need => {
+    const s = sorted.get(ingredient);
+    // Too few crafts played out for a spread: the average is all that is known.
+    if (!enough) return { ingredient, typical: Math.round(used.get(ingredient)!), ninety: null, have: null, source: null };
     // Nine in ten crafts never touch it: the route only falls back on it.
-    return { ingredient, typical: ninety === 0 ? null : quantile(sorted[k]!, 0.5), ninety: ninety === 0 ? null : ninety, have: null, source: null };
+    const ninety = s ? quantile(s, 0.9) : 0;
+    return { ingredient, typical: ninety === 0 ? null : quantile(s!, 0.5), ninety: ninety === 0 ? null : ninety, have: null, source: null };
   });
-  const k = mainIngredient(r, costs);
-  if (k < 0) return { needs, curve: [], curveOf: "" };
-  const s = sorted[k]!;
+  const s = order.length > 0 && enough ? sorted.get(order[0]!) : undefined;
+  if (!s) return { needs, curve: [], curveOf: order[0] ?? "" };
   const last = Math.max(1, quantile(s, 0.97));
   const step = Math.max(1, Math.ceil(last / 40));
   const curve: CurvePoint[] = [];
   let n = 0;
-  for (let used = 0; used < last + step; used += step) {
-    while (n < s.length && s[n]! <= used) n++;
-    curve.push({ used, chance: n / s.length });
+  for (let x = 0; x < last + step; x += step) {
+    while (n < s.length && s[n]! <= x) n++;
+    curve.push({ used: x, chance: n / s.length });
   }
-  const weight = (i: number): number => costs.of(r.ingredients[i]!) * r.used[i]!.reduce((a, b) => a + b, 0);
-  const order = needs.map((_, i) => i).sort((a, b) => weight(b) - weight(a));
-  return { needs: order.map((i) => needs[i]!), curve, curveOf: r.ingredients[k]! };
+  return { needs, curve, curveOf: order[0]! };
 }
 
-function usesText(r: Rollout, costs: Costs): string {
-  const k = mainIngredient(r, costs);
-  if (k < 0) return "Nothing";
-  const n = quantile(r.used[k]!.slice().sort(), 0.5);
-  return `Typically ${count(n)} ${r.ingredients[k]}`;
+function usesText(used: Map<string, number>, costs: Costs): string {
+  const [name] = byWeight(used, costs);
+  if (name === undefined) return "Nothing";
+  const n = used.get(name)!;
+  return `About ${n < 10 ? n.toFixed(1).replace(".0", "") : count(Number(n.toPrecision(3)))} ${name} on average`;
 }
 
 /** The method whose moves the route makes most. */
-function mainRole(s: Solution, r: Rollout): BuilderId {
+function mainRole(g: Graph, s: Solution): BuilderId {
   const made = new Map<BuilderId, number>();
-  r.moves.forEach((n, i) => {
-    const m = n > 0 ? s.moveOf(i)?.move : null;
+  visits(g, s, 0).forEach((n, i) => {
+    const m = n > 0 ? s.moveOf(i)!.move : null;
     if (m && m.builder !== "common") made.set(m.builder, (made.get(m.builder) ?? 0) + n);
   });
   return [...made].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "chaos";

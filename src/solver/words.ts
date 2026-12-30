@@ -32,9 +32,14 @@ export class Words {
   constructor(file: PoolFile, model: Model) {
     this.#file = file;
     this.#model = model;
-    this.#labels = model.options.map((o) => {
-      const m = file.mods.find((x) => x.groups[0] === o.group && x.side === o.side && (!o.type || x.type === o.type) && x.text) ?? file.crafted_mods.find((x) => x.groups[0] === o.group && x.side === o.side);
-      return m?.text ? shortText(m.text) : o.group;
+    const short = model.options.map((o) => shortText(o.text));
+    this.#labels = model.options.map((o, i) => {
+      const twins = model.options.filter((_, k) => k !== i && short[k] === short[i]);
+      if (twins.length === 0) return short[i]!;
+      // Two mods with the same words: say what sets this one apart.
+      if (twins.every((x) => x.side !== o.side)) return `${short[i]} (${o.side})`;
+      const how = /increased/.test(o.text) ? "increased" : /reduced/.test(o.text) ? "reduced" : "flat";
+      return `${short[i]} (${how})`;
     });
   }
 
@@ -42,9 +47,9 @@ export class Words {
     return this.#labels[i]!;
   }
 
+  /** A bench craft in full, so its rank is plain: "+(29-35)% to Fire Resistance". */
   crafted(id: string): string {
-    const m = this.#file.crafted_mods.find((x) => x.id === id);
-    return m ? shortText(m.text) : id;
+    return this.#file.crafted_mods.find((x) => x.id === id)?.text.replace(/\n/g, " and ") ?? id;
   }
 
   /** What to do, as an instruction. */
@@ -59,11 +64,11 @@ export class Words {
         return "Remove the crafted mods at the bench";
       case "bench": {
         const job = m.job!;
-        if (job.does === "steer") return `Bench craft "${this.#file.crafted_mods.find((x) => x.id === v.id)?.text ?? v.id}"`;
+        if (job.does === "steer") return `Bench craft "${this.crafted(v.id)}"`;
         if (job.does === "filler") return `Fill a ${job.side} at the bench with ${this.crafted(v.id)}`;
         const group = this.#model.alike(job.option);
-        if (group.length === 1) return `Bench craft ${this.option(group[0]!)}`;
-        return `Bench craft ${list(group.map((i) => this.option(i)), "or")}, whichever is missing`;
+        const same = m.variants.filter((x) => JSON.stringify(x.uses) === JSON.stringify(v.uses)).map((x) => this.crafted(x.id));
+        return `Bench craft ${list([...new Set(same)], "or")}${group.length > 1 ? ", whichever is missing" : ""}`;
       }
       default:
         return `Use ${/^[AEIOU]/.test(uses) ? "an" : "a"} ${uses}`;

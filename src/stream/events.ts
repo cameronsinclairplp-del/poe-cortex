@@ -72,8 +72,12 @@ export interface Answer {
   route: RouteStep[];
   /** Chance from a fresh base, to set against the item in hand. null until counts are entered. */
   freshBaseChance: number | null;
-  /** What a fresh base would take, against the item in hand: 2 is twice as much. null when they are the same item. */
+  /**
+   * What starting on a fresh base would take, the base included, against the item in hand: 2 is twice
+   * as much. null when there is nothing to compare, and `freshBase` says why.
+   */
   freshBaseTimes: number | null;
+  freshBase: string | null;
   lowestIlvl: { level: number; because: string };
 }
 
