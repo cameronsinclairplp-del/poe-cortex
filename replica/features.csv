@@ -21,7 +21,7 @@ Basic orbs,solver,must,yes,no,Transmute alteration augment regal chaos alchemy s
 Essences,solver,must,yes,no,
 Bench crafts and the one two and all mod locks at 3.30 costs,solver,must,yes,no,
 Bench rerolls of three mods and one mod,solver,should,yes,no,Off until confirmed in game
-Abyss jewels,solver,must,yes,no,Cameron's build wears six
+Abyss jewels,solver,must,yes,partial,Cameron's build wears six; data parser and odds done; the solver is milestone 4
 Fossils,solver,could,yes,no,Version 1.1
 Harvest,solver,could,yes,no,Version 1.2
 Eldritch implicits,solver,could,yes,no,
@@ -64,13 +64,13 @@ Works from 1280x720 up,design,must,yes,no,
 Phone layout that puts the answer first,design,should,yes,no,
 Keyboard use and visible focus,design,must,yes,no,
 Unslop and UI quality passes come back clean,design,must,yes,no,
-Data rebuilt from live 3.30 sources,data,must,yes,no,
-3.30 mod text markup stripped,data,must,yes,no,
-One two and all mod locks told apart,data,must,yes,no,
-Patch notes 3.30.0 to the latest hotfix read and logged,data,must,yes,no,
-Data audit page saying what was checked and how,data,must,yes,no,
+Data rebuilt from live 3.30 sources,data,must,yes,yes,RePoE of 28/12/2026
+3.30 mod text markup stripped,data,must,yes,yes,
+One two and all mod locks told apart,data,must,yes,yes,By stat; see docs/data-audit-3.30.md
+Patch notes 3.30.0 to the latest hotfix read and logged,data,must,yes,yes,17 threads to the 3.30.0f hotfix
+Data audit page saying what was checked and how,data,must,yes,yes,docs/data-audit-3.30.md
 Data and price dates shown on screen,data,must,yes,no,
-One command rebuilds the data after a patch,data,must,yes,no,
+One command rebuilds the data after a patch,data,must,yes,yes,npm run build-data
 Public GitHub repo with a required test check,platform,must,yes,yes,
 Live on GitHub Pages,platform,must,yes,yes,
 Installs as an app and works offline,platform,should,yes,no,

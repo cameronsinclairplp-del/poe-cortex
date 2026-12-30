@@ -31,6 +31,7 @@
 
 import { ABYSS_JEWEL, buildPool, resolveWeight } from "../engine/pool.ts";
 import type { BaseRecord, DataIndex, LiteModRecord, OtherModsFile, PoolFile, PoolMod } from "../engine/types.ts";
+import { RARE_JEWEL_SLOTS_PER_SIDE } from "../engine/roll.ts";
 import {
   AmbiguousBaseError,
   AmbiguousModError,
@@ -451,12 +452,6 @@ function lockCount(mod: LiteModRecord): LockCount {
 
 /** Affix slots per side by rarity: normal none, magic one, rare three, unique not applicable. */
 const SLOTS_PER_SIDE: Record<Rarity, number> = { normal: 0, magic: 1, rare: 3, unique: 0 };
-
-/**
- * A rare abyss jewel holds four mods (https://poedb.tw/us/Rarity). Two a side is what both real
- * pastes show and what no source states outright.                                         // VERIFY
- */
-const RARE_JEWEL_SLOTS_PER_SIDE = 2;
 
 function slotsPerSide(rarity: Rarity, itemClass: string): number {
   return rarity === "rare" && itemClass === ABYSS_JEWEL ? RARE_JEWEL_SLOTS_PER_SIDE : SLOTS_PER_SIDE[rarity];

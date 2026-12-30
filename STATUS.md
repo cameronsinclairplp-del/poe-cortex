@@ -5,9 +5,25 @@ Updated 30/12/2026.
 | # | Milestone | State |
 | --- | --- | --- |
 | 0 | Repo, carry-over, safety net | **Done 30/12/2026**, tag `m0-carry-over-done`. Live at https://cameronsinclairplp-del.github.io/poe-cortex/ |
-| 1 | 3.30 audit | **Next** |
-| 2 | Look check | Not started |
+| 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
+| 2 | Look check | **Next.** Ends with a stop for Cameron's yes |
 | 3 to 8 | | Not started |
+
+## Milestone 1
+
+**Proved on 3.30 data:** 166 tests passed, 0 skipped (on GitHub 165 and 1 skipped: it needs the raw download cache). Typecheck and build are clean. All 10 older parity scenarios are within 5% of Craft of Exile and their hit counts still equal the proof of concept bit for bit. The three new jewel scenarios are within 5% too.
+
+**What changed:**
+
+- Data rebuilt from RePoE of 28/12/2026. No gear weight moved from 3.29. Prices are from the Covens league.
+- The bench locks for one, two and all mods are told apart, with their 3.30 costs in the data.
+- Abyss jewels parse and roll. A rare one gets three mods 65% of the time and four 35%, at most two a side.
+- All 17 patch note threads to the 3.30.0f hotfix are read. The forum answers a plain download, so the brief's note that it refuses is out of date.
+- Prices refresh at each deploy and every Monday at 02:17 Perth time.
+
+**Craft of Exile:** its 3.30 calculator was read by hand. Pools match on three bases, both spot checks match the older readings exactly, and the readings are in `test/parity/scenarios-3.30.json`. The ten in `scenarios.json` are untouched.
+
+**Checking that ran:** one focused check, as above, then the same suite on GitHub before the merge.
 
 ## Milestone 0
 
@@ -26,20 +42,9 @@ Updated 30/12/2026.
 
 **Bootstrap:** the first commit (brief, look, licence) went straight to `main`, because an empty repo needs one. Everything since goes through a pull request.
 
-**First deploy:** the price step failed, as expected: poe.ninja no longer lists Allflame, so the site carries the committed prices from 05/09/2026. Milestone 1 step 3 fixes it.
-
-**Next session:** branch `m1-audit` is already cut from `main` and checked out.
+**First deploy:** the price step failed, as expected: poe.ninja no longer lists Allflame, so the site carries the committed prices from 05/09/2026. Fixed in milestone 1.
 
 **Known trap:** `guard.mjs` reads `-f` anywhere after `git push` on the same command line as a force push. Give `git push` its own command.
-
-## Plan for milestone 1
-
-1. Test first: strip the 3.30 mod text markup (`scripts/build-data.ts`); give the lock metamod a count of 1, 2 or all (`METAMOD_GROUPS` in `src/parse/itemText.ts`); check the 3.30 lock costs.
-2. Rebuild the data from the live source. Take a Covens price snapshot.
-3. Change the league to Covens in `deploy.yml`, `scripts/snapshot-prices.ts` and the docs. `BRIEF.md` section 13 also moves the scheduled price refresh from every 6 hours to weekly.
-4. Read the patch notes, 3.30.0 to the latest hotfix, including d, e and f. Log each change that touches a version 1 move, with its link.
-5. Add abyss jewels: class files, parser support, fixtures. They stay off until three parity readings pass.
-6. Write `docs/data-audit-3.30.md`: what was checked, how, the result, and each open item with its default.
 
 ## Plan for milestone 2
 
@@ -59,8 +64,7 @@ Nothing is wired up yet. These stay off until the thing named here happens.
 | --- | --- |
 | Locks for one and two mods | Cameron, in game: which of three prefixes does the 1-mod lock protect? |
 | Bench rerolls of three mods and one mod | Cameron, in game: does the 8c reroll swap the mod or reroll its numbers? |
-| Transmute, alteration | Two alteration scenarios from Craft of Exile |
-| Abyss jewels | Three jewel scenarios from Craft of Exile |
+| Transmute, alteration | The magic item roll, milestone 3. Its two Craft of Exile readings are in `test/parity/scenarios-3.30.json` and show one mod or two with equal chance |
 
 ## VERIFY, carried and still open
 
@@ -73,11 +77,20 @@ Full notes are in `docs/prior/STATUS.md`, under the same numbers. Milestone 3 go
 | 5 | Essences that force a mod the base cannot normally roll are refused |
 | 6 | Rune daggers and warstaves have no essences in the data |
 | 9 | Runic bases cannot roll the top five ward tiers in the data |
-| 12 | Magic items' split between one and two mods; annulment against fractured and crafted mods |
+| New | The Assembled Eye is not on Craft of Exile; its odds use the rule confirmed on the other jewels |
+| 12 | Annulment against fractured and crafted mods |
 | 13 | An amulet spell damage tier that disagrees with the game |
 | 14, 15, 16, 19 | Reading ranks, unveiled tiers, Vestigial bases and still-veiled mods from a paste |
 | 20 | Essence odds sit up to 3.3% off Craft of Exile's calculator |
 
 ## Questions for Cameron
 
-Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. The rest are asked when reached; the build carries on with the defaults in `BRIEF.md` section 14.
+Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. Question 6 needs nothing from Cameron: the readings are done.
+
+Open now, none of them blocking:
+
+- Question 3: which of three prefixes does the one-mod lock protect?
+- Question 4: does the 8 Chaos reroll swap the mod, or reroll its numbers?
+- Question 5: fresh 3.30 pastes of an item with item rarity, a full lock, a one or two mod lock, and a Ghastly Eye jewel.
+
+The rest are asked when reached; the build carries on with the defaults in `BRIEF.md` section 14.

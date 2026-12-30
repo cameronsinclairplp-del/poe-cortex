@@ -1,28 +1,22 @@
-Parity: 4.4 / 100
+Parity: 13.9 / 100
 
-features 4.4  (77 counted, must-haves 3 of 57 done)
+features 13.9  (77 counted, must-haves 9 of 57 done)
 
-Not shippable yet: 54 must-have features are not done.
+Not shippable yet: 48 must-have features are not done.
 
 By area, weakest first
 - input                          0.0  (8 features)
 - target                         0.0  (5 features)
-- solver                         0.0  (16 features)
 - ssf                            0.0  (11 features)
 - sourcing                       0.0  (5 features)
 - theatre                        0.0  (13 features)
 - design                         0.0  (7 features)
-- data                           0.0  (7 features)
+- solver                         3.9  (16 features)
 - platform                      75.0  (5 features)
+- data                          85.7  (7 features)
 
 Missing, in build order
-- [must] data: 3.30 mod text markup stripped, no
 - [must] data: Data and price dates shown on screen, no
-- [must] data: Data audit page saying what was checked and how, no
-- [must] data: Data rebuilt from live 3.30 sources, no
-- [must] data: One command rebuilds the data after a patch, no
-- [must] data: One two and all mod locks told apart, no
-- [must] data: Patch notes 3.30.0 to the latest hotfix read and logged, no
 - [must] design: Designed empty loading and error states, no
 - [must] design: Keyboard use and visible focus, no
 - [must] design: Three regions and a deck as in BRIEF.md, no
@@ -35,7 +29,6 @@ Missing, in build order
 - [must] input: Paste an item copied with Ctrl+Alt+C, no  (Parser carried from poe1-craft-advisor)
 - [must] input: Pick one rare item from the imported build, no
 - [must] input: Start from a fresh base at a chosen item level, no
-- [must] solver: Abyss jewels, no  (Cameron's build wears six)
 - [must] solver: Basic orbs, no  (Transmute alteration augment regal chaos alchemy scour exalt annul)
 - [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, no
 - [must] solver: Essences, no
@@ -70,6 +63,7 @@ Missing, in build order
 - [must] theatre: Swarm lights follow the real solve sweep by sweep, no
 - [must] theatre: Swarm with one light for each possible item state, no
 - [must] theatre: The answer shows as soon as it is known, no  (The show never blocks it)
+- [must] solver: Abyss jewels, partial  (Cameron's build wears six; data parser and odds done; the solver is milestone 4)
 - [should] design: Phone layout that puts the answer first, no
 - [should] input: Paste anywhere on the page to load an item, no
 - [should] platform: Installs as an app and works offline, no
