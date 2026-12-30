@@ -12,6 +12,26 @@ Updated 30/12/2026.
 | 5 | Stash planner, profile, sourcing | **Next** |
 | 6 to 8 | | Not started |
 
+## Milestone 5
+
+**What was built:**
+
+- The stash planner (`src/solver/stash.ts`). It looks for the route that makes the most of what you have, plays 20,000 crafts with the stash counted down, and moves to the next best route each time something runs out. The chance is the share that finished.
+- The solve reads the stash (`src/solver/solve.ts`): the chance, what runs out first, what each method would manage alone on the same stash, and your item against a fresh base. No chance is given until everything a typical craft uses has a count.
+- The profile (`src/profile/profile.ts`): counts, spare bases for each base type, currency and methods switched off, bench crafts not unlocked, unconfirmed moves switched on, patience, and whether to skip the replay. It is saved in the browser and can be exported and imported. The page for it is milestone 7.
+- Sourcing (`data/sourcing.json`, `src/sourcing/sourcing.ts`). What the game data says is worked out; the rest is written by hand from a cited page.
+
+**Sources:** 119 of 122 ingredients have one. Missing: Sacred Orb, Essence of Desolation, Essence of Trickery. 660 of 743 bench crafts have a place they unlock; the other 83 are worded differently on the cited page, so they say nothing. Every hand-written entry reads "Not checked in game yet" until Cameron confirms it and fills in its `checked` date.
+
+**Proved so far:**
+
+- 331 tests passed, typecheck is clean.
+- Planner against the exact answer: 10 hand-picked small crafts within 1.6 points, and 130 random stashes not used while building it within 1.99, average gap 0.14.
+- The solver's exact step was rewritten to skip the zeros. It gives the same values to 14 digits, and a route on a 36,000-state ring that took 40 seconds to play out takes about 5.
+- Timed in the browser worker on the home desktop, with a review running beside it. First answer, first chance, then everything: a three-mod plate 0.2, 0.4 and 16 seconds; a four-mod plate 0.2, 0.5 and 11; a ring with eight options, 36,000 states, 1.0, 7.0 and 50.
+
+**Still to do:** the adversarial review, and a smaller search budget. A fifth of the budget finds plans just as good, which brings the plate under 10 seconds.
+
 ## Milestone 4
 
 **What was built:** the solver (`src/solver/policy.ts`), the 20,000-craft simulator (`rollout.ts`), scarcity weights seeded from the price snapshot (`weights.ts`), the route in words (`route.ts`, `words.ts`), and one entry point that reports everything through the event stream (`solve.ts`), run in a Web Worker (`worker.ts`, `client.ts`).
@@ -55,7 +75,7 @@ It tried 1,216 random crafts against its own solver, and 8 simulator comparisons
 - All three of Cameron's items turn into states with the right moves on offer.
 - A three-pick body armour has 2,604 states and its tables take about a third of a second.
 
-**Left out until confirmed:** `docs/moves-3.30.md` has the list. Leaving a move out can make a route look dearer than it is, never cheaper. A switch to turn an unconfirmed move on is not built yet; it belongs with the profile in milestone 5.
+**Left out until confirmed:** `docs/moves-3.30.md` has the list. Leaving a move out can make a route look dearer than it is, never cheaper. Five of them can be switched on in the profile since milestone 5.
 
 **Checking that ran:** one focused check, as above. The adversarial review comes with the solver.
 
