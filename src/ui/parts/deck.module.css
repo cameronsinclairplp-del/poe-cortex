@@ -5,6 +5,8 @@
 }
 
 .tapeWrap {
+  /* Holds the labels only a screen reader sees. Without it they spill out and make the page taller. */
+  position: relative;
   height: 100%;
   overflow: hidden auto;
   scrollbar-color: var(--border) transparent;

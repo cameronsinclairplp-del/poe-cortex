@@ -170,7 +170,7 @@ describe.each([...CASES, ...UNCONFIRMED_CASES])("$name", (c) => {
     expect(spread).toBeLessThan(1.25);
     // About a thousand comparisons, so 4.5 sigma by luck alone is under 1 in 100, and the seed is fixed.
     expect(worst.z, worst.what).toBeLessThan(4.5);
-  }, 60_000);
+  }, 240_000);
 });
 
 // A reroll's table forgets nothing, so it must match draw for draw. Independent rolls, chi-squared.

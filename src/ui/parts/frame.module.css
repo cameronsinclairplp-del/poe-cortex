@@ -64,6 +64,8 @@
   min-height: 0;
 }
 .scrolls {
+  /* Holds the labels only a screen reader sees. Without it they spill out and make the page taller. */
+  position: relative;
   overflow: auto;
   scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;

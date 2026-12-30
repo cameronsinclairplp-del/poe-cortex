@@ -101,7 +101,7 @@ export function MainScreen(p: MainScreenProps) {
           <Panel label={now.curveOf ? `Your odds, by ${now.curveOf} used` : "Your odds"} class={s.fill}>
             <OddsCurve points={now.curve} of={now.curveOf} typical={main?.typical ?? null} ninety={main?.ninety ?? null} have={have} />
           </Panel>
-          <Panel label="What you will need" empty={needs.length === 0 ? "Typical use, what you are short, and where to get it" : undefined}>
+          <Panel label="What you will need" scrolls={needs.length > 0} empty={needs.length === 0 ? "Typical use, what you are short, and where to get it" : undefined}>
             <NeedsTable needs={needs} />
           </Panel>
         </div>

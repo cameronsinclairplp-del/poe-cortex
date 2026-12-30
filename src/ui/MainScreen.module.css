@@ -17,6 +17,8 @@
 
 .inputs,
 .answer {
+  /* Holds the labels only a screen reader sees. Without it they spill out and make the page taller. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-7);

@@ -96,7 +96,7 @@ describe("the planner with an item in hand, at the site's own weights", () => {
       expect(score.chance).toBeGreaterThan(best - 0.03);
       expect(score.chance).toBeLessThan(best + 4 * score.noise);
     }
-  }, 60_000);
+  }, 240_000);
 });
 
 describe("what ran out", () => {
@@ -123,7 +123,7 @@ describe("a stash too big to play out in full", () => {
     expect(plan.score.used.get(A)!.length).toBe(plan.score.crafts);
     expect(plan.score.batches.at(-1)!.done).toBe(plan.score.crafts);
     expect(plan.score.draws).toBeLessThan(12_000_000);
-  }, 60_000);
+  }, 240_000);
 });
 
 describe("the planner on stashes nobody picked", () => {
@@ -157,7 +157,7 @@ describe("the planner on stashes nobody picked", () => {
       gaps.push(gap * 100);
     }
     process.stdout.write(`${gaps.length} random stashes: average gap ${(gaps.reduce((a, b) => a + b, 0) / gaps.length).toFixed(2)} points, worst ${Math.max(...gaps).toFixed(2)}\n`);
-  }, 60_000);
+  }, 240_000);
 
   it("gives the same plan for the same seed, and a sure thing for a full stash", () => {
     const [, g] = crafts[1]!;

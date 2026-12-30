@@ -1,6 +1,6 @@
 # Cortex: where the build is up to
 
-Updated 30/12/2026.
+Updated 31/12/2026.
 
 | # | Milestone | State |
 | --- | --- | --- |
@@ -8,10 +8,34 @@ Updated 30/12/2026.
 | 1 | 3.30 audit | **Done 30/12/2026**, tag `m1-audit-done`. Written up in `docs/data-audit-3.30.md` |
 | 2 | Look check | **Done 30/12/2026**, tag `m2-look-check-done`. Cameron said yes to the look |
 | 3 | Moves and item states | **Done 30/12/2026**, tag `m3-moves-done`. Every rule is in `docs/moves-3.30.md` |
-| 4 | Solver, with its event stream | **Done 30/12/2026**, tag `m4-solver-done`. Not on the screen yet: that is milestone 6 |
+| 4 | Solver, with its event stream | **Done 30/12/2026**, tag `m4-solver-done` |
 | 5 | Stash planner, profile, sourcing | **Done 30/12/2026**, tag `m5-stash-done`. The profile page is milestone 7 |
-| 6 | Crew and swarm on the real event stream | **Next** |
-| 7, 8 | | Not started |
+| 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done`. Runs on three set crafts at `/design/solve/` |
+| 7 | The whole screen, with your own item | **Next** |
+| 8 | Finish | Not started |
+
+## Milestone 6
+
+**What was built:**
+
+- The main screen runs on the real solver, in a worker, for three set crafts: `/design/solve/?craft=plate`, `jewel` or `ring`. Add `&fps` for the frame rate. The front page links to all three.
+- Game data and prices load in the browser (`src/data/load.ts`), and one hook runs a solve and hands its events to the screen (`src/ui/useSolve.ts`).
+- The show is paced by what each event is, not by how long the computer took over it (`src/stream/player.ts`). Before this, a slow computer gave a different show, and the simulated crafts flashed past in one frame.
+- Each sweep's light now runs from the core outward, one shell at a time.
+
+**Proved:**
+
+- 355 tests passed, typecheck and build are clean.
+- On a real solve (`test/stream/show.test.ts`): every light, spark and route point is a state the solver sent; every number the crew says is in the events up to then; the same craft and seed give the same show frame by frame, with the solver's clock at 1 ms and at 37 ms an event. The crew test was checked by making one line wrong by one, and it failed.
+- Two replays of the plate in Chrome: 8.92 seconds each, 103 changes in the crew panel each.
+- Frame rate in Chrome, window 1920 by 911, on the home desktop (RTX 4090, 144 Hz): 144 a second at 150,000 lights with no frame over 17.5 ms, on the sample stream; 144 a second through the whole 68 seconds of the ring, 35,988 real lights, with the slowest frame 18 ms. The MacBook has not been measured.
+
+**Found and fixed on the way:**
+
+- The swarm froze for 0.3 to 1 second as each solve ended. Labels only a screen reader sees spilled out of the side panels, and the needs table out of its own, so the page grew, a scrollbar came, and the canvas changed width. The panels hold them now.
+- With two wanted mods, the outer ring was labelled 3. "You have 900" was cut off at the edge of the odds chart.
+
+**Known limits:** the counts on the set crafts are made up and cannot be changed there. The page says "set crafts" in its title only.
 
 ## Milestone 5
 

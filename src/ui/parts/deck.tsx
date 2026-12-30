@@ -96,7 +96,7 @@ export function OddsCurve({ points, of, typical, ninety, have }: OddsCurveProps)
           ))}
           {x.ticks(5).map((t) => (
             <text key={t} class={s.tick} x={x(t)} y={h - 6} text-anchor="middle">
-              {t}
+              {count(t)}
             </text>
           ))}
           <path class={s.band} d={band(inBand) ?? ""} />
@@ -104,7 +104,7 @@ export function OddsCurve({ points, of, typical, ninety, have }: OddsCurveProps)
           {stash !== null && (
             <g>
               <line class={s.stash} x1={x(stash)} x2={x(stash)} y1={PAD.top - 6} y2={y(0)} />
-              <text class={s.stashText} x={x(stash) + 6} y={PAD.top - 2}>
+              <text class={s.stashText} x={x(stash) + (stash > last * 0.7 ? -6 : 6)} y={PAD.top - 2} text-anchor={stash > last * 0.7 ? "end" : "start"}>
                 You have {count(have!)}
               </text>
             </g>

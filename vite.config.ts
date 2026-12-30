@@ -8,8 +8,8 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: true,
-    // Three pages. The sample stream is only in the two under /design, never in the product's.
-    rollupOptions: { input: ["index.html", "design/index.html", "design/screen/index.html"] },
+    // The sample stream is only in the first two pages under /design, never in the product's.
+    rollupOptions: { input: ["index.html", "design/index.html", "design/screen/index.html", "design/solve/index.html"] },
   },
   test: {
     include: ["test/**/*.test.ts", "src/**/*.test.ts"],

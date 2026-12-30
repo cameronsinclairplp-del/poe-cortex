@@ -12,6 +12,15 @@ html {
   color: var(--text);
 }
 
+/* Below the width where the whole screen fits, the page scrolls. The scrollbar's space is kept from
+   the start: when it came with the results the swarm's canvas changed width, and Chrome stopped
+   drawing for up to a second. */
+@media (max-width: 1279px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
 body {
   margin: 0;
   font: var(--type-base);
