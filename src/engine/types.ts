@@ -347,6 +347,8 @@ export interface PoolInfo {
 export interface SimplePick {
   group: string;
   side?: "prefix" | "suffix";
+  /** RePoE type. Needed when the group holds more than one stat on the base, because each has its own tiers. */
+  type?: string;
   minTier: number;
 }
 

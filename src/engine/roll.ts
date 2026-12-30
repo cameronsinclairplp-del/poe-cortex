@@ -108,7 +108,7 @@ const isKOf = (t: TargetPick): t is KOfPick => (t as Partial<KOfPick>).kOf != nu
  * Every pick must be satisfied.
  */
 export function hasMod(item: readonly PoolMod[], t: SimplePick): boolean {
-  return item.some((m) => m.group === t.group && (!t.side || m.side === t.side) && m.tier != null && m.tier <= t.minTier);
+  return item.some((m) => m.group === t.group && (!t.side || m.side === t.side) && (!t.type || m.type === t.type) && m.tier != null && m.tier <= t.minTier);
 }
 
 export function meetsTarget(item: readonly PoolMod[], target: Target): boolean {
