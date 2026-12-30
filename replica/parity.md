@@ -1,12 +1,12 @@
-Parity: 95.1 / 100
+Parity: 96.1 / 100
 
-features 95.1  (77 counted, must-haves 56 of 57 done)
+features 96.1  (77 counted, must-haves 56 of 57 done)
 
 Not shippable yet: 1 must-have features are not done.
 
 By area, weakest first
-- platform                      75.0  (5 features)
 - solver                        82.9  (16 features)
+- platform                      91.7  (5 features)
 - input                         97.6  (8 features)
 - target                       100.0  (5 features)
 - ssf                          100.0  (11 features)
@@ -17,7 +17,6 @@ By area, weakest first
 
 Missing, in build order
 - [must] solver: Bench crafts and the one two and all mod locks at 3.30 costs, partial  (Bench crafts and full locks work; one and two mod locks wait on question 3)
-- [should] platform: Installs as an app and works offline, no  (Milestone 8)
 - [should] solver: Bench rerolls of three mods and one mod, no  (Off until confirmed in game, question 4)
 - [could] platform: Share link that restores the item and target, no  (A reload brings back the last item and target)
 - [could] solver: Eldritch implicits, no

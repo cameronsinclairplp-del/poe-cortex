@@ -12,6 +12,7 @@ import { TargetDialog } from "./dialogs/TargetDialog.tsx";
 import { MainScreen } from "./MainScreen.tsx";
 import { Toast } from "./parts/controls.tsx";
 import { usePlanner } from "./usePlanner.ts";
+import { useUpdate } from "./useUpdate.ts";
 import s from "./App.module.css";
 
 type Open = "target" | "build" | "base" | "profile";
@@ -29,6 +30,7 @@ export function App() {
   const [stats, setStats] = useState<SwarmStats | null>(null);
   const p = usePlanner(open === "profile");
   const { subject, profile } = p;
+  const update = useUpdate();
   const close = (): void => {
     setOpen(null);
     setCode(undefined);
@@ -65,7 +67,7 @@ export function App() {
         onPaste={take} onFresh={() => setOpen("base")} onImport={() => setOpen("build")} onProfile={() => setOpen("profile")}
         {...(subject ? { onTarget: () => setOpen("target") } : {})} onRemoveTarget={p.removeTarget}
         onStash={(name, n) => p.changeProfile(name === SPARE_BASE && subject ? { ...profile, bases: withCount(profile.bases, subject.base.id, n) } : { ...profile, counts: withCount(profile.counts, name, n) })}
-        {...(showSpeed ? { onStats: setStats } : {})}
+        {...(update ? { onUpdate: update } : {})} {...(showSpeed ? { onStats: setStats } : {})}
       />
       {open === "target" && subject && p.families && (
         <TargetDialog base={subject.base.name} families={p.families} ilvl={subject.ilvl} musts={p.musts} onClose={close} onSave={(m) => { p.setTarget(m); close(); }} />

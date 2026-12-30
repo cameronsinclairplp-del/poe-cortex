@@ -93,3 +93,11 @@
   margin: 0;
   color: var(--text-muted);
 }
+
+@media (pointer: coarse) {
+  .family,
+  .tier {
+    align-content: center;
+    min-height: 40px;
+  }
+}

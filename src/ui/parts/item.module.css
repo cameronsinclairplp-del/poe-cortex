@@ -156,3 +156,19 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-5);
 }
+
+@media (pointer: coarse) {
+  .pasteBox {
+    font-size: 16px;
+  }
+  .compact {
+    height: 40px;
+  }
+  .pick {
+    min-height: 40px;
+  }
+  .remove {
+    width: 40px;
+    height: 40px;
+  }
+}
