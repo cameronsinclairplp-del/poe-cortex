@@ -4,12 +4,12 @@
 // soon as it exists; the simulation, the rival methods and the checks come after it.
 
 import { craftedTier, type Held } from "../engine/craft.ts";
-import { resonatorFor } from "../engine/fossil.ts";
+import { fossilsFor, RESONATORS, resonatorFor } from "../engine/fossil.ts";
 import { buildPool } from "../engine/pool.ts";
 import type { PoolFile, SimplePick, Target } from "../engine/types.ts";
 import { BUILDERS, packState, type Answer, type BuilderId, type CurvePoint, type LockCode, type Need, type SolveEvent } from "../stream/events.ts";
 import { buildGraph, MAX_STATES, type Graph } from "./graph.ts";
-import { Model, SPARE_BASE, TargetError } from "./model.ts";
+import { MAX_FOSSILS, Model, SPARE_BASE, TargetError } from "./model.ts";
 import { builderMay, solveGraph, visits, type Costs, type Solution } from "./policy.ts";
 import { rollout, type Rollout, type SampledPath } from "./rollout.ts";
 import { routeSteps } from "./route.ts";
@@ -93,9 +93,11 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   send({ kind: "origin", state: 0 });
   const off = new Set(req.off ?? []);
   const costs: Costs = { of: (n) => (off.has(n) ? Infinity : (req.weights[n] ?? 1)), click: CLICK[req.patience] };
-  const working = reportTables(g, costs, req.methodsOff ?? [], send);
+  // With every fossil or every resonator switched off there is no mix to work out, and that is why.
+  const barred = [fossilsFor(file).map((f) => f.name), RESONATORS.slice(0, MAX_FOSSILS)].some((names) => names.every((n) => off.has(n)));
+  const working = reportTables(g, costs, [...(req.methodsOff ?? []), ...(barred ? (["fossil"] as const) : [])], send);
 
-  const fossils = model.bestFossils();
+  const fossils = g.finished[0] ? null : model.bestFossils();
   if (fossils) {
     send({
       kind: "fossils", chaos: fossils.chaos,
@@ -172,7 +174,9 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
       const v = own.value[0]!;
       const played = plan && playMethod(g, role, g.codes.length > BIG ? [costs] : [costs, plan.weights], 0, stash, { seed, crafts });
       return {
-        method: METHOD[role], role, times: v === Infinity || !sure ? null : v / V, chance: played?.score.chance ?? null, plan: played,
+        method: METHOD[role], role, times: v === Infinity || !sure ? null : v / V, plan: played,
+        // What the moves common to all would manage is not this method's doing.
+        chance: played ? (hasFor(g, role, stash) ? played.score.chance : 0) : null,
         uses: v === Infinity ? "Not sure to finish on its own" : usesText(averageUse(g, own), costs),
       };
     });
@@ -265,6 +269,10 @@ interface Rival {
   uses: string;
   plan: Plan | null;
 }
+
+/** Whether the stash holds everything for at least one of this method's own moves. */
+const hasFor = (g: Graph, role: BuilderId, stash: Stash): boolean =>
+  g.kinds.some((m) => m.builder === role && m.variants.some((v) => Object.entries(v.uses).every(([n, k]) => (stash[n] ?? 0) >= k)));
 
 /** Two chances nearer than this could be luck. */
 const noise = (a: Plan, b: Plan): number => 2 * Math.hypot(a.score.noise, b.score.noise);

@@ -155,6 +155,10 @@ export const MAX_FOSSILS = 3;
 const BEST_MIXES = 4;
 /** How many mixes to build the next size up from. */
 const MIXES_ON = 8;
+/** How many of the likeliest by a rough score are scored exactly, for each way of ranking them. */
+const SCORED = 12;
+/** Junk weights this close count as one, in a rough score. */
+const ROUGH = 1.6;
 /** How much likelier a bigger mix has to be before it is worth naming. */
 const WORTH_IT = 1.05;
 
@@ -533,7 +537,7 @@ export class Model {
     const out: [number, number][] = [];
     const next = { ...s, rarity };
     this.options.forEach((o, i) => {
-      if (s.st[i] !== ABSENT || !(o.side === "prefix" ? openP : openS)) return;
+      if (s.st[i] !== ABSENT || !(o.side === "prefix" ? openP : openS) || this.#acrossFrom(s, o)) return;
       for (const [w, to] of [[view.ok[i]!, OK], [view.low[i]!, LOW]] as const) {
         if (w <= 0) continue;
         const st = s.st.slice();
@@ -546,6 +550,11 @@ export class Model {
     return this.#collect(out);
   }
 
+  /** Whether this mod's group is on the item already, on the other side. A few groups are on both. */
+  #acrossFrom(s: State, o: { side: Side; group: string }): boolean {
+    return this.options.some((x, i) => x.group === o.group && x.side !== o.side && s.st[i] !== ABSENT);
+  }
+
   #draw(s: State, view: View, v: number, openP: boolean, openS: boolean): Draw {
     const known = { prefix: 0, suffix: 0 };
     const wanted = { prefix: 0, suffix: 0 };
@@ -556,7 +565,8 @@ export class Model {
     if (s.cs) block("suffix", this.#fillers.suffix?.groups ?? []);
     if (s.own && this.#fixed) for (const side of ["prefix", "suffix"] as const) this.#fixed.junk[side].forEach((g) => block(side, g));
     this.options.forEach((o, i) => {
-      if (s.st[i] === ABSENT) wanted[o.side] += view.ok[i]! + view.low[i]!;
+      if (s.st[i] !== ABSENT) block(o.side === "prefix" ? "suffix" : "prefix", [o.group]);
+      else if (!this.#acrossFrom(s, o)) wanted[o.side] += view.ok[i]! + view.low[i]!;
     });
     const d: Draw = { each: 0, junkP: 0, junkS: 0 };
     for (const a of this.#blocks("prefix", s.jp, v)) {
@@ -625,8 +635,8 @@ export class Model {
     return this.#collect(out);
   }
 
-  /** Everything one full roll can give, with the chance of each. */
-  #rolled(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1, mix: readonly FossilRecord[]): Rolled[] {
+  /** Everything one full roll can give, with the chance of each. `rough` lumps junk of about the same weight. */
+  #rolled(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1, mix: readonly FossilRecord[], rough = false): Rolled[] {
     const fixed = own ? this.#fixed : null;
     const held = fixed ? this.#fixedGroups() : new Set<string>();
     const keptOn = (side: Side): number => (fixed ? fixed.junk[side].length + this.options.filter((o, i) => o.side === side && fixed.st[i] !== ABSENT).length : 0);
@@ -642,19 +652,27 @@ export class Model {
       const tier = buildPool(this.#input.file, this.#input.base, 1000).pool.find((x) => x.id === m.id)?.tier ?? null;
       forced = { side: m.side, group, option, to: option >= 0 && this.#reaches(this.options[option]!, m.type, tier) ? OK : LOW };
     }
+    // A group that both sides can roll still comes once an item, so each side has to know of the other's.
+    const groupsOn = (side: Side): Set<string> => new Set([...view.junk[side].keys(), ...this.options.flatMap((o, i) => (o.side === side && view.ok[i]! + view.low[i]! > 0 ? [o.group] : []))]);
+    const suffixes = groupsOn("suffix");
+    const both = [...groupsOn("prefix")].filter((g) => suffixes.has(g));
+    const linkOf = (g: string): number => (both.includes(g) ? 1 << both.indexOf(g) : 0);
     const start = (side: Side) => {
-      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.option !== i && !held.has(o.group) ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]! }] : []));
-      const classes = new Map<number, JunkClass>();
+      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.group !== o.group && !held.has(o.group) ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]!, link: linkOf(o.group) }] : []));
+      const classes = new Map<string | number, JunkClass>();
       for (const [g, weight] of view.junk[side]) {
-        if ((forced?.side === side && forced.group === g) || held.has(g)) continue;
-        const c = classes.get(weight);
-        if (c) c.count++;
-        else classes.set(weight, { weight, count: 1 });
+        if (forced?.group === g || held.has(g)) continue;
+        const link = linkOf(g);
+        const key = link > 0 ? g : rough ? Math.round(Math.log(weight) / Math.log(ROUGH)) : weight;
+        const c = classes.get(key);
+        // The average, so the side's total stays exact.
+        if (c) c.weight = (c.weight * c.count + weight) / ++c.count;
+        else classes.set(key, { weight, count: 1, link });
       }
       const junk = [...classes.values()];
       const room = Math.max(0, slots - keptOn(side) - (forced?.side === side ? 1 : 0));
       const total = wanted.reduce((a, w) => a + w.weight, 0) + junk.reduce((a, c) => a + c.weight * c.count, 0);
-      const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}`)}|${junk.map((c) => `${c.weight}x${c.count}`)}`;
+      const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}:${w.link}`)}|${junk.map((c) => `${c.weight}x${c.count}:${c.link}`)}`;
       let shapes = this.#shapes.get(key);
       if (!shapes) this.#shapes.set(key, (shapes = sideShapes(wanted, junk, room)));
       return { shapes, total, room };
@@ -695,32 +713,43 @@ export class Model {
     const off = new Set(this.#input.off ?? []);
     const held = new Set(this.#input.fossilsHeld ?? []);
     const all = fossilsFor(this.#input.file).filter((f) => !off.has(f.name));
-    const plain = this.#scoreMix([]);
+    const mine = all.filter((f) => held.has(f.name));
     const keep = new Map<string, FossilRecord[]>();
-    const search = (from: readonly FossilRecord[], floor: MixScore): void => {
+    type Tried = { mix: FossilRecord[]; score: MixScore };
+    const search = (from: readonly FossilRecord[], own: 0 | 1, floor: MixScore, every: boolean): void => {
       let base: FossilRecord[][] = [[]];
       for (let size = 1; size <= MAX_FOSSILS; size++) {
         const seen = new Set<string>();
-        const tried = base.flatMap((mix) => from.flatMap((f) => {
+        const tried = base.flatMap((mix) => from.flatMap((f): Tried[] => {
           const next = [...mix, f].sort((a, b) => all.indexOf(a) - all.indexOf(b));
           const name = mixName(next);
           if (mix.some((x) => !canShare(x, f)) || seen.has(name)) return [];
           seen.add(name);
-          return [{ mix: next, score: this.#scoreMix(next) }];
+          return [{ mix: next, score: this.#scoreMix(next, own, true) }];
         }));
-        const best = (by: keyof MixScore, n: number) => [...tried].sort((a, b) => b.score[by] - a.score[by]).slice(0, n);
+        const best = (of: readonly Tried[], by: keyof MixScore, n: number): Tried[] => [...of].sort((a, b) => b.score[by] - a.score[by]).slice(0, n);
+        const exact = [...new Set((["done", "near", "wanted"] as const).flatMap((by) => best(tried, by, SCORED)))]
+          .map(({ mix }): Tried => ({ mix, score: this.#scoreMix(mix, own) }));
+        // Fossils in the stash run out, so the best mix is not enough: each of them needs one of its
+        // own, and there has to be a way to use them side by side.
+        const cover = every ? [...from.flatMap((f) => best(tried.filter((t) => t.mix.includes(f)), "done", 1)), ...apart(best(tried, "done", tried.length))] : [];
         // Even with this size switched off, the next one is built on it.
-        if (!off.has(resonatorFor(size))) for (const by of ["done", "near", "wanted"] as const) {
-          for (const t of best(by, BEST_MIXES)) if (t.score[by] > floor[by] * (1 + 1e-9)) keep.set(mixName(t.mix), t.mix);
+        if (!off.has(resonatorFor(size))) {
+          for (const by of ["done", "near", "wanted"] as const) {
+            for (const t of best(exact, by, BEST_MIXES)) if (t.score[by] > floor[by] * (1 + 1e-9)) keep.set(mixName(t.mix), t.mix);
+          }
+          for (const t of cover) if (t.score.wanted > 0) keep.set(mixName(t.mix), t.mix);
         }
-        base = [...new Set([...best("done", MIXES_ON), ...best("near", MIXES_ON)].map((t) => t.mix))];
+        base = [...new Set([...best(exact, "done", MIXES_ON), ...best(exact, "near", MIXES_ON), ...cover].map((t) => t.mix))];
       }
     };
-    // One to go and find has to beat a plain chaos orb at something.
-    search(all, plain);
-    const mine = all.filter((f) => held.has(f.name));
-    // One already in the stash is another try, however poor.
-    if (mine.length > 0) search(mine, { done: 0, near: 0, wanted: 0 });
+    // What suits a fresh roll need not suit an item with a fractured mod on it.
+    for (const own of this.#fixed && this.#allow.has("fractured-reroll") ? ([0, 1] as const) : ([0] as const)) {
+      // One to go and find has to beat a plain chaos orb at something.
+      search(all, own, this.#scoreMix([], own), false);
+      // One already in the stash is another try, however poor.
+      if (mine.length > 0) search(mine, own, { done: 0, near: 0, wanted: 0 }, true);
+    }
     return [...keep.values()];
   }
 
@@ -740,9 +769,9 @@ export class Model {
     return best.length > 0 ? { chaos, best } : null;
   }
 
-  #scoreMix(mix: readonly FossilRecord[], own: 0 | 1 = 0): MixScore {
+  #scoreMix(mix: readonly FossilRecord[], own: 0 | 1 = 0, rough = false): MixScore {
     const s: MixScore = { done: 0, near: 0, wanted: 0 };
-    for (const r of this.#rolled(2, undefined, own, mix)) {
+    for (const r of this.#rolled(2, undefined, own, mix, rough)) {
       const on = this.#needs.map((n) => Math.min(n.k, n.options.filter((i) => isOk(r.st[i]!)).length));
       const got = on.reduce((a, b) => a + b, 0);
       s.wanted += r.p * got;
@@ -916,6 +945,16 @@ interface MixScore {
 }
 
 const mixName = (mix: readonly FossilRecord[]): string => mix.map((f) => f.name).join(" + ");
+
+/** The best mixes that have no fossil in common, best first. */
+const apart = <T extends { mix: readonly FossilRecord[] }>(ranked: readonly T[]): T[] => {
+  const used = new Set<FossilRecord>();
+  return ranked.filter((t) => {
+    if (t.mix.some((f) => used.has(f))) return false;
+    t.mix.forEach((f) => used.add(f));
+    return true;
+  });
+};
 
 const mixVariant = (mix: readonly FossilRecord[]): Variant => ({
   id: mixName(mix), uses: { ...Object.fromEntries(mix.map((f) => [f.name, 1])), [resonatorFor(mix.length)]: 1 },

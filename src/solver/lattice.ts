@@ -16,45 +16,51 @@ export interface SideShape {
   junk: number;
   /** Weight that can no longer be drawn, because its group is on the item. */
   blocked: number;
-  next: { to: number; weight: number }[];
+  /** Bit per group on this side that the other side can roll too. */
+  links: number;
+  next: { to: number; weight: number; link: number }[];
 }
 
 export interface JunkClass {
   weight: number;
   /** How many groups have this weight. */
   count: number;
+  /** Its bit, for a single group that the other side can roll too. No group comes twice on an item. */
+  link?: number;
 }
 
-export function sideShapes(wanted: readonly { bit: number; weight: number }[], junk: readonly JunkClass[], slots: number): SideShape[] {
+export function sideShapes(wanted: readonly { bit: number; weight: number; link?: number }[], junk: readonly JunkClass[], slots: number): SideShape[] {
   const shapes: SideShape[] = [];
   const index = new Map<string, number>();
   const used: number[][] = [];
-  const add = (n: number, mask: number, counts: number[], blocked: number, junkN: number): number => {
+  const add = (n: number, mask: number, counts: number[], blocked: number, junkN: number, links: number): number => {
     const key = `${mask}|${counts.join()}`;
     let at = index.get(key);
     if (at === undefined) {
       at = shapes.length;
       index.set(key, at);
-      shapes.push({ n, mask, junk: junkN, blocked, next: [] });
+      shapes.push({ n, mask, junk: junkN, blocked, links, next: [] });
       used.push(counts);
     }
     return at;
   };
-  add(0, 0, junk.map(() => 0), 0, 0);
+  add(0, 0, junk.map(() => 0), 0, 0, 0);
   // Breadth first, so shapes come out in order of n.
   for (let i = 0; i < shapes.length; i++) {
     const s = shapes[i]!;
     if (s.n >= slots) continue;
     for (const w of wanted) {
       if (s.mask & w.bit || w.weight <= 0) continue;
-      s.next.push({ to: add(s.n + 1, s.mask | w.bit, used[i]!, s.blocked + w.weight, s.junk), weight: w.weight });
+      const link = w.link ?? 0;
+      s.next.push({ to: add(s.n + 1, s.mask | w.bit, used[i]!, s.blocked + w.weight, s.junk, s.links | link), weight: w.weight, link });
     }
     junk.forEach((c, k) => {
       const left = c.count - used[i]![k]!;
       if (left <= 0 || c.weight <= 0) return;
       const counts = used[i]!.slice();
       counts[k]!++;
-      s.next.push({ to: add(s.n + 1, s.mask, counts, s.blocked + c.weight, s.junk + 1), weight: left * c.weight });
+      const link = c.link ?? 0;
+      s.next.push({ to: add(s.n + 1, s.mask, counts, s.blocked + c.weight, s.junk + 1, s.links | link), weight: left * c.weight, link });
     });
   }
   return shapes;
@@ -67,6 +73,9 @@ export interface SideStart {
   /** Mods this side takes before it is full, after what is already on it. */
   room: number;
 }
+
+/** Weight this side loses to groups already on the other. */
+const lost = (from: SideShape, links: number): number => (links === 0 ? 0 : from.next.reduce((a, x) => a + (x.link & links ? x.weight : 0), 0));
 
 export interface FillResult {
   /** prefix mask, prefix junk, suffix mask, suffix junk, chance. */
@@ -110,7 +119,7 @@ export function fill(prefix: SideStart, suffix: SideStart, counts: ReadonlyArray
       const a = P[i]!;
       if (a.n > prefix.room) continue;
       const openP = a.n < prefix.room;
-      const leftP = openP ? prefix.total - a.blocked : 0;
+      const plainP = openP ? prefix.total - a.blocked : 0;
       for (let j = 0; j < J; j++) {
         const b = S[j]!;
         if (b.n > t - a.n) break;
@@ -118,7 +127,8 @@ export function fill(prefix: SideStart, suffix: SideStart, counts: ReadonlyArray
         const m = mass[i * J + j]!;
         if (m === 0) continue;
         const openS = b.n < suffix.room;
-        const leftS = openS ? suffix.total - b.blocked : 0;
+        const leftP = openP ? plainP - lost(a, b.links) : 0;
+        const leftS = openS ? suffix.total - b.blocked - lost(b, a.links) : 0;
         const all = (openP && a.next.length ? leftP : 0) + (openS && b.next.length ? leftS : 0);
         if (all <= 1e-9 || t === stopAt.length - 1) {
           emit(i, j, m * stopFrom[t]!);
@@ -126,8 +136,8 @@ export function fill(prefix: SideStart, suffix: SideStart, counts: ReadonlyArray
         }
         emit(i, j, m * stopAt[t]!);
         const f = m / all;
-        if (openP) for (const x of a.next) mass[x.to * J + j]! += f * x.weight;
-        if (openS) for (const x of b.next) mass[i * J + x.to]! += f * x.weight;
+        if (openP) for (const x of a.next) if (!(x.link & b.links)) mass[x.to * J + j]! += f * x.weight;
+        if (openS) for (const x of b.next) if (!(x.link & a.links)) mass[i * J + x.to]! += f * x.weight;
       }
     }
   }

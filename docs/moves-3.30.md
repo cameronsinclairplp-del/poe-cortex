@@ -43,7 +43,7 @@ Written 31/12/2026 for version 1.1. The code is `src/engine/fossil.ts`.
 
 **Left out, 9 of 25:** Opulent, Faceted, Bloodstained, Hollow, Fractured, Glyphic, Tangled, Sanctified and Gilded. Each does something besides change weights, such as adding a corrupted mod, a socketed-gem mod or a split, and none of that is confirmed here. The other 16 are on.
 
-**Which mixes the solver tries.** Every allowed set of one, two or three fossils is scored for the target by the chance that one roll finishes it. The best few of each size go into the solve, along with the best that the stash can make.
+**Which mixes the solver tries.** Every allowed set of one, two or three fossils is scored for the target by the chance that one roll finishes it. The best few of each size go into the solve. For fossils in the stash, so do the best mix with each one in it and a set of mixes that share none, because fossils run out.
 
 ## Off, and what each waits on
 
@@ -93,4 +93,4 @@ Items refused outright, with the reason shown: unique, corrupted, mirrored, infl
 
 ## One approximation
 
-A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. It does not show from a fresh base. From a part-built or fractured item the adversarial review found the solved average up to 1.7% off what real items cost, well inside the 5% allowed against Craft of Exile.
+A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. It does not show from a fresh base. From a part-built or fractured item the adversarial review found the solved average up to 1.7% off what real items cost, well inside the 5% allowed against Craft of Exile. Fossils stretch it further, because the junk they leave is not the usual junk and the state does not remember which roll it came from: on a Crystal Belt rolled with three fossils and then exalted, 1.047% against 0.989% on real rolls.

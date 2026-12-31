@@ -29,7 +29,7 @@ Cameron's call, 31/12/2026: fossils, sourced from Delve because the league is so
 
 **Proved:**
 
-- 446 tests passed, parity included. Typecheck and build are clean.
+- 454 tests passed, parity included. Typecheck and build are clean.
 - Fossil odds match Craft of Exile on six readings (`docs/moves-3.30.md`, "Fossils"), and the exact tables match real rolls in the engine within 1.7 sigma.
 - What they are worth, on a plate at item level 73 for life and two resistances: 20 Chaos Orbs alone finish 22.6% of the time. With 12 Pristine and Prismatic pairs as well, 33.5%.
 - Checked in the browser on a phone width and at 1440 wide, no sideways scroll and no console errors.
@@ -40,7 +40,16 @@ Cameron's call, 31/12/2026: fossils, sourced from Delve because the league is so
 - With no counts entered, the route weighs scarcity by trade prices, which makes fossils look dearer than they are to someone who Delves. Counts fix it.
 - The one-tap targets are plain good early asks, picked by hand. They are not taken from a build.
 
-**Adversarial review:** running.
+**Adversarial review:** one, by a fresh agent told to break the solver change. It reproduced six faults. Four are fixed outright, each with a test in `test/solver/fossilReview.test.ts`:
+
+- More fossils in the stash could lower the chance, from 93% to 71% on one belt, because only the few best mixes were kept and the kind held most of was dropped. Every fossil in the stash now has a mix of its own at each size, and there is always a set of mixes that share no fossil.
+- Life regeneration for minions is both a prefix and a suffix on the Ghastly Eye, and the odds let both land. They were up to a sixth too high with Pristine. No group comes twice now.
+- On a fractured item, with that switch on, mixes were picked as if nothing were fractured.
+- Labels: fossils that were switched off read "Nothing it can do", a finished item was still told which fossils to look for, and a method with none of its own currency in the stash was given a chance that alchemy had earned.
+
+Two are eased, not closed. Set-up was slow on rings, wands and staves; it is about three times quicker, and the slowest of the random targets took 1.1 seconds on a busy machine. An exalt straight after a fossil roll still assumes ordinary junk on the item ("One approximation" in `docs/moves-3.30.md`).
+
+After the fixes, the reviewer's own comparison was run again: 286 random targets and 188 fractured items against every possible mix, and none had a mix more than 2% better than the one named.
 
 ## Milestone 8
 
