@@ -53,7 +53,7 @@ export function TargetDialog({ base, families, ilvl, musts, onSave, onClose }: T
               <p class={s.hint}>Open a mod, then choose the lowest tier you will take. Up to {MAX_PICKS} must-haves.</p>
               {quick.length > 0 && (
                 <div class={s.quick}>
-                  <h3 class={s.subhead}>Or start from one of these</h3>
+                  <p class={s.hint}>Or start from one of these, then change what you like.</p>
                   {quick.map((q) => (
                     <Button key={q.name} onClick={() => setDraft(q.musts)}>
                       {q.name}

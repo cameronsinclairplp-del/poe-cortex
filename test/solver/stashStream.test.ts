@@ -95,6 +95,15 @@ describe("counts not entered, or not enough", () => {
     expect(foldEvents(e).crew.quartermaster.line).toMatch(/^Needs your count/);
   });
 
+  it("says to repeat a step only while it lasts, when there may not be enough", () => {
+    const none = Object.fromEntries(Object.keys(stash).map((k) => [k, 0]));
+    const repeats = (chaos: number) =>
+      foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { methodsOff: ["essence", "fossil"], stash: { ...none, [Y]: 1, [C]: chaos } }))
+        .answer!.route.flatMap((r) => r.outcomes.map((o) => o.then)).filter((t) => t.startsWith("Do it again"));
+    expect(repeats(3)).toEqual(["Do it again while you have one"]);
+    expect(repeats(90_000)).toEqual(["Do it again"]);
+  });
+
   it("says so when the stash cannot finish, and still shows the route", () => {
     const none = Object.fromEntries(Object.keys(stash).map((k) => [k, 0]));
     const { answer } = foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { stash: none }));

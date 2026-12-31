@@ -150,7 +150,7 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
       return;
     }
     Object.assign(answer, firstMove(g, p.route, words, model, "The best route found for what you have"));
-    answer.route = routeSteps(g, p.route, visits(g, p.route, 0), 0, words);
+    answer.route = routeSteps(g, p.route, visits(g, p.route, 0), 0, words, stash);
   };
   if (V > 0 && unasked.length === 0 && (counted || sure) && req.stash) {
     plan = planStash(g, costs, 0, stash, {
@@ -348,7 +348,7 @@ function reportTables(g: Graph, costs: Costs, methodsOff: readonly BuilderId[], 
     if (!t.shared || m.kind === "bench") continue;
     let hit = 0;
     for (let i = 0; i < t.to.length; i++) if (g.finished[t.to[i]!]) hit += t.chance[i]!;
-    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: m.kind === "fossil" ? m.variants[0]!.id : Object.keys(m.variants[0]!.uses)[0]! });
+    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: m.kind === "fossil" ? m.variants[0]!.id.replaceAll(" Fossil", "") : Object.keys(m.variants[0]!.uses)[0]! });
   }
   for (const role of BUILDERS) {
     const n = tables.get(role)!.size;

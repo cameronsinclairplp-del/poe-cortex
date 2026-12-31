@@ -109,7 +109,9 @@
   line-height: 20px;
 }
 .then {
+  max-width: 17ch;
   color: var(--text);
+  text-align: right;
 }
 .finished {
   color: var(--success);

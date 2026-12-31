@@ -84,8 +84,12 @@
   text-align: left;
   white-space: normal;
 }
+.part {
+  margin-bottom: var(--space-4);
+}
 .part .name {
   margin: 0;
+  font: var(--type-base);
 }
 .needs .against th,
 .needs .against td {

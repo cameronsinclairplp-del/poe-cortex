@@ -44,10 +44,13 @@ export function MainScreen(p: MainScreenProps) {
   const now = p.player.now.value;
   const show = p.player.show.value;
   const [pane, setPane] = useState<"route" | "methods">("route");
+  const [list, setList] = useState<"needs" | "fossils">("needs");
   const main = now.needs.find((n) => n.ingredient === now.curveOf);
   const have = p.stash.find((r) => r.ingredient === now.curveOf)?.have ?? main?.have ?? null;
   // The needs table follows the counts typed in, not the ones the solve began with.
   const needs = now.needs.map((n) => ({ ...n, have: p.stash.find((r) => r.ingredient === n.ingredient)?.have ?? n.have }));
+  // Not every target has fossils that help, so the switch can point at nothing.
+  const fossils = list === "fossils" ? now.fossils : null;
   const failed = now.phase === "error";
   const waiting = failed ? "No route: the solve stopped" : now.phase === "empty" ? (p.item ? "Pick a target to see the best next step" : "The best next step shows here once there is an item and a target") : "Working out the best next step";
 
@@ -123,14 +126,21 @@ export function MainScreen(p: MainScreenProps) {
           <Panel label={now.curveOf ? `Your odds, by ${now.curveOf} used` : "Your odds"} class={s.fill}>
             <OddsCurve points={now.curve} of={now.curveOf} typical={main?.typical ?? null} ninety={main?.ninety ?? null} have={have} />
           </Panel>
-          <Panel label="What you will need" scrolls={needs.length > 0} empty={needs.length === 0 ? "Typical use, what you are short, and where to get it" : undefined}>
-            <NeedsTable needs={needs} />
-            {now.fossils && (
-              <>
-                <h3 class={s.subhead}>Fossils to look for</h3>
-                <FossilTable chaos={now.fossils.chaos} best={now.fossils.best} />
-              </>
-            )}
+          <Panel
+            label={fossils ? "Fossils to look for" : "What you will need"} scrolls={needs.length > 0} empty={needs.length === 0 ? "Typical use, what you are short, and where to get it" : undefined}
+            readout={
+              now.fossils && needs.length > 0 && (
+                <SegmentedControl
+                  label="Show" value={list} onChange={setList}
+                  options={[
+                    { value: "needs", label: "Needs" },
+                    { value: "fossils", label: "Fossils" },
+                  ]}
+                />
+              )
+            }
+          >
+            {fossils ? <FossilTable chaos={fossils.chaos} best={fossils.best} /> : <NeedsTable needs={needs} />}
           </Panel>
         </div>
       </main>

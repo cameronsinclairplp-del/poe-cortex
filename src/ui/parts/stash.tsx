@@ -70,6 +70,13 @@ export function FossilTable({ chaos, best }: { chaos: number; best: readonly Fos
             </th>
           </tr>
         </thead>
+        <tbody>
+          <tr class={s.against}>
+            <th scope="row">A Chaos Orb, to compare</th>
+            <td>{chanceText(chaos)}</td>
+            <td />
+          </tr>
+        </tbody>
         {best.map((b, i) => {
           const name = list(b.fossils.map((f) => f.replace(/ Fossil$/, "")));
           return (
@@ -99,13 +106,6 @@ export function FossilTable({ chaos, best }: { chaos: number; best: readonly Fos
             </tbody>
           );
         })}
-        <tbody>
-          <tr class={s.against}>
-            <th scope="row">A Chaos Orb, to compare</th>
-            <td>{chanceText(chaos)}</td>
-            <td />
-          </tr>
-        </tbody>
     </table>
   );
 }

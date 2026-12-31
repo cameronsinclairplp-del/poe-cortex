@@ -64,7 +64,7 @@ export function BaseDialog({ ilvl: first, mapTier, onUse, onClose }: BaseDialogP
         {!several && <SearchField first label="Search bases" value={query} onChange={setQuery} />}
         <NumberField label="Item level" value={ilvl} onChange={setIlvl} {...(bad ? { invalid: bad } : {})} />
       </div>
-      {!bad && <p class={ilvl! > mapLevel(mapTier) ? s.warn : s.hint}>{reach(ilvl!, mapTier)}</p>}
+      {!bad && <p class={ilvl! > mapLevel(mapTier) ? s.warn : s.reach}>{reach(ilvl!, mapTier)}</p>}
       <ul class={s.items}>
         {several
           ? several.bases.map((b) => (
