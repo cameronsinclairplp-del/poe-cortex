@@ -38,7 +38,58 @@
     }
   ],
   "fossils_read": "31/12/2026",
+  "fossils_note": "Pristine blocks every armour mod, which leaves this plate too few prefixes for a full item about one roll in twelve. There the Calculator reads low: it gives 6.923% for Pristine and life T1 where the Simulator gives 7.792%, and 10.657% for all three and fire T1 where the Simulator gives 11.502%. The Simulator rolls real items, so those two are held to it. Readings the Calculator gave and we do not match within 5%: Pristine with Prismatic 0.506%, Pristine with Scorched 0.798%, all three 0.802% (each life T1 and fire T1), and Scorched alone 0.446%, which is 5% under ours.",
   "fossils": [
+    {
+      "id": "astral-prismatic-scorched-life1-fire1",
+      "base": "Astral Plate", "ilvl": 86,
+      "method": {"kind": "fossil", "fossils": ["Prismatic Fossil", "Scorched Fossil"]},
+      "target": [
+        {"group": "IncreasedLife", "side": "prefix", "minTier": 1},
+        {"group": "FireResistance", "side": "suffix", "minTier": 1}
+      ],
+      "coe_setup": "Astral Plate ilvl 86, Fossils: Prismatic and Scorched. Target: maximum Life T1 AND Fire Resistance T1. The page gives Fire Resistance T1 a weight of 16,000 from 1,000, so two boosts add. Low p: 2M rolls.",
+      "sims": 2000000,
+      "coe_p": 0.00424
+    },
+    {
+      "id": "ghastly-bound-life2-minionspeed",
+      "base": "Ghastly Eye Jewel", "ilvl": 86,
+      "method": {"kind": "fossil", "fossils": ["Bound Fossil"]},
+      "target": [
+        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
+        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
+      ],
+      "coe_setup": "Ghastly Eye Jewel ilvl 86, Fossils: Bound. Target: maximum Life T1 or T2 AND Minions have (4-6)% increased Attack and Cast Speed. The page prints 0.140% and 1 in 712; the second is the finer figure.",
+      "sims": 4000000,
+      "coe_p": 0.001404
+    },
+    {
+      "id": "ghastly-bound-pristine-life2-minionspeed",
+      "base": "Ghastly Eye Jewel", "ilvl": 86,
+      "method": {"kind": "fossil", "fossils": ["Bound Fossil", "Pristine Fossil"]},
+      "target": [
+        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
+        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
+      ],
+      "coe_setup": "As above with Pristine as well. Minion life regeneration, which both boost, shows 20 times its weight.",
+      "sims": 2000000,
+      "coe_p": 0.0073
+    },
+    {
+      "id": "ghastly-serrated-life2-minionspeed",
+      "base": "Ghastly Eye Jewel", "ilvl": 86,
+      "method": {"kind": "fossil", "fossils": ["Serrated Fossil"]},
+      "target": [
+        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
+        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
+      ],
+      "coe_setup": "Fossils: Serrated. The minion speed mod is both attack and caster, and its weight goes from 800 to 1,200: 10 times 0.15.",
+      "sims": 2000000,
+      "coe_p": 0.00271
+    }
+  ],
+  "fossils_simulated": [
     {
       "id": "astral-pristine-life1",
       "base": "Astral Plate", "ilvl": 86,
@@ -46,80 +97,20 @@
       "target": [
         {"group": "IncreasedLife", "side": "prefix", "minTier": 1}
       ],
-      "coe_setup": "Astral Plate ilvl 86, Fossils: Pristine. Target: maximum Life T1.",
-      "coe_p": 0.06923
+      "coe_setup": "Simulator, Sun Plate ilvl 100 (the same pool), Fossils: Pristine. Target: maximum Life T1. 1,363 of 17,492.",
+      "coe_p": 0.077921,
+      "coe_rolls": 17492
     },
     {
-      "id": "astral-pristine-prismatic-life1-fire1",
-      "base": "Astral Plate", "ilvl": 86,
-      "method": {"kind": "fossil", "fossils": ["Pristine Fossil", "Prismatic Fossil"]},
-      "sims": 2000000,
-      "target": [
-        {"group": "IncreasedLife", "side": "prefix", "minTier": 1},
-        {"group": "FireResistance", "side": "suffix", "minTier": 1}
-      ],
-      "coe_setup": "Fossils: Pristine and Prismatic. Target: maximum Life T1 AND Fire Resistance T1. Low p: 2M rolls.",
-      "coe_p": 0.00506
-    },
-    {
-      "id": "astral-pristine-scorched-life1-fire1",
-      "base": "Astral Plate", "ilvl": 86,
-      "method": {"kind": "fossil", "fossils": ["Pristine Fossil", "Scorched Fossil"]},
-      "sims": 2000000,
-      "target": [
-        {"group": "IncreasedLife", "side": "prefix", "minTier": 1},
-        {"group": "FireResistance", "side": "suffix", "minTier": 1}
-      ],
-      "coe_setup": "As above with Scorched in place of Prismatic.",
-      "coe_p": 0.00798
-    },
-    {
-      "id": "astral-pristine-prismatic-scorched-life1-fire1",
+      "id": "astral-pristine-prismatic-scorched-fire1",
       "base": "Astral Plate", "ilvl": 86,
       "method": {"kind": "fossil", "fossils": ["Pristine Fossil", "Prismatic Fossil", "Scorched Fossil"]},
-      "sims": 2000000,
       "target": [
-        {"group": "IncreasedLife", "side": "prefix", "minTier": 1},
         {"group": "FireResistance", "side": "suffix", "minTier": 1}
       ],
-      "coe_setup": "All three. This is the one that shows two boosts adding: the page gives Fire Resistance T1 a weight of 16,000 from 1,000.",
-      "coe_p": 0.00802
-    },
-    {
-      "id": "ghastly-bound-life2-minionspeed",
-      "base": "Ghastly Eye Jewel", "ilvl": 86,
-      "method": {"kind": "fossil", "fossils": ["Bound Fossil"]},
-      "sims": 4000000,
-      "target": [
-        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
-        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
-      ],
-      "coe_setup": "Ghastly Eye Jewel ilvl 86, Fossils: Bound. Target: maximum Life T1 or T2 AND Minions have (4-6)% increased Attack and Cast Speed. The page prints 0.140% and 1 in 712; the second is the finer figure.",
-      "coe_p": 0.001404
-    },
-    {
-      "id": "ghastly-bound-pristine-life2-minionspeed",
-      "base": "Ghastly Eye Jewel", "ilvl": 86,
-      "method": {"kind": "fossil", "fossils": ["Bound Fossil", "Pristine Fossil"]},
-      "sims": 2000000,
-      "target": [
-        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
-        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
-      ],
-      "coe_setup": "As above with Pristine as well. Minion life regeneration, which both boost, shows 20 times its weight.",
-      "coe_p": 0.0073
-    },
-    {
-      "id": "ghastly-serrated-life2-minionspeed",
-      "base": "Ghastly Eye Jewel", "ilvl": 86,
-      "method": {"kind": "fossil", "fossils": ["Serrated Fossil"]},
-      "sims": 2000000,
-      "target": [
-        {"group": "AbyssJewelLife", "side": "prefix", "minTier": 2},
-        {"group": "MinionAttackSpeedAndCastSpeed", "side": "suffix", "minTier": 1}
-      ],
-      "coe_setup": "Fossils: Serrated. The minion speed mod is both attack and caster, and its weight goes from 800 to 1,200: 10 times 0.15.",
-      "coe_p": 0.00271
+      "coe_setup": "Simulator, Sun Plate ilvl 100, all three fossils. Target: Fire Resistance T1. 1,895 of 16,474.",
+      "coe_p": 0.11503,
+      "coe_rolls": 16474
     }
   ],
   "alteration": [

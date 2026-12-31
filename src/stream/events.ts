@@ -90,7 +90,25 @@ export interface Need {
   /** Nine in ten finish within this many. */
   ninety: number | null;
   have: number | null;
-  source: { text: string; cite: string | null; checked: string | null } | null;
+  source: Source | null;
+}
+
+export interface Source {
+  text: string;
+  cite: string | null;
+  /** A second page, where the first does not say it all. */
+  also?: string;
+  /** When Cameron confirmed it in game. */
+  checked: string | null;
+}
+
+/** Fossils that go in one resonator, and the chance that one roll with them finishes the target. */
+export interface FossilTry {
+  fossils: string[];
+  resonator: string;
+  hit: number;
+  /** Where each fossil, then the resonator, comes from. */
+  sources: { name: string; source: Source | null }[];
 }
 
 /** How a craft ended when nothing had run out, but no move led anywhere. */
@@ -129,6 +147,8 @@ export type SolveEvent = { t: number } & (
   | { kind: "off"; role: BuilderId; reason: string; unconfirmed: boolean }
   /** One pass of the solve. `change` is the biggest move in any state's value, `changed` who moved. */
   | { kind: "sweep"; role: "boss" | BuilderId; sweep: number; change: number; changed: Uint32Array }
+  /** The best fossils for this target at each size, and what a chaos orb does. Left out when none help. */
+  | { kind: "fossils"; chaos: number; best: FossilTry[] }
   | { kind: "answer"; answer: Answer }
   /** One more way of spending the stash, tried: its chance, and the best so far. */
   | { kind: "search"; tried: number; chance: number; best: number }

@@ -1,6 +1,8 @@
 import { useId, useState } from "preact/hooks";
-import type { Need } from "../../stream/events.ts";
-import { count, cx } from "../cx.ts";
+import type { FossilTry, Need } from "../../stream/events.ts";
+import { list } from "../../solver/words.ts";
+import { SULPHITE } from "../../sourcing/sourcing.ts";
+import { chanceText, count, cx } from "../cx.ts";
 import { Button, NumberField } from "./controls.tsx";
 import s from "./stash.module.css";
 
@@ -43,6 +45,7 @@ export function SourceNote({ source }: { source: Need["source"] }) {
       <p>{source.text}</p>
       <p>
         {source.cite && <a href={source.cite}>Source</a>}
+        {source.also && <a href={source.also}>Prices</a>}
         {source.checked ? <span class={s.checked}>Checked in game {source.checked}</span> : <span class={s.unchecked}>Not checked in game yet</span>}
       </p>
     </div>
@@ -50,6 +53,62 @@ export function SourceNote({ source }: { source: Need["source"] }) {
 }
 
 const cell = (n: number | null): string => (n === null ? "–" : count(n));
+
+/** Which fossils to Delve for: the best one, pair and three for this target, each against a chaos orb. */
+export function FossilTable({ chaos, best }: { chaos: number; best: readonly FossilTry[] }) {
+  const id = useId();
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <table class={s.needs}>
+        <caption class="sr-only">Chance that one roll finishes the target, by the fossils in it</caption>
+        <thead>
+          <tr>
+            <th scope="col">In one resonator</th>
+            <th scope="col">Finishes in one roll</th>
+            <th scope="col">
+              <span class="sr-only">Where to get them</span>
+            </th>
+          </tr>
+        </thead>
+        {best.map((b, i) => {
+          const name = list(b.fossils.map((f) => f.replace(/ Fossil$/, "")));
+          return (
+            <tbody key={name}>
+              <tr>
+                <th scope="row">{name}</th>
+                <td>{chanceText(b.hit)}</td>
+                <td>
+                  <Button variant="text" aria-expanded={open === i} aria-controls={`${id}-${i}`} aria-label={`Where to get ${name}`} onClick={() => setOpen(open === i ? null : i)}>
+                    {open === i ? "Hide" : "Where"}
+                  </Button>
+                </td>
+              </tr>
+              {open === i && (
+                <tr id={`${id}-${i}`}>
+                  <td colSpan={3} class={s.sourceCell}>
+                    {b.sources.map((x) => (
+                      <div key={x.name} class={s.part}>
+                        <p class={s.name}>{x.name}</p>
+                        <SourceNote source={x.source} />
+                      </div>
+                    ))}
+                    <SourceNote source={SULPHITE} />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
+        <tbody>
+          <tr class={s.against}>
+            <th scope="row">A Chaos Orb, to compare</th>
+            <td>{chanceText(chaos)}</td>
+            <td />
+          </tr>
+        </tbody>
+    </table>
+  );
+}
 
 export function NeedsTable({ needs }: { needs: readonly Need[] }) {
   const id = useId();

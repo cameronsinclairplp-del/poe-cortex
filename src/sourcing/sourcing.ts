@@ -26,7 +26,32 @@ const family = (name: string): string => name.slice(name.indexOf("Essence of"));
 export const MISSING: readonly string[] = book.missing;
 const isMissing = (name: string): boolean => MISSING.includes(name) || MISSING.includes(family(name));
 
-const source = (ways: readonly string[], e: Entry): Source => ({ text: ways.join(". "), cite: e.cite, checked: e.checked || null });
+const source = (ways: readonly string[], e: Omit<Entry, "ways">): Source => ({ text: ways.join(". "), cite: e.cite, checked: e.checked || null });
+
+const { fossils, resonators } = book.delve;
+
+/** Fossils and resonators, from Delve. A fossil's price is on a page of its own. */
+function delveSource(name: string): Source | null {
+  if (Object.hasOwn(fossils.ways, name)) return { ...source((fossils.ways as Record<string, string[]>)[name]!, fossils), also: fossils.also };
+  return Object.hasOwn(resonators.ways, name) ? source((resonators.ways as Record<string, string[]>)[name]!, resonators) : null;
+}
+
+/** Where the Sulphite that Delving runs on comes from. */
+export const SULPHITE: Source = source(book.delve.sulphite.ways, book.delve.sulphite);
+
+/** The highest map tier there is a level for. */
+export const TOP_TIER = book.maps.levels.length;
+export const mapLevel = (tier: number): number => book.maps.levels[Math.max(1, Math.min(TOP_TIER, tier)) - 1]!;
+/** The lowest map tier of at least this area level. null: below maps, or above all of them. */
+export function mapTierFor(level: number): number | null {
+  const at = level < mapLevel(1) ? -1 : book.maps.levels.findIndex((l) => l >= level);
+  return at < 0 ? null : at + 1;
+}
+/** An area level in words, with the maps that have it. */
+const areas = (level: number): string => {
+  const tier = mapTierFor(level);
+  return `Look in areas of level ${level} and up${tier === null ? "" : `, which is tier ${tier} maps and up`}`;
+};
 
 /** Where an essence comes from: its cited ways, with the levels and tiers read from the game data. */
 function essenceSource(e: EssenceRecord, all: readonly EssenceRecord[]): Source {
@@ -44,6 +69,8 @@ export function sourceOf(ingredient: string, file: PoolFile): Source | null {
   if (isMissing(ingredient)) return null;
   const c = Object.hasOwn(currency, ingredient) ? currency[ingredient] : undefined;
   if (c) return source(c.ways, c);
+  const delve = delveSource(ingredient);
+  if (delve) return delve;
   const e = file.essences.find((x) => x.name === ingredient);
   return e ? essenceSource(e, file.essences) : null;
 }
@@ -54,8 +81,8 @@ export function baseSource(base: BaseRecord, lowestIlvl: number): Source {
   if (base.tags.some((t) => book.missingBases.includes(t))) return { text: `Where ${base.name} drops is not known here yet. This target needs item level ${lowestIlvl}`, cite: null, checked: null };
   const level = Math.max(base.drop_level, lowestIlvl);
   const text = lowestIlvl > base.drop_level
-    ? `${base.name} drops from level ${base.drop_level}, but this target needs item level ${lowestIlvl}. Look in areas of level ${level} and up`
-    : `${base.name} drops from level ${base.drop_level}. Look in areas of level ${level} and up`;
+    ? `${base.name} drops from level ${base.drop_level}, but this target needs item level ${lowestIlvl}. ${areas(level)}`
+    : `${base.name} drops from level ${base.drop_level}. ${areas(level)}`;
   return { text, cite: null, checked: null };
 }
 

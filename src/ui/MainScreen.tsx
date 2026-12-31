@@ -8,7 +8,7 @@ import { Footer, Panel, TopBar, type SolveStatus } from "./parts/frame.tsx";
 import { ItemCard, PasteZone, TargetList } from "./parts/item.tsx";
 import type { ItemView, TargetView } from "./views.ts";
 import { SwarmStage } from "./parts/stage.tsx";
-import { NeedsTable, StashList, type StashView } from "./parts/stash.tsx";
+import { FossilTable, NeedsTable, StashList, type StashView } from "./parts/stash.tsx";
 import { count, cx } from "./cx.ts";
 import { usePlayerClock } from "./usePlayer.ts";
 import s from "./MainScreen.module.css";
@@ -125,6 +125,12 @@ export function MainScreen(p: MainScreenProps) {
           </Panel>
           <Panel label="What you will need" scrolls={needs.length > 0} empty={needs.length === 0 ? "Typical use, what you are short, and where to get it" : undefined}>
             <NeedsTable needs={needs} />
+            {now.fossils && (
+              <>
+                <h3 class={s.subhead}>Fossils to look for</h3>
+                <FossilTable chaos={now.fossils.chaos} best={now.fossils.best} />
+              </>
+            )}
           </Panel>
         </div>
       </main>

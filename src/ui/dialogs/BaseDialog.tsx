@@ -1,20 +1,31 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { loadIndex, loadPoolFile } from "../../data/load.ts";
 import type { BaseRecord, DataIndex, PoolFile } from "../../engine/types.ts";
+import { mapLevel, mapTierFor } from "../../sourcing/sourcing.ts";
 import { Dialog, matches, NumberField, SearchField } from "../parts/controls.tsx";
 import s from "./dialogs.module.css";
 
 const SHOWN = 60;
 const TOP_ILVL = 100;
 
+/** What an item level asks of the maps being run. */
+function reach(ilvl: number, mapTier: number): string {
+  const own = mapLevel(mapTier);
+  if (ilvl <= own) return `Your tier ${mapTier} maps are level ${own}, so they drop bases this good`;
+  const tier = mapTierFor(ilvl);
+  return `Your tier ${mapTier} maps are level ${own}. Level ${ilvl} ${tier === null ? "is above every map tier" : `takes tier ${tier} maps`}`;
+}
+
 export interface BaseDialogProps {
   ilvl: number;
+  /** Highest map tier run so far. */
+  mapTier: number;
   onUse: (file: PoolFile, base: BaseRecord, ilvl: number) => void;
   onClose: () => void;
 }
 
 /** Picks a fresh base and its item level. */
-export function BaseDialog({ ilvl: first, onUse, onClose }: BaseDialogProps) {
+export function BaseDialog({ ilvl: first, mapTier, onUse, onClose }: BaseDialogProps) {
   const [index, setIndex] = useState<DataIndex | null>(null);
   const [query, setQuery] = useState("");
   const [ilvl, setIlvl] = useState<number | null>(first);
@@ -53,6 +64,7 @@ export function BaseDialog({ ilvl: first, onUse, onClose }: BaseDialogProps) {
         {!several && <SearchField first label="Search bases" value={query} onChange={setQuery} />}
         <NumberField label="Item level" value={ilvl} onChange={setIlvl} {...(bad ? { invalid: bad } : {})} />
       </div>
+      {!bad && <p class={ilvl! > mapLevel(mapTier) ? s.warn : s.hint}>{reach(ilvl!, mapTier)}</p>}
       <ul class={s.items}>
         {several
           ? several.bases.map((b) => (

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { Subject } from "../craft/plan.ts";
 import type { Must } from "../craft/target.ts";
 import { LEAGUE, PATCH } from "../data/load.ts";
+import { mapLevel } from "../sourcing/sourcing.ts";
 import { SPARE_BASE } from "../solver/model.ts";
 import type { SwarmStats } from "../swarm/swarm.ts";
 import { count } from "./cx.ts";
@@ -17,8 +18,6 @@ import s from "./App.module.css";
 
 type Open = "target" | "build" | "base" | "profile";
 
-/** The item level a fresh base starts at when nothing says otherwise. High enough for every tier. */
-const FRESH_ILVL = 86;
 const showSpeed = new URLSearchParams(location.search).has("fps");
 
 /** A Path of Building code, or a link to one. An item from the game always starts with its class. */
@@ -73,7 +72,7 @@ export function App() {
         <TargetDialog base={subject.base.name} families={p.families} ilvl={subject.ilvl} musts={p.musts} onClose={close} onSave={(m) => { p.setTarget(m); close(); }} />
       )}
       {open === "build" && <BuildDialog code={code} subject={subject} onUse={begin} onClose={close} />}
-      {open === "base" && <BaseDialog ilvl={subject?.ilvl ?? FRESH_ILVL} onClose={close} onUse={(file, base, ilvl) => begin({ file, base, ilvl, pasted: null })} />}
+      {open === "base" && <BaseDialog ilvl={subject?.ilvl ?? mapLevel(profile.mapTier)} mapTier={profile.mapTier} onClose={close} onUse={(file, base, ilvl) => begin({ file, base, ilvl, pasted: null })} />}
       {open === "profile" && <ProfileDialog profile={profile} subject={subject} kept={p.kept} onChange={p.changeProfile} onClose={close} />}
       <Toast message={p.note} onGone={p.clearNote} />
       {stats && (

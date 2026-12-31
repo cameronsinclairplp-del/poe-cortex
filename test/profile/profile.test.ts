@@ -3,7 +3,7 @@ import { emptyProfile, loadProfile, readProfile, saveProfile, solveOptions, writ
 
 const full: Profile = {
   version: 1, counts: { "Chaos Orb": 200, "Exalted Orb": 0 }, bases: { base1: 3 }, off: ["Divine Orb"], methodsOff: ["essence"],
-  benchLocked: ["Sanctuary"], craftsLocked: ["SomeCraft1"], allow: ["bench-magic"], patience: "patient", skipReplay: true,
+  benchLocked: ["Sanctuary"], craftsLocked: ["SomeCraft1"], allow: ["bench-magic"], patience: "patient", mapTier: 11, skipReplay: true,
 };
 const store = (): Pick<Storage, "getItem" | "setItem"> => {
   const m = new Map<string, string>();
@@ -17,6 +17,11 @@ describe("the profile", () => {
     expect(saveProfile(s, full)).toBe(true);
     expect(loadProfile(s)).toEqual(full);
     expect(readProfile(writeProfile(full))).toEqual({ profile: full });
+  });
+
+  it("starts at tier 6 maps, and keeps to tiers there are", () => {
+    expect(emptyProfile().mapTier).toBe(6);
+    for (const mapTier of [0, 18, 2.5, "9", null]) expect(readProfile(JSON.stringify({ version: 1, counts: {}, mapTier }))).toEqual({ profile: emptyProfile() });
   });
 
   it("drops what it does not know instead of trusting it", () => {

@@ -3,10 +3,12 @@ import type { Subject } from "../../craft/plan.ts";
 import { loadPoolFile, PATCH } from "../../data/load.ts";
 import { benchOptions } from "../../engine/craft.ts";
 import { currencyName, ORBS } from "../../engine/currency.ts";
+import { fossilsFor, RESONATORS } from "../../engine/fossil.ts";
 import type { PoolFile } from "../../engine/types.ts";
 import { readProfile, writeProfile, type Profile } from "../../profile/profile.ts";
+import { MAX_FOSSILS } from "../../solver/model.ts";
 import { UNCONFIRMED } from "../../solver/unconfirmed.ts";
-import { BENCH_PLACES, unlockOf } from "../../sourcing/sourcing.ts";
+import { BENCH_PLACES, mapLevel, TOP_TIER, unlockOf } from "../../sourcing/sourcing.ts";
 import { BUILDERS } from "../../stream/events.ts";
 import { ROLE_NAMES } from "../../stream/view.ts";
 import { count } from "../cx.ts";
@@ -23,14 +25,16 @@ export interface ProfileDialogProps {
 }
 
 const FILE_NAME = "cortex-profile.json";
+const tierOk = (n: number | null): n is number => n !== null && n >= 1 && n <= TOP_TIER;
+
 type Pane = "stash" | "bench" | "ways";
 
 const toggled = <T,>(list: readonly T[], x: T, on: boolean): T[] => (on ? [...list.filter((y) => y !== x), x] : list.filter((y) => y !== x));
 
-/** Everything version 1 can spend, orbs first. */
+/** Everything the solver can spend, orbs first. */
 function ingredients(file: PoolFile): string[] {
   const bench = benchOptions(file).flatMap((o) => Object.keys(o.cost).map(currencyName));
-  return [...new Set([...Object.values(ORBS), ...bench, ...file.essences.map((e) => e.name)])];
+  return [...new Set([...Object.values(ORBS), ...bench, ...RESONATORS.slice(0, MAX_FOSSILS), ...fossilsFor(file).map((f) => f.name).sort(), ...file.essences.map((e) => e.name)])];
 }
 
 export function ProfileDialog({ profile, subject, kept, onChange, onClose }: ProfileDialogProps) {
@@ -38,6 +42,8 @@ export function ProfileDialog({ profile, subject, kept, onChange, onClose }: Pro
   const [query, setQuery] = useState("");
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [any, setAny] = useState<PoolFile | null>(null);
+  const [tier, setTier] = useState<number | null>(profile.mapTier);
+  useEffect(() => setTier(profile.mapTier), [profile.mapTier]);
   const picker = useRef<HTMLInputElement>(null);
   const file = subject?.file ?? any;
   useEffect(() => {
@@ -98,7 +104,7 @@ export function ProfileDialog({ profile, subject, kept, onChange, onClose }: Pro
 
       {pane === "stash" && (
         <>
-          <SearchField label="Search currency and essences" value={query} onChange={setQuery} />
+          <SearchField label="Search currency, fossils and essences" value={query} onChange={setQuery} />
           <table class={s.stash}>
             <thead>
               <tr>
@@ -162,6 +168,14 @@ export function ProfileDialog({ profile, subject, kept, onChange, onClose }: Pro
 
       {pane === "ways" && (
         <div class={s.ways}>
+          <section>
+            <h3 class={s.subhead}>Where you are</h3>
+            <NumberField
+              label="Highest map tier you run" value={tier} onChange={(n) => { setTier(n); if (tierOk(n)) set({ mapTier: n }); }}
+              {...(tierOk(tier) ? {} : { invalid: `Map tiers run from 1 to ${TOP_TIER}` })}
+            />
+            <p class={s.hint}>Tier {profile.mapTier} maps are level {mapLevel(profile.mapTier)}. A fresh base starts at that item level.</p>
+          </section>
           <section>
             <h3 class={s.subhead}>Patience</h3>
             <SegmentedControl

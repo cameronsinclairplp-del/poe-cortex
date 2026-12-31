@@ -155,6 +155,8 @@ export const MAX_FOSSILS = 3;
 const BEST_MIXES = 4;
 /** How many mixes to build the next size up from. */
 const MIXES_ON = 8;
+/** How much likelier a bigger mix has to be before it is worth naming. */
+const WORTH_IT = 1.05;
 
 export class Model {
   readonly options: readonly Option[];
@@ -722,9 +724,25 @@ export class Model {
     return [...keep.values()];
   }
 
-  #scoreMix(mix: readonly FossilRecord[]): MixScore {
+  /**
+   * The mix of each size likeliest to finish in one roll, smallest first, while each beats the last.
+   * null when no fossil beats a chaos orb.
+   */
+  bestFossils(): { chaos: number; best: { fossils: string[]; hit: number }[] } | null {
+    if (this.#fixed && !this.#allow.has("fractured-reroll")) return null;
+    const own = this.#fixed ? 1 : 0;
+    const chaos = this.#scoreMix([], own).done;
+    const best: { fossils: string[]; hit: number }[] = [];
+    for (let size = 1; size <= MAX_FOSSILS; size++) {
+      const top = this.#mixes.filter((m) => m.length === size).map((m) => ({ fossils: m.map((f) => f.name), hit: this.#scoreMix(m, own).done })).sort((a, b) => b.hit - a.hit)[0];
+      if (top && top.hit > (best.at(-1)?.hit ?? chaos) * WORTH_IT) best.push(top);
+    }
+    return best.length > 0 ? { chaos, best } : null;
+  }
+
+  #scoreMix(mix: readonly FossilRecord[], own: 0 | 1 = 0): MixScore {
     const s: MixScore = { done: 0, near: 0, wanted: 0 };
-    for (const r of this.#rolled(2, undefined, 0, mix)) {
+    for (const r of this.#rolled(2, undefined, own, mix)) {
       const on = this.#needs.map((n) => Math.min(n.k, n.options.filter((i) => isOk(r.st[i]!)).length));
       const got = on.reduce((a, b) => a + b, 0);
       s.wanted += r.p * got;

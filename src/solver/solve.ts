@@ -4,6 +4,7 @@
 // soon as it exists; the simulation, the rival methods and the checks come after it.
 
 import { craftedTier, type Held } from "../engine/craft.ts";
+import { resonatorFor } from "../engine/fossil.ts";
 import { buildPool } from "../engine/pool.ts";
 import type { PoolFile, SimplePick, Target } from "../engine/types.ts";
 import { BUILDERS, packState, type Answer, type BuilderId, type CurvePoint, type LockCode, type Need, type SolveEvent } from "../stream/events.ts";
@@ -93,6 +94,17 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   const off = new Set(req.off ?? []);
   const costs: Costs = { of: (n) => (off.has(n) ? Infinity : (req.weights[n] ?? 1)), click: CLICK[req.patience] };
   const working = reportTables(g, costs, req.methodsOff ?? [], send);
+
+  const fossils = model.bestFossils();
+  if (fossils) {
+    send({
+      kind: "fossils", chaos: fossils.chaos,
+      best: fossils.best.map((b) => {
+        const resonator = resonatorFor(b.fossils.length);
+        return { ...b, resonator, sources: [...b.fossils, resonator].map((name) => ({ name, source: sourceOf(name, file) })) };
+      }),
+    });
+  }
 
   // --- The solve, as if nothing runs out -------------------------------------
   const plain = solveGraph(g, costs, { onSweep: (sweep, change, changed) => send({ kind: "sweep", role: "boss", sweep, change, changed }) });

@@ -101,3 +101,36 @@ describe("what they do to an answer", () => {
     expect(run({ stash: { ...orbs, "Pristine Fossil": 12, "Prismatic Fossil": 12 } }).chance).toBeCloseTo(bare, 2);
   });
 });
+
+describe("which fossils to look for", () => {
+  it("names the best of each size, each better than the last and than a chaos orb", () => {
+    const found = new Model({ file, base, ilvl: 73, target }).bestFossils()!;
+    process.stdout.write(`life and two resistances at level 73: chaos ${(found.chaos * 100).toFixed(3)}%, ${found.best.map((b) => `${b.fossils.join(" + ")} ${(b.hit * 100).toFixed(3)}%`).join(", ")}\n`);
+    let last = found.chaos;
+    found.best.forEach((b) => {
+      expect(b.hit).toBeGreaterThan(last);
+      last = b.hit;
+    });
+    // The same number the odds table gives, so the page and the solve cannot disagree.
+    const { g, kinds } = mixes();
+    const k = g.kinds.indexOf(kinds.find((x) => x.variants[0]!.id === found.best[0]!.fossils.join(" + "))!);
+    const t = g.tables[g.actTable[g.actMove.indexOf(k)]!]!;
+    let hit = 0;
+    t.to.forEach((to, i) => (hit += g.finished[to] ? t.chance[i]! : 0));
+    expect(found.best[0]!.hit).toBeCloseTo(hit, 12);
+  });
+
+  it("tells the page, with a source for every fossil and resonator", () => {
+    const events: SolveEvent[] = [];
+    solve({ file, baseId: base.id, ilvl: 73, target, weights: {}, patience: "normal", seed: 3, crafts: 500 }, (e) => events.push(e), () => 0);
+    const e = events.find((x) => x.kind === "fossils")!;
+    expect(e.best.length).toBeGreaterThan(0);
+    for (const b of e.best) {
+      expect(b.sources.map((x) => x.name)).toEqual([...b.fossils, b.resonator]);
+      for (const x of b.sources) expect(x.source?.cite, x.name).toMatch(/^https:\/\/poedb\.tw\/us\//);
+    }
+    const quiet: SolveEvent[] = [];
+    solve({ file, baseId: base.id, ilvl: 73, target, weights: {}, patience: "normal", seed: 3, crafts: 500, methodsOff: ["fossil"] }, (x) => quiet.push(x), () => 0);
+    expect(quiet.some((x) => x.kind === "fossils")).toBe(false);
+  });
+});

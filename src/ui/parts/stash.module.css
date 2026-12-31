@@ -84,3 +84,10 @@
   text-align: left;
   white-space: normal;
 }
+.part .name {
+  margin: 0;
+}
+.needs .against th,
+.needs .against td {
+  color: var(--text-muted);
+}

@@ -1,6 +1,6 @@
 // Folds the event stream into what the screen shows. Pure: same events, same view.
 
-import { BUILDERS, ROLES, type Answer, type BuilderId, type CheckResult, type CurvePoint, type Need, type RoleId, type SolveEvent } from "./events.ts";
+import { BUILDERS, ROLES, type Answer, type BuilderId, type CheckResult, type CurvePoint, type FossilTry, type Need, type RoleId, type SolveEvent } from "./events.ts";
 
 export type Phase = "empty" | "enumerating" | "tables" | "solving" | "simulating" | "settled" | "error";
 export type CrewStatus = "idle" | "working" | "done" | "flagged";
@@ -50,6 +50,7 @@ export interface View {
   methods: MethodRow[];
   checks: Check[];
   needs: Need[];
+  fossils: { chaos: number; best: FossilTry[] } | null;
   curve: CurvePoint[];
   curveOf: string;
   error: string | null;
@@ -86,6 +87,7 @@ export function emptyView(): View {
     methods: [],
     checks: [],
     needs: [],
+    fossils: null,
     curve: [],
     curveOf: "",
     error: null,
@@ -116,6 +118,8 @@ export function applyEvent(v: View, e: SolveEvent): View {
       if (e.role !== "boss") return { ...v, phase: v.answer ? v.phase : "solving", crew: crew(e.role, "working", `Solving its own route, sweep ${e.sweep}`) };
       return { ...v, phase: "solving", sweep: e.sweep, change: e.change, crew: crew("boss", "working", `Solving ${plural(v.states, "state")}, sweep ${e.sweep}`) };
     }
+    case "fossils":
+      return { ...v, fossils: { chaos: e.chaos, best: e.best } };
     case "answer": {
       const next = { ...v.crew };
       for (const r of BUILDERS) if (next[r].status === "working") next[r] = { status: "done", line: "Route handed to the critic" };

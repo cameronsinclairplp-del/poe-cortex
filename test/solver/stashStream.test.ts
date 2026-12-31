@@ -113,14 +113,14 @@ describe("counts not entered, or not enough", () => {
     };
     const start: Held = { rarity: 2, mods: [mod("AbyssJewelLife")] };
     const off = [T, A, U, R, Y, C, N, S, SPARE_BASE];
-    const e = run("Ghastly Eye Jewel", 84, JEWEL, { start, off, stash: { [X]: 2 } });
+    const e = run("Ghastly Eye Jewel", 84, JEWEL, { start, off, methodsOff: ["fossil"], stash: { [X]: 2 } });
     const v = foldEvents(e);
     expect(v.error).toBeNull();
     expect(v.answer!.next).toMatch(/Exalted/);
     expect(v.answer!.chance).toBeGreaterThan(0);
     expect(v.answer!.chance).toBeLessThan(0.5);
     expect(v.answer!.route[0]!.outcomes.length).toBeGreaterThan(1);
-    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, off })).error).not.toBeNull();
+    expect(foldEvents(run("Ghastly Eye Jewel", 84, JEWEL, { start, off, methodsOff: ["fossil"] })).error).not.toBeNull();
   });
 });
 

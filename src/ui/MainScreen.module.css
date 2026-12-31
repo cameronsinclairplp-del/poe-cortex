@@ -112,3 +112,9 @@
     height: 260px;
   }
 }
+
+.subhead {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--text-muted);
+  font: var(--type-xs);
+}
