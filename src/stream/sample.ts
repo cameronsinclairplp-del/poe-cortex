@@ -76,6 +76,7 @@ export function sampleStream({ seed, states = 4_812 }: SampleOptions): SolveEven
   table("chaos", "Rolling chaos", 470, 100_000, SAMPLE_ODDS.chaos);
   table("exalt", "Adding and removing", 500, 9_240, null);
   table("bench", "Pricing bench crafts", 520, 61, null);
+  out.push({ kind: "off", t: 550, role: "fossil", reason: "Switched off", unconfirmed: false });
   out.push({ kind: "off", t: 560, role: "magic", reason: "Off until its odds are confirmed", unconfirmed: true });
 
   // --- Sweeps: change runs outward from the core, and fades --------------------

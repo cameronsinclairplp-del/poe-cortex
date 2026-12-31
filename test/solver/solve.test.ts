@@ -104,7 +104,7 @@ describe("the solve itself", () => {
   });
 
   it("is never beaten by a route held to one method", () => {
-    for (const b of ["essence", "chaos", "magic", "exalt", "bench"] as const) {
+    for (const b of ["essence", "fossil", "chaos", "magic", "exalt", "bench"] as const) {
       const one = solveGraph(plate.graph, w, { builder: b });
       expect(at(one, plate.graph, plate.model.fresh)).toBeGreaterThanOrEqual(at(s, plate.graph, plate.model.fresh) * (1 - 1e-9));
     }

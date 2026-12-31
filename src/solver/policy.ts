@@ -97,8 +97,8 @@ export function builderMay(builder: BuilderId, m: MoveKindRef): boolean {
   if (m.builder === builder || m.builder === "common") return true;
   // Adding a wanted mod or a filler at the bench is common to all. Locks and the like are its own method.
   if (m.kind === "bench") return m.job?.does !== "steer";
-  // Exalts and the bench only work on a rare, and an alchemy orb is the plain way to one.
-  return m.kind === "alchemy" && (builder === "exalt" || builder === "bench");
+  // Exalts, the bench and Chaotic Resonators only work on a rare, and an alchemy orb is the plain way to one.
+  return m.kind === "alchemy" && (builder === "exalt" || builder === "bench" || builder === "fossil");
 }
 
 const MAX_SWEEPS = 200;

@@ -47,7 +47,7 @@ export interface SolveRequest {
 type Body<E> = E extends { t: number } ? Omit<E, "t"> : never;
 
 const METHOD: Record<BuilderId, string> = {
-  essence: "Essences", chaos: "Chaos and alchemy", magic: "Alteration and regal", exalt: "Exalt and annul", bench: "Bench and locks",
+  essence: "Essences", fossil: "Fossils", chaos: "Chaos and alchemy", magic: "Alteration and regal", exalt: "Exalt and annul", bench: "Bench and locks",
 };
 /** Routes nearer than this take the same, near enough. */
 const CLOSE = 1.02;
@@ -79,6 +79,7 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   const model = new Model({
     file, base, ilvl, target,
     ...(req.start ? { start: req.start } : {}), allow: req.allow ?? [], methodsOff: req.methodsOff ?? [], benchLocked: req.benchLocked ?? [],
+    off: req.off ?? [], fossilsHeld: Object.keys(req.stash ?? {}).filter((n) => req.stash![n]! > 0),
   });
   const words = new Words(file, model);
   send({ kind: "start", seed, wanted: model.wanted, crafts });
@@ -335,7 +336,7 @@ function reportTables(g: Graph, costs: Costs, methodsOff: readonly BuilderId[], 
     if (!t.shared || m.kind === "bench") continue;
     let hit = 0;
     for (let i = 0; i < t.to.length; i++) if (g.finished[t.to[i]!]) hit += t.chance[i]!;
-    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: Object.keys(m.variants[0]!.uses)[0]! });
+    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: m.kind === "fossil" ? m.variants[0]!.id : Object.keys(m.variants[0]!.uses)[0]! });
   }
   for (const role of BUILDERS) {
     const n = tables.get(role)!.size;

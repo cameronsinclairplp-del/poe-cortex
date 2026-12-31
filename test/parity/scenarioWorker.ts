@@ -7,6 +7,7 @@
 
 import { parentPort, workerData } from "node:worker_threads";
 
+import { fossilPool } from "../../src/engine/fossil.ts";
 import { buildPool, essenceForBase, findBase } from "../../src/engine/pool.ts";
 import { estimate, type Estimate } from "../../src/engine/roll.ts";
 import type { PoolFile } from "../../src/engine/types.ts";
@@ -27,7 +28,9 @@ export interface ScenarioResult {
 
 const { scenario, file, sims, seed } = workerData as ScenarioJob;
 const base = findBase(file, scenario.base);
-const poolInfo = buildPool(file, base, scenario.ilvl);
+const plain = buildPool(file, base, scenario.ilvl);
+const { method } = scenario;
+const poolInfo = method.kind === "fossil" ? fossilPool(plain, file, method.fossils.map((n) => file.fossils.find((f) => f.name === n)!)) : plain;
 const forcedIds = scenario.method.kind === "essence" ? [essenceForBase(file, scenario.method.essence, base)] : [];
 
 const t0 = performance.now();

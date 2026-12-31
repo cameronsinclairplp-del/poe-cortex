@@ -184,13 +184,13 @@ describe.each([...CASES, ...UNCONFIRMED_CASES])("$name", (c) => {
 // A reroll's table forgets nothing, so it must match draw for draw. Independent rolls, chi-squared.
 describe.each([CASES[0]!, CASES[1]!, CASES[2]!])("rerolls on $base", (c) => {
   const { wb, model } = setUp(c);
-  it.each(["alteration", "alchemy", "essence"] as const)("%s matches the engine", (kind) => {
+  it.each(["alteration", "alchemy", "essence", "fossil"] as const)("%s matches the engine", (kind) => {
     const rng = makeRng(31);
-    const from = kind === "alteration" ? model.stateOf(real.transmute(wb, real.bareItem(), makeRng(1))) : model.fresh;
+    const start = kind === "alteration" ? real.transmute(wb, real.bareItem(), makeRng(1)) : kind === "fossil" ? real.alchemy(wb, real.bareItem(), makeRng(1)) : real.bareItem();
+    const from = model.stateOf(start);
     const move = model.moves(from).filter((m) => m.kind === kind).at(-1);
     if (!move) return expect(c.base).toContain("Jewel"); // no essence works on an abyss jewel
     const seen = new Map<number, number>();
-    const start = kind === "alteration" ? real.transmute(wb, real.bareItem(), rng) : real.bareItem();
     const rolls = 200_000;
     for (let i = 0; i < rolls; i++) {
       const to = model.stateOf(perform(wb, start, move, rng));

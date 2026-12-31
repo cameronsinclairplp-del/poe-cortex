@@ -17,6 +17,7 @@ export function perform(wb: real.Workbench, item: real.Held, move: Omit<Move, "o
     case "remove-crafted": return real.removeCrafted(wb, item);
     case "spare-base": return real.bareItem();
     case "essence": return real.essence(wb, item, wb.file.essences.find((e) => e.id === move.variants[0]!.id)!, rng);
+    case "fossil": return real.fossil(wb, item, move.variants[0]!.id.split(" + ").map((n) => wb.file.fossils.find((f) => f.name === n)!), rng);
     case "bench": {
       // A filler mod stands for any of its kind: use the first the real item can take.
       for (const v of move.variants) {

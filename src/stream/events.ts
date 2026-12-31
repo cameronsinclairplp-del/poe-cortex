@@ -4,10 +4,10 @@
 // `t` is real milliseconds since the solve began. Playback may stretch it; the number itself never
 // changes. Big lists are typed arrays so a worker can hand them over without copying.
 
-export type BuilderId = "essence" | "chaos" | "magic" | "exalt" | "bench";
+export type BuilderId = "essence" | "fossil" | "chaos" | "magic" | "exalt" | "bench";
 export type RoleId = "boss" | BuilderId | "simulators" | "critic" | "reviewer" | "quartermaster";
 
-export const BUILDERS: readonly BuilderId[] = ["essence", "chaos", "magic", "exalt", "bench"];
+export const BUILDERS: readonly BuilderId[] = ["essence", "fossil", "chaos", "magic", "exalt", "bench"];
 export const ROLES: readonly RoleId[] = ["boss", ...BUILDERS, "simulators", "critic", "reviewer", "quartermaster"];
 
 // ---------------------------------------------------------------------------

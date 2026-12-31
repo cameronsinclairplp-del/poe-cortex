@@ -4,6 +4,7 @@
 // is; the stash planner moves the weights from there. They never appear on screen.
 
 import { ORBS } from "../engine/currency.ts";
+import { fossilsFor, RESONATORS } from "../engine/fossil.ts";
 import type { BaseRecord, PoolFile } from "../engine/types.ts";
 import type { PriceSnapshot } from "../prices/types.ts";
 import { benchOptions } from "../engine/craft.ts";
@@ -20,9 +21,11 @@ const middle = (list: number[]): number | undefined => list.sort((a, b) => a - b
 /** A weight for every ingredient any move on this base can use. */
 export function seedWeights(prices: PriceSnapshot, file: PoolFile, base: BaseRecord, ilvl: number): Record<string, number> {
   const out: Record<string, number> = {};
-  const priceOf = (name: string): number | undefined => prices.currency.items[name]?.chaos ?? prices.essence.items[name]?.chaos;
+  const priceOf = (name: string): number | undefined => (prices.currency.items[name] ?? prices.essence.items[name] ?? prices.fossil.items[name] ?? prices.resonator.items[name])?.chaos;
   const names = new Set<string>(Object.values(ORBS));
   for (const o of benchOptions(file)) for (const id of Object.keys(o.cost)) names.add(currencyName(id));
+  for (const f of fossilsFor(file)) names.add(f.name);
+  for (const r of RESONATORS) names.add(r);
   for (const n of names) out[n] = priceOf(n) ?? 1;
 
   // Essences nobody trades take the middle price of their own tier.

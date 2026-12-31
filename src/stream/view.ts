@@ -202,6 +202,7 @@ export function foldEvents(events: Iterable<SolveEvent>): View {
 export const ROLE_NAMES: Record<RoleId, string> = {
   boss: "Boss",
   essence: "Essences",
+  fossil: "Fossils",
   chaos: "Chaos and alchemy",
   magic: "Alteration and regal",
   exalt: "Exalt and annul",
