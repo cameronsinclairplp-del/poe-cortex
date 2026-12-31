@@ -13,6 +13,34 @@ Updated 31/12/2026.
 | 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done` |
 | 7 | The whole screen, with your own item | **Done 31/12/2026**, tag `m7-inputs-done` |
 | 8 | Finish | **Done 31/12/2026**, tag `m8-finish-done`. The tag is only set once the live site has solved a craft with the network off |
+| 1.1 | Fossils, and starting points for early maps | **Done 31/12/2026**, tag `v1.1-fossils-done` |
+
+## Version 1.1
+
+Cameron's call, 31/12/2026: fossils, sourced from Delve because the league is solo self-found, and whatever helps most at level 84 in tier 6 maps. That answers question 7.
+
+**What was built:**
+
+- Fossils are a method of their own, with their own line in the crew: 16 fossils, one to three in a resonator, spent from the stash one by one (`src/engine/fossil.ts`, `src/solver/model.ts`).
+- "Fossils to look for", beside the needs: the best one, pair and three for this target, each against a Chaos Orb, with where to Delve for each, what Niko charges and which maps give Sulphite (`data/sourcing.json`).
+- The profile knows the highest map tier. It starts at 6. A fresh base starts at that item level, and the base picker says when a level needs higher maps.
+- The target picker offers up to three common early targets for the base, at tiers its item level can roll (`src/craft/quick.ts`).
+- A route step that needs more than the stash holds now says "Do it again while you have one".
+
+**Proved:**
+
+- 446 tests passed, parity included. Typecheck and build are clean.
+- Fossil odds match Craft of Exile on six readings (`docs/moves-3.30.md`, "Fossils"), and the exact tables match real rolls in the engine within 1.7 sigma.
+- What they are worth, on a plate at item level 73 for life and two resistances: 20 Chaos Orbs alone finish 22.6% of the time. With 12 Pristine and Prismatic pairs as well, 33.5%.
+- Checked in the browser on a phone width and at 1440 wide, no sideways scroll and no console errors.
+
+**Known limits:**
+
+- Fossil and resonator sources come from poedb and read "Not checked in game yet".
+- With no counts entered, the route weighs scarcity by trade prices, which makes fossils look dearer than they are to someone who Delves. Counts fix it.
+- The one-tap targets are plain good early asks, picked by hand. They are not taken from a build.
+
+**Adversarial review:** running.
 
 ## Milestone 8
 
@@ -243,7 +271,9 @@ Question 2 answered 30/12/2026: yes to the look, with no changes asked for.
 
 Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. Question 6 needs nothing from Cameron: the readings are done.
 
-Open now, none of them blocking:
+Question 7 answered 31/12/2026: fossils.
+
+Open, none of them blocking. Cameron said on 31/12/2026 that questions 3, 4, 5 and 9 make no sense to him as written, so do not put them to him again like this. If one is ever needed, ask in plain words, one at a time, at the bench. The moves stay off until then:
 
 - Question 3: which of three prefixes does the one-mod lock protect?
 - Question 4: does the 8 Chaos reroll swap the mod, or reroll its numbers?
