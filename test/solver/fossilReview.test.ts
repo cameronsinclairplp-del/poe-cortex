@@ -57,7 +57,7 @@ describe("a mod group that is on both sides", () => {
     const model = new Model({ file, base, ilvl: 86, target });
     const wb = { file, base, ilvl: 86, pool: buildPool(file, base, 86) };
     const rare = { rarity: 2 as const, mods: [] };
-    const hit = (o: { to: number[]; chances: number[] }) => o.to.reduce((a, t, i) => a + (model.finished(t) ? o.chances[i]! : 0), 0);
+    const hit = (o: { to: readonly number[]; chances: readonly number[] }) => o.to.reduce((a, t, i) => a + (model.finished(t) ? o.chances[i]! : 0), 0);
     const best = model.moves(model.stateOf(rare)).filter((m) => m.kind === "fossil").sort((a, b) => hit(b.outcomes) - hit(a.outcomes))[0]!;
     const fossils = best.variants[0]!.id.split(" + ").map((n) => file.fossils.find((f) => f.name === n)!);
     const rng = makeRng(9);
