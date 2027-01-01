@@ -5,12 +5,13 @@
 // Where each rule comes from is in docs/moves-3.30.md. Every function returns a new item and throws
 // when the game would refuse the click.
 
+import { fossilPool } from "./fossil.ts";
 import { ABYSS_JEWEL, buildPool } from "./pool.ts";
 import type { Rng } from "./rng.ts";
 import {
   AFFIX_COUNT_WEIGHTS, JEWEL_AFFIX_COUNT_WEIGHTS, RARE_JEWEL_SLOTS_PER_SIDE, RARE_SLOTS_PER_SIDE, pickAffixCount,
 } from "./roll.ts";
-import type { BaseRecord, BenchRecord, CraftedModRecord, EssenceRecord, PoolFile, PoolInfo, PoolMod } from "./types.ts";
+import type { BaseRecord, BenchRecord, CraftedModRecord, EssenceRecord, FossilRecord, PoolFile, PoolInfo, PoolMod } from "./types.ts";
 
 export type Meta = "prefixes-locked" | "suffixes-locked" | "no-attack" | "no-caster" | "multimod";
 
@@ -200,6 +201,16 @@ export function essence(wb: Workbench, item: Held, e: EssenceRecord, rng: Rng): 
   if (keep.some((m) => m.groups.some((g) => forced.groups.includes(g)))) refuse("a mod of that group is already on it");
   if (keep.filter((m) => m.side === forced.side).length >= slotsPerSide(wb.base.item_class, 2)) refuse(`no room for a ${forced.side}`);
   return reroll(wb, [...keep, forced], 2, rng, e.item_level_restriction ?? undefined);
+}
+
+/**
+ * A Chaotic Resonator full of fossils. The game lets one be used under a steering bench mod, which it
+ * then ignores, so here that is refused: it would only waste the bench mod.
+ */
+export function fossil(wb: Workbench, item: Held, fossils: readonly FossilRecord[], rng: Rng): Held {
+  if (item.rarity !== 2) refuse("needs a rare item");
+  if (item.mods.some((m) => m.meta)) refuse("a resonator ignores a steering bench mod");
+  return reroll({ ...wb, pool: fossilPool(wb.pool, wb.file, fossils) }, kept(item), 2, rng);
 }
 
 function addOne(wb: Workbench, item: Held, rarity: 1 | 2, rng: Rng): Held {

@@ -6,12 +6,16 @@ import type { Outcome, RouteStep } from "../stream/events.ts";
 import { unlockOf } from "../sourcing/sourcing.ts";
 import type { Graph } from "./graph.ts";
 import type { Solution } from "./policy.ts";
+import type { Stash } from "./stash.ts";
 import { list, type Words } from "./words.ts";
 
 const MAX_STEPS = 12;
 
-/** `visits` is how many times a craft makes each state's move, on average. */
-export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: number, words: Words): RouteStep[] {
+/**
+ * `visits` is how many times a craft makes each state's move, on average. With a stash, a step that
+ * takes more on average than there is says to repeat it only while it lasts.
+ */
+export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: number, words: Words, stash?: Stash): RouteStep[] {
   const stepOf = (i: number): number => (s.act[i]! < 0 ? -1 : g.actMove[s.act[i]!]!);
 
   // How often each move is made, and where it leads.
@@ -64,7 +68,9 @@ export function routeSteps(g: Graph, s: Solution, visits: Float64Array, start: n
     const m = s.moveOf(firstWith(g, s, step))!;
     const action = words.move(m.move, m.variant);
     const about = m.move.kind === "bench" ? { action, ...unlocks(m.variant.id) } : { action };
-    const go = (to: number): string => (to === 0 ? "Finished" : to === here ? "Do it again" : to === PASTE ? "Paste the item again" : `Go to step ${to}`);
+    const short = stash !== undefined && Object.entries(m.variant.uses).some(([n, k]) => made.get(step)! * k > (stash[n] ?? 0));
+    const again = short ? "Do it again while you have one" : "Do it again";
+    const go = (to: number): string => (to === 0 ? "Finished" : to === here ? again : to === PASTE ? "Paste the item again" : `Go to step ${to}`);
     if (groups.size === 1) {
       const [to] = groups.keys();
       const only: Outcome = { chance: null, when: to === 0 ? "Then it is done" : "Then", then: go(to!), ...(to === 0 ? { ends: "finished" as const } : {}) };

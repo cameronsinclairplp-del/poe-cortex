@@ -126,6 +126,124 @@
       "checked": ""
     }
   },
+  "delve": {
+    "fossils": {
+      "cite": "https://poedb.tw/us/DelveBiomes",
+      "also": "https://poedb.tw/us/Azurite",
+      "checked": "",
+      "ways": {
+        "Aberrant Fossil": [
+          "Delve in the Fungal Caverns from depth 5, or the Abyssal Depths from depth 11",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Aetheric Fossil": [
+          "Delve in the Mines, or Sulphur Vents from depth 36",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Bound Fossil": [
+          "Delve in the Petrified Forest from depth 5, or the Abyssal Depths from depth 11",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Corroded Fossil": [
+          "Delve in the Fungal Caverns or the Petrified Forest from depth 5",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Deft Fossil": [
+          "Delve in the Magma Fissure from depth 21, behind fractured walls",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Dense Fossil": [
+          "Delve in the Fungal Caverns from depth 5",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Frigid Fossil": [
+          "Delve in the Frozen Hollow from depth 16",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Fundamental Fossil": [
+          "Delve in the Magma Fissure from depth 21, or Sulphur Vents from depth 36, behind fractured walls",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Jagged Fossil": [
+          "Delve in the Petrified Forest from depth 5",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Lucent Fossil": [
+          "Delve in the Abyssal Depths from depth 11, behind fractured walls",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Metallic Fossil": [
+          "Delve in the Mines, or Sulphur Vents from depth 36",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Prismatic Fossil": [
+          "Delve in the Frozen Hollow from depth 16, or the Magma Fissure from depth 21",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Pristine Fossil": [
+          "Delve in the Mines, or the Magma Fissure from depth 21",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Scorched Fossil": [
+          "Delve in the Magma Fissure from depth 21",
+          "Niko sometimes sells one for 1,000 Azurite"
+        ],
+        "Serrated Fossil": [
+          "Delve in the Mines, or the Frozen Hollow from depth 16",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ],
+        "Shuddering Fossil": [
+          "Delve in the Frozen Hollow from depth 16, behind fractured walls",
+          "Niko sometimes sells one for 10,000 Azurite once you reach depth 19"
+        ]
+      }
+    },
+    "resonators": {
+      "cite": "https://poedb.tw/us/Azurite",
+      "checked": "",
+      "ways": {
+        "Primitive Chaotic Resonator": [
+          "Niko sells one for 300 Azurite"
+        ],
+        "Potent Chaotic Resonator": [
+          "Niko sells one for 750 Azurite"
+        ],
+        "Powerful Chaotic Resonator": [
+          "Niko sells one for 3,750 Azurite"
+        ]
+      }
+    },
+    "sulphite": {
+      "ways": [
+        "Sulphite to Delve with comes from Geode, Crystal Ore, Grotto, Excavation and Sulphur Vents maps"
+      ],
+      "cite": "https://poedb.tw/us/Geode",
+      "checked": ""
+    }
+  },
+  "maps": {
+    "cite": "https://poedb.tw/us/Maps",
+    "checked": "",
+    "levels": [
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84
+    ]
+  },
   "essence": {
     "any": {
       "ways": [

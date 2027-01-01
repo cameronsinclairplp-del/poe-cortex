@@ -13,6 +13,43 @@ Updated 31/12/2026.
 | 6 | Crew and swarm on the real event stream | **Done 31/12/2026**, tag `m6-live-done` |
 | 7 | The whole screen, with your own item | **Done 31/12/2026**, tag `m7-inputs-done` |
 | 8 | Finish | **Done 31/12/2026**, tag `m8-finish-done`. The tag is only set once the live site has solved a craft with the network off |
+| 1.1 | Fossils, and starting points for early maps | **Done 31/12/2026**, tag `v1.1-fossils-done` |
+
+## Version 1.1
+
+Cameron's call, 31/12/2026: fossils, sourced from Delve because the league is solo self-found, and whatever helps most at level 84 in tier 6 maps. That answers question 7.
+
+**What was built:**
+
+- Fossils are a method of their own, with their own line in the crew: 16 fossils, one to three in a resonator, spent from the stash one by one (`src/engine/fossil.ts`, `src/solver/model.ts`).
+- "Fossils to look for", beside the needs: the best one, pair and three for this target, each against a Chaos Orb, with where to Delve for each, what Niko charges and which maps give Sulphite (`data/sourcing.json`).
+- The profile knows the highest map tier. It starts at 6. A fresh base starts at that item level, and the base picker says when a level needs higher maps.
+- The target picker offers up to three common early targets for the base, at tiers its item level can roll (`src/craft/quick.ts`).
+- A route step that needs more than the stash holds now says "Do it again while you have one".
+
+**Proved:**
+
+- 454 tests passed, parity included. Typecheck and build are clean.
+- Fossil odds match Craft of Exile on six readings (`docs/moves-3.30.md`, "Fossils"), and the exact tables match real rolls in the engine within 1.7 sigma.
+- What they are worth, on a plate at item level 73 for life and two resistances: 20 Chaos Orbs alone finish 22.6% of the time. With 12 Pristine and Prismatic pairs as well, 33.5%.
+- Checked in the browser on a phone width and at 1440 wide, no sideways scroll and no console errors.
+
+**Known limits:**
+
+- Fossil and resonator sources come from poedb and read "Not checked in game yet".
+- With no counts entered, the route weighs scarcity by trade prices, which makes fossils look dearer than they are to someone who Delves. Counts fix it.
+- The one-tap targets are plain good early asks, picked by hand. They are not taken from a build.
+
+**Adversarial review:** one, by a fresh agent told to break the solver change. It reproduced six faults. Four are fixed outright, each with a test in `test/solver/fossilReview.test.ts`:
+
+- More fossils in the stash could lower the chance, from 93% to 71% on one belt, because only the few best mixes were kept and the kind held most of was dropped. Every fossil in the stash now has a mix of its own at each size, and there is always a set of mixes that share no fossil.
+- Life regeneration for minions is both a prefix and a suffix on the Ghastly Eye, and the odds let both land. They were up to a sixth too high with Pristine. No group comes twice now.
+- On a fractured item, with that switch on, mixes were picked as if nothing were fractured.
+- Labels: fossils that were switched off read "Nothing it can do", a finished item was still told which fossils to look for, and a method with none of its own currency in the stash was given a chance that alchemy had earned.
+
+Two are eased, not closed. Set-up was slow on rings, wands and staves; it is about three times quicker, and the slowest of the random targets took 1.1 seconds on a busy machine. An exalt straight after a fossil roll still assumes ordinary junk on the item ("One approximation" in `docs/moves-3.30.md`).
+
+After the fixes, the reviewer's own comparison was run again: 286 random targets and 188 fractured items against every possible mix, and none had a mix more than 2% better than the one named.
 
 ## Milestone 8
 
@@ -243,7 +280,9 @@ Question 2 answered 30/12/2026: yes to the look, with no changes asked for.
 
 Question 1 answered 30/12/2026: Cortex, `poe-cortex`, public. Question 6 needs nothing from Cameron: the readings are done.
 
-Open now, none of them blocking:
+Question 7 answered 31/12/2026: fossils.
+
+Open, none of them blocking. Cameron said on 31/12/2026 that questions 3, 4, 5 and 9 make no sense to him as written, so do not put them to him again like this. If one is ever needed, ask in plain words, one at a time, at the bench. The moves stay off until then:
 
 - Question 3: which of three prefixes does the one-mod lock protect?
 - Question 4: does the 8 Chaos reroll swap the mod, or reroll its numbers?

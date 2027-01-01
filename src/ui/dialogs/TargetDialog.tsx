@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { familyKey, type Family } from "../../craft/families.ts";
+import { quickTargets } from "../../craft/quick.ts";
 import { addPick, removePick, type Must, type Pick } from "../../craft/target.ts";
 import { MAX_OPTIONS, MAX_PICKS } from "../../solver/model.ts";
 import { Button, Dialog } from "../parts/controls.tsx";
@@ -22,6 +23,7 @@ export function TargetDialog({ base, families, ilvl, musts, onSave, onClose }: T
   const [into, setInto] = useState<number | null>(null);
   const known = useMemo(() => new Map(families.map((f) => [f.key, f])), [families]);
   const picked = new Map(draft.flatMap((m) => m.options.map((o) => [familyKey(o), o.minTier] as const)));
+  const quick = useMemo(() => quickTargets(families, ilvl), [families, ilvl]);
   const names = (m: Must): string => m.options.map((o) => known.get(familyKey(o))?.name ?? o.group).join(" or ");
   const total = draft.reduce((n, m) => n + m.options.length, 0);
   const full =
@@ -47,7 +49,19 @@ export function TargetDialog({ base, families, ilvl, musts, onSave, onClose }: T
       <div class={s.target}>
         <section aria-label="Must-haves">
           {draft.length === 0 ? (
-            <p class={s.hint}>Open a mod, then choose the lowest tier you will take. Up to {MAX_PICKS} must-haves.</p>
+            <>
+              <p class={s.hint}>Open a mod, then choose the lowest tier you will take. Up to {MAX_PICKS} must-haves.</p>
+              {quick.length > 0 && (
+                <div class={s.quick}>
+                  <p class={s.hint}>Or start from one of these, then change what you like.</p>
+                  {quick.map((q) => (
+                    <Button key={q.name} onClick={() => setDraft(q.musts)}>
+                      {q.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <ol class={s.musts}>
               {draft.map((m, i) => (

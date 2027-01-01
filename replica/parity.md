@@ -1,11 +1,11 @@
-Parity: 96.1 / 100
+Parity: 96.6 / 100
 
-features 96.1  (77 counted, must-haves 56 of 57 done)
+features 96.6  (77 counted, must-haves 56 of 57 done)
 
 Not shippable yet: 1 must-have features are not done.
 
 By area, weakest first
-- solver                        82.9  (16 features)
+- solver                        85.5  (16 features)
 - platform                      91.7  (5 features)
 - input                         97.6  (8 features)
 - target                       100.0  (5 features)
@@ -20,7 +20,6 @@ Missing, in build order
 - [should] solver: Bench rerolls of three mods and one mod, no  (Off until confirmed in game, question 4)
 - [could] platform: Share link that restores the item and target, no  (A reload brings back the last item and target)
 - [could] solver: Eldritch implicits, no
-- [could] solver: Fossils, no  (Version 1.1)
 - [could] solver: Harvest, no  (Version 1.2)
 - [could] input: Import from a pobb.in link, partial  (Says to paste the code: the site sends no permission for other pages to read it)
 

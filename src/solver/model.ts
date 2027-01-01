@@ -13,9 +13,10 @@
 
 import { benchOptions, craftedTier, essenceNeedsNormal, isPartialLock, MAGIC_COUNT_WEIGHTS, slotsPerSide, type BenchOption, type Held, type Meta } from "../engine/craft.ts";
 import { currencyName, ORBS } from "../engine/currency.ts";
+import { canShare, factor, fossilsFor, resonatorFor } from "../engine/fossil.ts";
 import { ABYSS_JEWEL, buildPool } from "../engine/pool.ts";
 import { AFFIX_COUNT_WEIGHTS, JEWEL_AFFIX_COUNT_WEIGHTS } from "../engine/roll.ts";
-import type { BaseRecord, PoolFile, SimplePick, Target } from "../engine/types.ts";
+import type { BaseRecord, FossilRecord, PoolFile, SimplePick, Target } from "../engine/types.ts";
 import type { BuilderId } from "../stream/events.ts";
 import type { UnconfirmedId } from "./unconfirmed.ts";
 import { fill, junkBlocks, sideShapes, type JunkClass, type SideShape } from "./lattice.ts";
@@ -23,14 +24,14 @@ import { fill, junkBlocks, sideShapes, type JunkClass, type SideShape } from "./
 export type Side = "prefix" | "suffix";
 
 export type MoveKind =
-  | "transmute" | "alteration" | "augment" | "regal" | "alchemy" | "chaos" | "essence"
+  | "transmute" | "alteration" | "augment" | "regal" | "alchemy" | "chaos" | "essence" | "fossil"
   | "exalt" | "annul" | "scour" | "bench" | "remove-crafted" | "spare-base";
 
 export const SPARE_BASE = "Spare base";
 
 /** One way to pay for a move. Several bench mods that do the same job are variants of one move. */
 export interface Variant {
-  /** Bench mod id, essence id, or the orb's name. */
+  /** Bench mod id, essence id, the orb's name, or the fossils' names joined with a plus. */
   id: string;
   uses: Readonly<Record<string, number>>;
 }
@@ -68,6 +69,10 @@ export interface ModelInput {
   methodsOff?: readonly BuilderId[];
   /** Bench mods not unlocked yet, by id. */
   benchLocked?: readonly string[];
+  /** Ingredients not to use. Only the choice of fossils looks at this; costs rule out the rest. */
+  off?: readonly string[];
+  /** Fossils in the stash. The best mixes of these are always offered, whatever else is. */
+  fossilsHeld?: readonly string[];
 }
 
 /** How a wanted mod stands. Below tier still holds its slot and blocks its group. */
@@ -135,6 +140,7 @@ interface PoolEntry {
   weight: number;
   attack: boolean;
   caster: boolean;
+  tags: readonly string[];
   option: number;
   good: boolean;
 }
@@ -143,6 +149,18 @@ export class TargetError extends Error {}
 
 export const MAX_PICKS = 4;
 export const MAX_OPTIONS = 8;
+/** Most fossils in one resonator. Niko sells no four-socket resonator, and it adds hundreds of mixes. */
+export const MAX_FOSSILS = 3;
+/** How many mixes of each size to keep, by each way of ranking them. */
+const BEST_MIXES = 4;
+/** How many mixes to build the next size up from. */
+const MIXES_ON = 8;
+/** How many of the likeliest by a rough score are scored exactly, for each way of ranking them. */
+const SCORED = 12;
+/** Junk weights this close count as one, in a rough score. */
+const ROUGH = 1.6;
+/** How much likelier a bigger mix has to be before it is worth naming. */
+const WORTH_IT = 1.05;
 
 export class Model {
   readonly options: readonly Option[];
@@ -155,7 +173,7 @@ export class Model {
   readonly #input: ModelInput;
   readonly #allow: ReadonlySet<UnconfirmedId>;
   readonly #entries: PoolEntry[] = [];
-  readonly #views = new Map<number, View>();
+  readonly #views = new Map<string, View>();
   readonly #shapes = new Map<string, SideShape[]>();
   readonly #junkBlocks = new Map<string, { blocked: number; p: number }[]>();
   readonly #rerolls = new Map<string, Outcomes>();
@@ -167,6 +185,8 @@ export class Model {
   readonly #steers = new Map<Meta, Variant[]>();
   readonly #fixed: { st: number[]; junk: Record<Side, string[][]> } | null;
   readonly #needs: { k: number; options: number[] }[] = [];
+  /** Sets of fossils worth putting in one resonator for this target. */
+  readonly #mixes: readonly (readonly FossilRecord[])[];
 
   constructor(input: ModelInput) {
     const { file, base, ilvl, target } = input;
@@ -219,7 +239,7 @@ export class Model {
       const tags = file.mods[m.index]!.implicit_tags;
       const option = options.findIndex((o) => o.group === m.group && o.side === m.side);
       this.#entries.push({
-        side: m.side, group: m.group, level: m.level, weight: m.weight, attack: tags.includes("attack"), caster: tags.includes("caster"),
+        side: m.side, group: m.group, level: m.level, weight: m.weight, attack: tags.includes("attack"), caster: tags.includes("caster"), tags,
         option, good: option >= 0 && this.#reaches(options[option]!, m.type, m.tier),
       });
     }
@@ -235,6 +255,7 @@ export class Model {
     for (const b of bench) if (b.meta) this.#steers.set(b.meta, [...(this.#steers.get(b.meta) ?? []), toVariant(b)]);
 
     this.#fixed = this.#readFixed(input.start);
+    this.#mixes = (input.methodsOff ?? []).includes("fossil") ? [] : this.#chooseMixes();
     this.#alike = this.#findAlike();
     this.fresh = this.#pack({ rarity: 0, own: 0, st: options.map(() => ABSENT), jp: 0, js: 0, cp: 0, cs: 0, meta: 0 });
   }
@@ -366,6 +387,14 @@ export class Model {
     if (s.rarity === 1 && !locked) orb("alteration", "magic", ORBS.alteration, again(1), own);
     if (s.rarity === 2 && !locked) orb("chaos", "chaos", ORBS.chaos, again(2), own);
     if (!jewel && s.rarity !== 1 && !steered && (!s.own || this.#allow.has("fractured-reroll"))) out.push(...this.#essences(s.rarity === 0, s.own));
+
+    // A resonator ignores a steering bench mod, so using one there only wastes the craft.
+    if (s.rarity === 2 && !steered && (!s.own || this.#allow.has("fractured-reroll"))) {
+      for (const mix of this.#mixes) {
+        const to = this.#reroll(2, undefined, s.own, mix);
+        if (to.to.length > 0) out.push(move("fossil", "fossil", [mixVariant(mix)], to, undefined, own ?? undefined));
+      }
+    }
 
     // Whether a full lock also stops a new mod landing on its side is not confirmed.     // VERIFY 23
     const adds = (rarity: 1 | 2): UnconfirmedId | null =>
@@ -508,7 +537,7 @@ export class Model {
     const out: [number, number][] = [];
     const next = { ...s, rarity };
     this.options.forEach((o, i) => {
-      if (s.st[i] !== ABSENT || !(o.side === "prefix" ? openP : openS)) return;
+      if (s.st[i] !== ABSENT || !(o.side === "prefix" ? openP : openS) || this.#acrossFrom(s, o)) return;
       for (const [w, to] of [[view.ok[i]!, OK], [view.low[i]!, LOW]] as const) {
         if (w <= 0) continue;
         const st = s.st.slice();
@@ -521,6 +550,11 @@ export class Model {
     return this.#collect(out);
   }
 
+  /** Whether this mod's group is on the item already, on the other side. A few groups are on both. */
+  #acrossFrom(s: State, o: { side: Side; group: string }): boolean {
+    return this.options.some((x, i) => x.group === o.group && x.side !== o.side && s.st[i] !== ABSENT);
+  }
+
   #draw(s: State, view: View, v: number, openP: boolean, openS: boolean): Draw {
     const known = { prefix: 0, suffix: 0 };
     const wanted = { prefix: 0, suffix: 0 };
@@ -531,7 +565,8 @@ export class Model {
     if (s.cs) block("suffix", this.#fillers.suffix?.groups ?? []);
     if (s.own && this.#fixed) for (const side of ["prefix", "suffix"] as const) this.#fixed.junk[side].forEach((g) => block(side, g));
     this.options.forEach((o, i) => {
-      if (s.st[i] === ABSENT) wanted[o.side] += view.ok[i]! + view.low[i]!;
+      if (s.st[i] !== ABSENT) block(o.side === "prefix" ? "suffix" : "prefix", [o.group]);
+      else if (!this.#acrossFrom(s, o)) wanted[o.side] += view.ok[i]! + view.low[i]!;
     });
     const d: Draw = { each: 0, junkP: 0, junkS: 0 };
     for (const a of this.#blocks("prefix", s.jp, v)) {
@@ -579,10 +614,10 @@ export class Model {
   // Full rerolls: transmutation, alteration, alchemy, chaos, essences
   // -------------------------------------------------------------------------
 
-  #reroll(rarity: 1 | 2, essence?: { modId: string; cap: number }, own: 0 | 1 = 0): Outcomes {
-    const key = `${rarity}|${essence?.modId ?? ""}|${essence?.cap ?? ""}|${own}`;
+  #reroll(rarity: 1 | 2, essence?: { modId: string; cap: number }, own: 0 | 1 = 0, mix: readonly FossilRecord[] = []): Outcomes {
+    const key = `${rarity}|${essence?.modId ?? ""}|${essence?.cap ?? ""}|${own}|${mixName(mix)}`;
     let table = this.#rerolls.get(key);
-    if (!table) this.#rerolls.set(key, (table = this.#fill(rarity, essence, own)));
+    if (!table) this.#rerolls.set(key, (table = this.#fill(rarity, essence, own, mix)));
     return table;
   }
 
@@ -592,12 +627,21 @@ export class Model {
     return new Set(f ? [...f.junk.prefix.flat(), ...f.junk.suffix.flat(), ...this.options.filter((_, i) => f.st[i] !== ABSENT).map((o) => o.group)] : []);
   }
 
-  #fill(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1): Outcomes {
+  #fill(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1, mix: readonly FossilRecord[]): Outcomes {
+    const out: [number, number][] = [];
+    for (const r of this.#rolled(rarity, essence, own, mix)) {
+      out.push([this.#pack({ rarity, own, st: r.st, jp: r.jp, js: r.js, cp: 0, cs: 0, meta: 0 }), r.p]);
+    }
+    return this.#collect(out);
+  }
+
+  /** Everything one full roll can give, with the chance of each. `rough` lumps junk of about the same weight. */
+  #rolled(rarity: 1 | 2, essence: { modId: string; cap: number } | undefined, own: 0 | 1, mix: readonly FossilRecord[], rough = false): Rolled[] {
     const fixed = own ? this.#fixed : null;
     const held = fixed ? this.#fixedGroups() : new Set<string>();
     const keptOn = (side: Side): number => (fixed ? fixed.junk[side].length + this.options.filter((o, i) => o.side === side && fixed.st[i] !== ABSENT).length : 0);
     const cap = Math.min(this.ilvl, essence?.cap ?? Infinity);
-    const view = this.#view(0, cap);
+    const view = this.#view(0, cap, mix);
     const slots = slotsPerSide(this.itemClass, rarity);
     const counts = rarity === 1 ? MAGIC_COUNT_WEIGHTS : this.itemClass === ABYSS_JEWEL ? JEWEL_AFFIX_COUNT_WEIGHTS : AFFIX_COUNT_WEIGHTS;
     let forced: { side: Side; group: string; option: number; to: number } | null = null;
@@ -608,25 +652,33 @@ export class Model {
       const tier = buildPool(this.#input.file, this.#input.base, 1000).pool.find((x) => x.id === m.id)?.tier ?? null;
       forced = { side: m.side, group, option, to: option >= 0 && this.#reaches(this.options[option]!, m.type, tier) ? OK : LOW };
     }
+    // A group that both sides can roll still comes once an item, so each side has to know of the other's.
+    const groupsOn = (side: Side): Set<string> => new Set([...view.junk[side].keys(), ...this.options.flatMap((o, i) => (o.side === side && view.ok[i]! + view.low[i]! > 0 ? [o.group] : []))]);
+    const suffixes = groupsOn("suffix");
+    const both = [...groupsOn("prefix")].filter((g) => suffixes.has(g));
+    const linkOf = (g: string): number => (both.includes(g) ? 1 << both.indexOf(g) : 0);
     const start = (side: Side) => {
-      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.option !== i && !held.has(o.group) ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]! }] : []));
-      const classes = new Map<number, JunkClass>();
+      const wanted = this.options.flatMap((o, i) => (o.side === side && forced?.group !== o.group && !held.has(o.group) ? [{ bit: 1 << i, weight: view.ok[i]! + view.low[i]!, link: linkOf(o.group) }] : []));
+      const classes = new Map<string | number, JunkClass>();
       for (const [g, weight] of view.junk[side]) {
-        if ((forced?.side === side && forced.group === g) || held.has(g)) continue;
-        const c = classes.get(weight);
-        if (c) c.count++;
-        else classes.set(weight, { weight, count: 1 });
+        if (forced?.group === g || held.has(g)) continue;
+        const link = linkOf(g);
+        const key = link > 0 ? g : rough ? Math.round(Math.log(weight) / Math.log(ROUGH)) : weight;
+        const c = classes.get(key);
+        // The average, so the side's total stays exact.
+        if (c) c.weight = (c.weight * c.count + weight) / ++c.count;
+        else classes.set(key, { weight, count: 1, link });
       }
       const junk = [...classes.values()];
       const room = Math.max(0, slots - keptOn(side) - (forced?.side === side ? 1 : 0));
       const total = wanted.reduce((a, w) => a + w.weight, 0) + junk.reduce((a, c) => a + c.weight * c.count, 0);
-      const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}`)}|${junk.map((c) => `${c.weight}x${c.count}`)}`;
+      const key = `${side}|${room}|${wanted.map((w) => `${w.bit}:${w.weight}:${w.link}`)}|${junk.map((c) => `${c.weight}x${c.count}:${c.link}`)}`;
       let shapes = this.#shapes.get(key);
       if (!shapes) this.#shapes.set(key, (shapes = sideShapes(wanted, junk, room)));
       return { shapes, total, room };
     };
     const { outcomes } = fill(start("prefix"), start("suffix"), counts, keptOn("prefix") + keptOn("suffix") + (forced ? 1 : 0));
-    const out: [number, number][] = [];
+    const out: Rolled[] = [];
     for (const o of outcomes) {
       const mask = o.maskP | o.maskS;
       let rows: { st: number[]; p: number }[] = [{ st: fixed ? fixed.st.slice() : this.options.map(() => ABSENT), p: o.p }];
@@ -643,11 +695,90 @@ export class Model {
         );
       });
       const junk = (side: Side, n: number): number => n + (forced && forced.option < 0 && forced.side === side ? 1 : 0);
-      for (const r of rows) {
-        out.push([this.#pack({ rarity, own, st: r.st, jp: junk("prefix", o.junkP), js: junk("suffix", o.junkS), cp: 0, cs: 0, meta: 0 }), r.p]);
-      }
+      for (const r of rows) out.push({ ...r, jp: junk("prefix", o.junkP), js: junk("suffix", o.junkS) });
     }
-    return this.#collect(out);
+    return out;
+  }
+
+  // -------------------------------------------------------------------------
+  // Which fossils
+  // -------------------------------------------------------------------------
+
+  /**
+   * The mixes of fossils worth a table of their own. Every set of three would be hundreds, so each
+   * size is built from the best of the size below, and the best few of each size are kept: by the
+   * chance of finishing in one roll, of being one mod short, and by how many wanted mods it brings.
+   */
+  #chooseMixes(): FossilRecord[][] {
+    const off = new Set(this.#input.off ?? []);
+    const held = new Set(this.#input.fossilsHeld ?? []);
+    const all = fossilsFor(this.#input.file).filter((f) => !off.has(f.name));
+    const mine = all.filter((f) => held.has(f.name));
+    const keep = new Map<string, FossilRecord[]>();
+    type Tried = { mix: FossilRecord[]; score: MixScore };
+    const search = (from: readonly FossilRecord[], own: 0 | 1, floor: MixScore, every: boolean): void => {
+      let base: FossilRecord[][] = [[]];
+      for (let size = 1; size <= MAX_FOSSILS; size++) {
+        const seen = new Set<string>();
+        const tried = base.flatMap((mix) => from.flatMap((f): Tried[] => {
+          const next = [...mix, f].sort((a, b) => all.indexOf(a) - all.indexOf(b));
+          const name = mixName(next);
+          if (mix.some((x) => !canShare(x, f)) || seen.has(name)) return [];
+          seen.add(name);
+          return [{ mix: next, score: this.#scoreMix(next, own, true) }];
+        }));
+        const best = (of: readonly Tried[], by: keyof MixScore, n: number): Tried[] => [...of].sort((a, b) => b.score[by] - a.score[by]).slice(0, n);
+        const exact = [...new Set((["done", "near", "wanted"] as const).flatMap((by) => best(tried, by, SCORED)))]
+          .map(({ mix }): Tried => ({ mix, score: this.#scoreMix(mix, own) }));
+        // Fossils in the stash run out, so the best mix is not enough: each of them needs one of its
+        // own, and there has to be a way to use them side by side.
+        const cover = every ? [...from.flatMap((f) => best(tried.filter((t) => t.mix.includes(f)), "done", 1)), ...apart(best(tried, "done", tried.length))] : [];
+        // Even with this size switched off, the next one is built on it.
+        if (!off.has(resonatorFor(size))) {
+          for (const by of ["done", "near", "wanted"] as const) {
+            for (const t of best(exact, by, BEST_MIXES)) if (t.score[by] > floor[by] * (1 + 1e-9)) keep.set(mixName(t.mix), t.mix);
+          }
+          for (const t of cover) if (t.score.wanted > 0) keep.set(mixName(t.mix), t.mix);
+        }
+        base = [...new Set([...best(exact, "done", MIXES_ON), ...best(exact, "near", MIXES_ON), ...cover].map((t) => t.mix))];
+      }
+    };
+    // What suits a fresh roll need not suit an item with a fractured mod on it.
+    for (const own of this.#fixed && this.#allow.has("fractured-reroll") ? ([0, 1] as const) : ([0] as const)) {
+      // One to go and find has to beat a plain chaos orb at something.
+      search(all, own, this.#scoreMix([], own), false);
+      // One already in the stash is another try, however poor.
+      if (mine.length > 0) search(mine, own, { done: 0, near: 0, wanted: 0 }, true);
+    }
+    return [...keep.values()];
+  }
+
+  /**
+   * The mix of each size likeliest to finish in one roll, smallest first, while each beats the last.
+   * null when no fossil beats a chaos orb.
+   */
+  bestFossils(): { chaos: number; best: { fossils: string[]; hit: number }[] } | null {
+    if (this.#fixed && !this.#allow.has("fractured-reroll")) return null;
+    const own = this.#fixed ? 1 : 0;
+    const chaos = this.#scoreMix([], own).done;
+    const best: { fossils: string[]; hit: number }[] = [];
+    for (let size = 1; size <= MAX_FOSSILS; size++) {
+      const top = this.#mixes.filter((m) => m.length === size).map((m) => ({ fossils: m.map((f) => f.name), hit: this.#scoreMix(m, own).done })).sort((a, b) => b.hit - a.hit)[0];
+      if (top && top.hit > (best.at(-1)?.hit ?? chaos) * WORTH_IT) best.push(top);
+    }
+    return best.length > 0 ? { chaos, best } : null;
+  }
+
+  #scoreMix(mix: readonly FossilRecord[], own: 0 | 1 = 0, rough = false): MixScore {
+    const s: MixScore = { done: 0, near: 0, wanted: 0 };
+    for (const r of this.#rolled(2, undefined, own, mix, rough)) {
+      const on = this.#needs.map((n) => Math.min(n.k, n.options.filter((i) => isOk(r.st[i]!)).length));
+      const got = on.reduce((a, b) => a + b, 0);
+      s.wanted += r.p * got;
+      if (got >= this.wanted) s.done += r.p;
+      if (got >= this.wanted - 1) s.near += r.p;
+    }
+    return s;
   }
 
   #essenceList: { variant: Variant; needsNormal: boolean; modId: string; cap: number; group: string; side: Side; odd: boolean }[] | null = null;
@@ -679,18 +810,20 @@ export class Model {
     return tier !== null && tier <= o.minTier && (!o.type || o.type === type);
   }
 
-  #view(v: number, cap: number): View {
-    const key = cap * 4 + v;
+  #view(v: number, cap: number, mix: readonly FossilRecord[] = []): View {
+    const key = `${cap}|${v}|${mixName(mix)}`;
     let view = this.#views.get(key);
     if (!view) {
       view = { ok: this.options.map(() => 0), low: this.options.map(() => 0), junk: { prefix: new Map(), suffix: new Map() }, junkTotal: { prefix: 0, suffix: 0 } };
       for (const e of this.#entries) {
         if (e.level > cap || (v & 1 && e.attack) || (v & 2 && e.caster)) continue;
-        if (e.option >= 0) (e.good ? view.ok : view.low)[e.option]! += e.weight;
+        const weight = e.weight * factor(mix, e.tags);
+        if (weight <= 0) continue;
+        if (e.option >= 0) (e.good ? view.ok : view.low)[e.option]! += weight;
         else {
           const m = view.junk[e.side];
-          m.set(e.group, (m.get(e.group) ?? 0) + e.weight);
-          view.junkTotal[e.side] += e.weight;
+          m.set(e.group, (m.get(e.group) ?? 0) + weight);
+          view.junkTotal[e.side] += weight;
         }
       }
       this.#views.set(key, view);
@@ -735,7 +868,7 @@ export class Model {
   /** Options of one pick that roll with the same weights and cost the same on the bench. */
   #findAlike(): number[][] {
     const sign = this.options.map((o, i) => {
-      const rolls = this.#entries.filter((e) => e.option === i).map((e) => [e.level, e.weight, e.attack, e.caster, e.good].join(":")).sort();
+      const rolls = this.#entries.filter((e) => e.option === i).map((e) => [e.level, e.weight, e.attack, e.caster, e.good, ...this.#mixes.map((m) => factor(m, e.tags))].join(":")).sort();
       const crafts = this.#wantedCrafts[i]!.map((v) => JSON.stringify(v.uses)).sort();
       // A fractured one is told apart by the item in hand.
       return `${o.pick}|${o.side}|${this.#fixed?.st[i] ? `f${i}` : ""}|${rolls}|${crafts}`;
@@ -793,6 +926,39 @@ export class Model {
     return { to: [...m.keys()], chances: [...m.values()] };
   }
 }
+
+interface Rolled {
+  st: number[];
+  jp: number;
+  js: number;
+  p: number;
+}
+
+/** How a mix of fossils does in one roll on a plain rare. */
+interface MixScore {
+  /** Chance of the whole target. */
+  done: number;
+  /** Chance of the whole target or all but one mod of it. */
+  near: number;
+  /** Wanted mods on average. */
+  wanted: number;
+}
+
+const mixName = (mix: readonly FossilRecord[]): string => mix.map((f) => f.name).join(" + ");
+
+/** The best mixes that have no fossil in common, best first. */
+const apart = <T extends { mix: readonly FossilRecord[] }>(ranked: readonly T[]): T[] => {
+  const used = new Set<FossilRecord>();
+  return ranked.filter((t) => {
+    if (t.mix.some((f) => used.has(f))) return false;
+    t.mix.forEach((f) => used.add(f));
+    return true;
+  });
+};
+
+const mixVariant = (mix: readonly FossilRecord[]): Variant => ({
+  id: mixName(mix), uses: { ...Object.fromEntries(mix.map((f) => [f.name, 1])), [resonatorFor(mix.length)]: 1 },
+});
 
 interface Draw {
   /** Chance per unit of weight. */

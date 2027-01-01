@@ -267,3 +267,17 @@
     height: 24px;
   }
 }
+
+/* Targets to start from */
+.quick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 var(--space-5);
+}
+
+.reach {
+  max-width: 68ch;
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+}

@@ -1,5 +1,6 @@
 // Moves and mods in plain words, for the screen.
 
+import { resonatorFor } from "../engine/fossil.ts";
 import type { PoolFile } from "../engine/types.ts";
 import type { MoveKindRef } from "./graph.ts";
 import type { Model, Variant } from "./model.ts";
@@ -69,6 +70,10 @@ export class Words {
         const group = this.#model.alike(job.option);
         const same = m.variants.filter((x) => JSON.stringify(x.uses) === JSON.stringify(v.uses)).map((x) => this.crafted(x.id));
         return `Bench craft ${list([...new Set(same)], "or")}${group.length > 1 ? ", whichever is missing" : ""}`;
+      }
+      case "fossil": {
+        const fossils = v.id.split(" + ").map((n) => n.replace(/ Fossil$/, ""));
+        return `Use a ${resonatorFor(fossils.length)} with ${fossils.length === 1 ? `${/^[AEIOU]/.test(fossils[0]!) ? "an" : "a"} ${fossils[0]} Fossil` : `${list(fossils)} Fossils`}`;
       }
       default:
         return `Use ${/^[AEIOU]/.test(uses) ? "an" : "a"} ${uses}`;

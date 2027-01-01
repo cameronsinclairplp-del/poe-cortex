@@ -1,7 +1,7 @@
 // What Cameron has and does: counts, bench crafts not unlocked yet, methods and currency to leave
 // alone, and any unconfirmed move switched on. Kept in the browser only (BRIEF.md section 13).
 
-import { BENCH_PLACES, placesOf } from "../sourcing/sourcing.ts";
+import { BENCH_PLACES, placesOf, TOP_TIER } from "../sourcing/sourcing.ts";
 import { SPARE_BASE } from "../solver/model.ts";
 import type { SolveRequest } from "../solver/solve.ts";
 import { UNCONFIRMED, type UnconfirmedId } from "../solver/unconfirmed.ts";
@@ -24,12 +24,17 @@ export interface Profile {
   /** Unconfirmed moves switched on. */
   allow: UnconfirmedId[];
   patience: Patience;
+  /** Highest map tier run so far. A fresh base starts at its level. */
+  mapTier: number;
   /** Show the settled plan at once, without the replay. */
   skipReplay: boolean;
 }
 
+/** Where Cameron was on 31/12/2026: level 84, in tier 6 maps. */
+const FIRST_TIER = 6;
+
 export const emptyProfile = (): Profile => ({
-  version: 1, counts: {}, bases: {}, off: [], methodsOff: [], benchLocked: [], craftsLocked: [], allow: [], patience: "normal", skipReplay: false,
+  version: 1, counts: {}, bases: {}, off: [], methodsOff: [], benchLocked: [], craftsLocked: [], allow: [], patience: "normal", mapTier: FIRST_TIER, skipReplay: false,
 });
 
 const KEY = "cortex-profile";
@@ -64,6 +69,7 @@ export function readProfile(text: string): { profile: Profile } | { error: strin
       craftsLocked: texts(raw.craftsLocked),
       allow: known(raw.allow, UNCONFIRMED.flatMap((u) => u.id ?? [])),
       patience: known([raw.patience], PATIENCE)[0] ?? "normal",
+      mapTier: isCount(raw.mapTier) && raw.mapTier >= 1 && raw.mapTier <= TOP_TIER ? raw.mapTier : FIRST_TIER,
       skipReplay: raw.skipReplay === true,
     },
   };

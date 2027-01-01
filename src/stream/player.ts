@@ -12,7 +12,7 @@ export const PLAYBACK_MIN_MS = 4_000;
 export const PLAYBACK_MAX_MS = 10_000;
 /** Screen milliseconds each event holds the show for, before the 4 to 10 second limits. */
 const BEAT: Readonly<Record<SolveEvent["kind"], number>> = {
-  start: 200, states: 60, origin: 0, table: 120, off: 80, sweep: 140, answer: 200, search: 8,
+  start: 200, states: 60, origin: 0, table: 120, off: 80, sweep: 140, fossils: 0, answer: 200, search: 8,
   simulate: 60, critic: 160, check: 160, needs: 120, plan: 300, error: 0, done: 0,
 };
 /** The most the end of a long solve is hurried, so it never flashes past. */

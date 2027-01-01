@@ -4,11 +4,12 @@
 // soon as it exists; the simulation, the rival methods and the checks come after it.
 
 import { craftedTier, type Held } from "../engine/craft.ts";
+import { fossilsFor, RESONATORS, resonatorFor } from "../engine/fossil.ts";
 import { buildPool } from "../engine/pool.ts";
 import type { PoolFile, SimplePick, Target } from "../engine/types.ts";
 import { BUILDERS, packState, type Answer, type BuilderId, type CurvePoint, type LockCode, type Need, type SolveEvent } from "../stream/events.ts";
 import { buildGraph, MAX_STATES, type Graph } from "./graph.ts";
-import { Model, SPARE_BASE, TargetError } from "./model.ts";
+import { MAX_FOSSILS, Model, SPARE_BASE, TargetError } from "./model.ts";
 import { builderMay, solveGraph, visits, type Costs, type Solution } from "./policy.ts";
 import { rollout, type Rollout, type SampledPath } from "./rollout.ts";
 import { routeSteps } from "./route.ts";
@@ -47,7 +48,7 @@ export interface SolveRequest {
 type Body<E> = E extends { t: number } ? Omit<E, "t"> : never;
 
 const METHOD: Record<BuilderId, string> = {
-  essence: "Essences", chaos: "Chaos and alchemy", magic: "Alteration and regal", exalt: "Exalt and annul", bench: "Bench and locks",
+  essence: "Essences", fossil: "Fossils", chaos: "Chaos and alchemy", magic: "Alteration and regal", exalt: "Exalt and annul", bench: "Bench and locks",
 };
 /** Routes nearer than this take the same, near enough. */
 const CLOSE = 1.02;
@@ -79,6 +80,7 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   const model = new Model({
     file, base, ilvl, target,
     ...(req.start ? { start: req.start } : {}), allow: req.allow ?? [], methodsOff: req.methodsOff ?? [], benchLocked: req.benchLocked ?? [],
+    off: req.off ?? [], fossilsHeld: Object.keys(req.stash ?? {}).filter((n) => req.stash![n]! > 0),
   });
   const words = new Words(file, model);
   send({ kind: "start", seed, wanted: model.wanted, crafts });
@@ -91,7 +93,20 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
   send({ kind: "origin", state: 0 });
   const off = new Set(req.off ?? []);
   const costs: Costs = { of: (n) => (off.has(n) ? Infinity : (req.weights[n] ?? 1)), click: CLICK[req.patience] };
-  const working = reportTables(g, costs, req.methodsOff ?? [], send);
+  // With every fossil or every resonator switched off there is no mix to work out, and that is why.
+  const barred = [fossilsFor(file).map((f) => f.name), RESONATORS.slice(0, MAX_FOSSILS)].some((names) => names.every((n) => off.has(n)));
+  const working = reportTables(g, costs, [...(req.methodsOff ?? []), ...(barred ? (["fossil"] as const) : [])], send);
+
+  const fossils = g.finished[0] ? null : model.bestFossils();
+  if (fossils) {
+    send({
+      kind: "fossils", chaos: fossils.chaos,
+      best: fossils.best.map((b) => {
+        const resonator = resonatorFor(b.fossils.length);
+        return { ...b, resonator, sources: [...b.fossils, resonator].map((name) => ({ name, source: sourceOf(name, file) })) };
+      }),
+    });
+  }
 
   // --- The solve, as if nothing runs out -------------------------------------
   const plain = solveGraph(g, costs, { onSweep: (sweep, change, changed) => send({ kind: "sweep", role: "boss", sweep, change, changed }) });
@@ -137,7 +152,7 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
       return;
     }
     Object.assign(answer, firstMove(g, p.route, words, model, "The best route found for what you have"));
-    answer.route = routeSteps(g, p.route, visits(g, p.route, 0), 0, words);
+    answer.route = routeSteps(g, p.route, visits(g, p.route, 0), 0, words, stash);
   };
   if (V > 0 && unasked.length === 0 && (counted || sure) && req.stash) {
     plan = planStash(g, costs, 0, stash, {
@@ -159,7 +174,9 @@ function run(req: SolveRequest, send: (e: Body<SolveEvent>) => void): void {
       const v = own.value[0]!;
       const played = plan && playMethod(g, role, g.codes.length > BIG ? [costs] : [costs, plan.weights], 0, stash, { seed, crafts });
       return {
-        method: METHOD[role], role, times: v === Infinity || !sure ? null : v / V, chance: played?.score.chance ?? null, plan: played,
+        method: METHOD[role], role, times: v === Infinity || !sure ? null : v / V, plan: played,
+        // What the moves common to all would manage is not this method's doing.
+        chance: played ? (hasFor(g, role, stash) ? played.score.chance : 0) : null,
         uses: v === Infinity ? "Not sure to finish on its own" : usesText(averageUse(g, own), costs),
       };
     });
@@ -253,6 +270,10 @@ interface Rival {
   plan: Plan | null;
 }
 
+/** Whether the stash holds everything for at least one of this method's own moves. */
+const hasFor = (g: Graph, role: BuilderId, stash: Stash): boolean =>
+  g.kinds.some((m) => m.builder === role && m.variants.some((v) => Object.entries(v.uses).every(([n, k]) => (stash[n] ?? 0) >= k)));
+
 /** Two chances nearer than this could be luck. */
 const noise = (a: Plan, b: Plan): number => 2 * Math.hypot(a.score.noise, b.score.noise);
 
@@ -335,7 +356,7 @@ function reportTables(g: Graph, costs: Costs, methodsOff: readonly BuilderId[], 
     if (!t.shared || m.kind === "bench") continue;
     let hit = 0;
     for (let i = 0; i < t.to.length; i++) if (g.finished[t.to[i]!]) hit += t.chance[i]!;
-    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: Object.keys(m.variants[0]!.uses)[0]! });
+    if (hit > (top.get(m.builder)?.hit ?? 0)) top.set(m.builder, { hit, label: m.kind === "fossil" ? m.variants[0]!.id.replaceAll(" Fossil", "") : Object.keys(m.variants[0]!.uses)[0]! });
   }
   for (const role of BUILDERS) {
     const n = tables.get(role)!.size;

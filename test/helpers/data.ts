@@ -139,7 +139,7 @@ export function parseItemFromText(text: string): Item {
 // test/parity/scenarios.json
 // ---------------------------------------------------------------------------
 
-export type ScenarioMethod = { kind: "chaos" } | { kind: "alch" } | { kind: "essence"; essence: string };
+export type ScenarioMethod = { kind: "chaos" } | { kind: "alch" } | { kind: "essence"; essence: string } | { kind: "fossil"; fossils: string[] };
 
 export interface Scenario {
   id: string;

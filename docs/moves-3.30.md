@@ -22,9 +22,28 @@ Where the code is: `src/engine/craft.ts` does each move to a real item, one rand
 | Bench: up to three crafted mods | Counts as one of the three, and takes a suffix | The mod's own text and side in the data |
 | Bench: cannot roll attack or caster mods | Applies to augmentation, regal and exalted. A chaos orb or alteration removes it first | Craft of Exile's Metamods page. The 3.30.0 notes took away its protection from annulment |
 | Bench: remove crafted mods | All of them, for one Orb of Scouring | The bench recipes |
+| Fossils, one to three in a Chaotic Resonator | A rare item gets new mods, four to six (three or four on a jewel), from weights the fossils change. "Fossils" below | Item text; six Craft of Exile readings |
 | Start again on a spare base | A normal copy of the base at the same item level | Not a game rule |
 
 A crafted or essence mod counts as the tier its value reaches on the normal ladder (VERIFY 3, 17). That is how Cortex reads "tier 2 or better"; the game prints no tier for these.
+
+## Fossils
+
+Written 31/12/2026 for version 1.1. The code is `src/engine/fossil.ts`.
+
+**The weight of a mod.** Each fossil has a list of tags with a multiplier. For one mod, take the multipliers whose tag it carries, over every fossil in the resonator. Boosts (above 1) add together. Cuts (below 1) multiply. A zero always wins. So Prismatic and Scorched turn Fire Resistance tier 1 from 1,000 into 16,000, which is what Craft of Exile's page shows. A cut from one fossil meeting a boost from another on the same mod is worked out from that rule, not read anywhere.
+
+**Checked against Craft of Exile, 3.30.** Three jewel readings and one plate reading from its Calculator are within 5%. Two plate readings from its Simulator are inside its own noise: 7.65% against 7.79%, and 11.65% against 11.50%.
+
+**Where its Calculator reads low.** Pristine blocks armour mods, and this plate then has too few prefixes to fill the item about one time in twelve. The Calculator gives 6.92% there where its own Simulator gives 7.79%, so it is not used as the yardstick for that case. The four readings that miss 5%, and one more that misses by a hair (Scorched alone, 5.2%), are kept in `test/parity/scenarios-3.30.json` under `fossils_note`.
+
+**Resonators.** Primitive holds one fossil, Potent two, Powerful three. Rare items only. Not offered on an item with a lock or another steering bench mod, and on a fractured item only with switch 21 on. Four sockets are left out: the solver looks at one to three.
+
+**A disagreement.** Craft of Exile boosts life regeneration with Pristine by ten; one wiki page says it is cut to a tenth, and the game data does not list it. Cortex follows Craft of Exile.
+
+**Left out, 9 of 25:** Opulent, Faceted, Bloodstained, Hollow, Fractured, Glyphic, Tangled, Sanctified and Gilded. Each does something besides change weights, such as adding a corrupted mod, a socketed-gem mod or a split, and none of that is confirmed here. The other 16 are on.
+
+**Which mixes the solver tries.** Every allowed set of one, two or three fossils is scored for the target by the chance that one roll finishes it. The best few of each size go into the solve. For fossils in the stash, so do the best mix with each one in it and a set of mixes that share none, because fossils run out.
 
 ## Off, and what each waits on
 
@@ -74,4 +93,4 @@ Items refused outright, with the reason shown: unique, corrupted, mirrored, infl
 
 ## One approximation
 
-A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. It does not show from a fresh base. From a part-built or fractured item the adversarial review found the solved average up to 1.7% off what real items cost, well inside the 5% allowed against Craft of Exile.
+A state remembers how much junk is on each side, not which mods it is. Junk blocks its own group from coming again, so the odds of the next single mod are averaged over what the junk is likely to be. It does not show from a fresh base. From a part-built or fractured item the adversarial review found the solved average up to 1.7% off what real items cost, well inside the 5% allowed against Craft of Exile. Fossils stretch it further, because the junk they leave is not the usual junk and the state does not remember which roll it came from: on a Crystal Belt rolled with three fossils and then exalted, 1.047% against 0.989% on real rolls.
